@@ -8,7 +8,8 @@ import {initializeApp, getApps} from 'firebase-admin/app';
 import {getAppCheck} from 'firebase-admin/app-check';
 import {getAuth} from 'firebase-admin/auth';
 import {getMessaging, TokenMessage} from 'firebase-admin/messaging';
-import {createHash} from 'crypto';
+import {getStorage} from 'firebase-admin/storage';
+import {createHash, randomUUID} from 'crypto';
 import {
   CollectionReference,
   DocumentReference,
@@ -5456,6 +5457,7 @@ export const deleteAccount = onRequest(
         // `blockedBy`, `devices` comprises) : rien à maintenir ici quand le
         // schéma évolue.
         await db.recursiveDelete(userRef);
+        await deleteAvatarFile(uid);
         await a.auth().deleteUser(uid);
 
         res.status(200).json({ok: true});
@@ -6531,6 +6533,145 @@ function isValidHandle(normalized: string): boolean {
  * `handle_change_limit`. Resoumettre le pseudo déjà actif est sans effet
  * (`ok: true`, sans écriture).
  */
+/* ===================================================================== *
+ *  La photo de profil
+ *
+ *  Elle restait sur le téléphone : le profil public naissait avec une photo
+ *  vide que rien ne remplissait, et aucune photo n'apparaissait chez les
+ *  autres. L'app envoie la photo choisie, réduite à 256 pixels ; le serveur
+ *  la range dans Storage et en inscrit l'adresse sur le profil public. Sans
+ *  photo choisie, celle du compte Google, quand il y en a une.
+ * ===================================================================== */
+
+/** Taille maximale d'une photo reçue, en octets. */
+const AVATAR_MAX_BYTES = 300 * 1024;
+
+/**
+ * Le bucket Storage du projet.
+ * @return {string} Son nom.
+ */
+function avatarBucketName(): string {
+  return `${process.env.GCLOUD_PROJECT}.firebasestorage.app`;
+}
+
+/**
+ * Le chemin de la photo d'un compte dans le bucket.
+ * @param {string} uid Le compte.
+ * @return {string} `avatars/{uid}.jpg`.
+ */
+function avatarPath(uid: string): string {
+  return `avatars/${uid}.jpg`;
+}
+
+/**
+ * Le document qui garde l'adresse de la photo choisie, pour un compte qui
+ * n'a pas encore de profil public.
+ * @param {DocumentReference} userRef Le compte.
+ * @return {DocumentReference} `preferences/avatar`.
+ */
+function avatarRef(userRef: DocumentReference): DocumentReference {
+  return userRef.collection('preferences').doc('avatar');
+}
+
+/**
+ * La photo du compte Google, si le compte en a une hébergée chez Google.
+ * @param {Object} user L'utilisateur Firebase Auth.
+ * @return {?string} Son adresse.
+ */
+function googlePhotoOf(user: {photoURL?: string}): string | null {
+  const url = user.photoURL;
+  if (typeof url !== 'string') return null;
+  try {
+    const host = new URL(url).hostname;
+    return host.endsWith('googleusercontent.com') ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Efface la photo rangée dans Storage. Absente, rien à faire.
+ * @param {string} uid Le compte.
+ * @return {Promise<void>}
+ */
+async function deleteAvatarFile(uid: string): Promise<void> {
+  try {
+    await getStorage().bucket(avatarBucketName()).file(avatarPath(uid))
+        .delete({ignoreNotFound: true});
+  } catch (error) {
+    logger.warn('deleteAvatarFile failed', {uid, error});
+  }
+}
+
+/**
+ * Publie la photo de profil, ou la retire.
+ *
+ * Corps : `{image: "<jpeg en base64>"}` pour publier, `{image: null}` pour
+ * retirer la photo choisie ; le profil reprend alors la photo Google, s'il y
+ * en a une. Répond `{avatarURL}`.
+ */
+export const setAvatar = onRequest(
+    {invoker: 'public', timeoutSeconds: 30},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const raw = req.body?.image;
+        let avatarURL: string | null;
+        const db = getAdmin().firestore();
+        const userRef = db.collection('users').doc(uid);
+
+        if (typeof raw === 'string') {
+          const bytes = Buffer.from(raw, 'base64');
+          // Un JPEG commence par FF D8 FF : rien d'autre n'est rangé.
+          const isJPEG = bytes.length > 3 && bytes[0] === 0xff &&
+            bytes[1] === 0xd8 && bytes[2] === 0xff;
+          if (!isJPEG || bytes.length > AVATAR_MAX_BYTES) {
+            res.status(400).json({error: 'invalid_image'});
+            return;
+          }
+          const token = randomUUID();
+          await getStorage().bucket(avatarBucketName()).file(avatarPath(uid))
+              .save(bytes, {
+                contentType: 'image/jpeg',
+                metadata: {
+                  cacheControl: 'public, max-age=86400',
+                  // Le jeton fait l'adresse de lecture : les règles du bucket
+                  // restent fermées à tout client.
+                  metadata: {firebaseStorageDownloadTokens: token},
+                },
+              });
+          avatarURL = 'https://firebasestorage.googleapis.com/v0/b/' +
+            `${avatarBucketName()}/o/${encodeURIComponent(avatarPath(uid))}` +
+            `?alt=media&token=${token}`;
+          await avatarRef(userRef).set({url: avatarURL}, {merge: true});
+        } else if (raw === null) {
+          await deleteAvatarFile(uid);
+          await avatarRef(userRef).delete();
+          avatarURL = googlePhotoOf(await getAuth().getUser(uid));
+        } else {
+          res.status(400).json({error: 'invalid_image'});
+          return;
+        }
+
+        const profileRef = db.collection('publicProfiles').doc(uid);
+        const profile = await profileRef.get();
+        if (profile.exists) {
+          await profileRef.update({avatarURL, updatedAt: Timestamp.now()});
+        }
+        res.status(200).json({avatarURL});
+      } catch (error) {
+        logger.error('setAvatar failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
 export const claimHandle = onRequest(
     {invoker: 'public'},
     async (req: Request, res: Response) => {
@@ -6559,7 +6700,12 @@ export const claimHandle = onRequest(
         const profileRef = db.collection('publicProfiles').doc(uid);
         // Lu une seule fois, hors transaction : une lecture Auth n'a rien à
         // faire dans un bloc que Firestore peut rejouer plusieurs fois.
-        const authUser = await a.auth().getUser(uid);
+        const [authUser, avatarSnap] = await Promise.all([
+          a.auth().getUser(uid),
+          avatarRef(db.collection('users').doc(uid)).get(),
+        ]);
+        const pendingAvatar = typeof avatarSnap.get('url') === 'string' ?
+          avatarSnap.get('url') as string : null;
 
         const outcome = await db.runTransaction(async (tx) => {
           const [usernameSnap, profileSnap] = await Promise.all([
@@ -6617,7 +6763,9 @@ export const claimHandle = onRequest(
               // pseudo — jamais par prénom ou nom.
               displayNameNormalized: normalizeSearchText(displayName),
               searchPrefixes: searchPrefixesFor(handleNormalized, displayName),
-              avatarURL: null,
+              // La photo choisie, envoyée avant le pseudo ; à défaut, celle
+              // du compte Google.
+              avatarURL: pendingAvatar ?? googlePhotoOf(authUser),
               badgeSignature: null,
               followerCount: 0,
               followingCount: 0,

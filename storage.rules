@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Tout est fermé aux clients. Seul le serveur écrit dans le bucket (la photo
+// de profil, par `setAvatar`), avec ses propres droits ; l'app lit chaque
+// photo par l'adresse à jeton que le serveur inscrit sur le profil public,
+// qui ne passe pas par ces règles.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
