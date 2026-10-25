@@ -2097,15 +2097,71 @@ function deceptionCandidates(
   });
 }
 
+/** Ce qu'une planche de goût demande. */
+const TASTE_KINDS = ['loved', 'disliked'] as const;
+
 /**
- * La planche des déceptions : les films vus que le moteur croit le plus
- * aimés. C'est là qu'une déception cachée le trompe le plus, puisqu'il les
- * compte comme des « oui ». Un film absent de la carte vient après, les
- * mieux notés d'abord : la note est le seul « on croit que tu as aimé » que
- * la galerie garde.
+ * Le premier genre d'un film de la galerie.
+ * @param {QueryDocumentSnapshot} doc Le document.
+ * @return {?number} Son genre principal.
  */
-export const getDeceptionGrid = onRequest(
-    {invoker: 'public', timeoutSeconds: 30, memory: '1GiB'},
+function firstGenreOf(doc: QueryDocumentSnapshot): number | null {
+  const genres = doc.get('genreIds');
+  return Array.isArray(genres) && typeof genres[0] === 'number' ?
+    genres[0] : null;
+}
+
+/**
+ * Une page de planche de goût : douze films, une saga au plus, et aucune
+ * saga dont un film a déjà sa réponse (adoré ou pas aimé) : la réponse
+ * serait presque toujours la même. Un genre par case tant que la liste le
+ * permet, puis on complète dans l'ordre reçu.
+ * @param {QueryDocumentSnapshot[]} ranked Les candidats, dans l'ordre voulu.
+ * @param {function(QueryDocumentSnapshot): ?string} sagaOf La saga d'un film.
+ * @param {Set<string>} answered Les sagas déjà répondues.
+ * @return {QueryDocumentSnapshot[]} La page.
+ */
+function composeTastePage(
+    ranked: QueryDocumentSnapshot[],
+    sagaOf: (doc: QueryDocumentSnapshot) => string | null,
+    answered: Set<string>,
+): QueryDocumentSnapshot[] {
+  const page: QueryDocumentSnapshot[] = [];
+  const sagas = new Set<string>();
+  const genres = new Set<number>();
+  for (const strict of [true, false]) {
+    for (const doc of ranked) {
+      if (page.length >= DECEPTIONS_GRID_SIZE) break;
+      if (page.includes(doc)) continue;
+      const saga = sagaOf(doc);
+      if (saga && (answered.has(saga) || sagas.has(saga))) continue;
+      const genre = firstGenreOf(doc);
+      if (strict && genre !== null && genres.has(genre)) continue;
+      page.push(doc);
+      if (saga) sagas.add(saga);
+      if (genre !== null) genres.add(genre);
+    }
+  }
+  return page;
+}
+
+/**
+ * Une page de planche de goût, pour l'une des deux questions.
+ *
+ * - `loved` (« Quels films as-tu adorés ? ») : les mieux notés d'abord, là où
+ *   l'on a le plus de chances de trouver un vrai coup de cœur. Films ou
+ *   saisons (`format: "series"`), sans ceux déjà montrés (`excludeIds`).
+ * - `disliked` (« Lesquels n'as-tu pas aimés ? ») : les films que la carte
+ *   croit le plus aimés. Ils tirent le plus le goût vers eux : une déception
+ *   cachée parmi eux est celle qui fausse le plus les propositions. Sans
+ *   ceux déjà passés en revue.
+ *
+ * Une saga par page, plus aucune saga déjà répondue, un genre par case. Pour
+ * les séries, la série tient lieu de saga : une saison adorée suffit.
+ */
+export const getTasteGrid = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30,
+      memory: '1GiB'},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -2115,20 +2171,62 @@ export const getDeceptionGrid = onRequest(
         const uid = await verifyAuth(req, res);
         if (!uid) return;
 
+        const kind = oneOf(req.body?.kind, TASTE_KINDS);
+        if (!kind) {
+          res.status(400).json({error: 'invalid_kind'});
+          return;
+        }
+        const series = kind === 'loved' && req.body?.format === 'series';
+        const excluded = new Set((Array.isArray(req.body?.excludeIds) ?
+          req.body.excludeIds as unknown[] : [])
+            .filter((id): id is string => typeof id === 'string')
+            .slice(0, 1000));
+
         const db = getAdmin().firestore();
         const userRef = db.collection('users').doc(uid);
+        const gallery = userRef.collection('gallery');
         const [gallerySnap, deceptionsSnap, carte] = await Promise.all([
-          filmsIn(userRef.collection('gallery')).get(),
-          deceptionsRef(userRef).get(),
-          carteStore.currentCarte(db).catch(() => null),
+          series ? gallery.where('mediaType', '==', 'tv').get() :
+            filmsIn(gallery).get(),
+          kind === 'disliked' ? deceptionsRef(userRef).get() : null,
+          kind === 'disliked' ?
+            carteStore.currentCarte(db).catch(() => null) : null,
         ]);
-        const candidates = deceptionCandidates(
-            gallerySnap.docs, reviewedIdsOf(deceptionsSnap));
+        const docs = gallerySnap.docs;
+        const isMarked = (doc: QueryDocumentSnapshot) =>
+          doc.get('lovedAt') instanceof Timestamp ||
+          doc.get('dislikedAt') instanceof Timestamp;
+        const candidates = kind === 'disliked' && deceptionsSnap ?
+          deceptionCandidates(docs, reviewedIdsOf(deceptionsSnap)) :
+          docs.filter((doc) => !isMarked(doc) && !excluded.has(doc.id));
 
-        const score = new Map<number, number>();
-        if (carte) {
-          const marks = gallerySnap.docs
-              .filter((doc) => doc.get('mediaType') === 'movie')
+        // La saga de chaque film : celle rangée avec lui, sinon le cache des
+        // sagas, le même que celui des mosaïques.
+        const sagaIds = new Map<number, number | null>();
+        if (!series) {
+          const missing = docs
+              .filter((doc) => typeof doc.get('collectionId') !== 'number')
+              .map((doc) => Number(doc.get('tmdbId')))
+              .filter((id) => Number.isInteger(id));
+          const resolved = await resolveSagaIds(db, missing, tmdb(req, res));
+          resolved.forEach((value, id) => sagaIds.set(id, value));
+        }
+        const sagaOf = (doc: QueryDocumentSnapshot): string | null => {
+          const id = Number(doc.get('tmdbId'));
+          if (series) return Number.isInteger(id) ? `tv-${id}` : null;
+          const stored = doc.get('collectionId');
+          const saga = typeof stored === 'number' ? stored : sagaIds.get(id);
+          return typeof saga === 'number' ? `c-${saga}` : null;
+        };
+        const answered = new Set(docs.filter(isMarked)
+            .map(sagaOf)
+            .filter((saga): saga is string => saga !== null));
+
+        const rating = (doc: QueryDocumentSnapshot) =>
+          Number(doc.get('voteAverage') ?? 0) || 0;
+        let ranked = [...candidates].sort((a, b) => rating(b) - rating(a));
+        if (kind === 'disliked' && carte) {
+          const marks = docs
               .map((doc) => ({
                 id: Number(doc.get('tmdbId')),
                 loved: doc.get('lovedAt') instanceof Timestamp,
@@ -2136,41 +2234,45 @@ export const getDeceptionGrid = onRequest(
               }))
               .filter((mark) => Number.isInteger(mark.id));
           const {mean} = carteModel.placePerson(carte, marks);
+          const score = new Map<string, number>();
           for (const doc of candidates) {
-            const id = Number(doc.get('tmdbId'));
-            const row = carte.index.get(id);
+            const row = carte.index.get(Number(doc.get('tmdbId')));
             if (row === undefined) continue;
             let dot = 0;
             for (let d = 0; d < carte.k; d++) {
               dot += mean[d] * carte.vectors[row * carte.k + d];
             }
-            score.set(id, dot);
+            score.set(doc.id, dot);
           }
-        }
-        const rating = (doc: QueryDocumentSnapshot) =>
-          Number(doc.get('voteAverage') ?? 0) || 0;
-        const ranked = [...candidates].sort((a, b) => {
-          const sa = score.get(Number(a.get('tmdbId')));
-          const sb = score.get(Number(b.get('tmdbId')));
           // Les films placés sur la carte d'abord, par affinité ; les autres
           // ensuite, par note.
-          if (sa !== undefined && sb !== undefined) return sb - sa;
-          if (sa !== undefined) return -1;
-          if (sb !== undefined) return 1;
-          return rating(b) - rating(a);
-        });
+          ranked = ranked.sort((a, b) => {
+            const sa = score.get(a.id);
+            const sb = score.get(b.id);
+            if (sa !== undefined && sb !== undefined) return sb - sa;
+            if (sa !== undefined) return -1;
+            if (sb !== undefined) return 1;
+            return rating(b) - rating(a);
+          });
+        }
 
+        const page = composeTastePage(ranked, sagaOf, answered);
         res.status(200).json({
-          films: ranked.slice(0, DECEPTIONS_GRID_SIZE).map((doc) => ({
-            id: doc.id,
-            tmdbId: Number(doc.get('tmdbId')),
-            title: String(doc.get('title') ?? ''),
-            posterPath: doc.get('posterPath') ?? null,
-            releaseDate: doc.get('releaseDate') ?? null,
-          })),
+          films: page.map((doc) => {
+            const season = /-s(\d+)$/.exec(doc.id);
+            return {
+              id: doc.id,
+              tmdbId: Number(doc.get('tmdbId')),
+              title: String(doc.get('title') ?? ''),
+              posterPath: doc.get('posterPath') ?? null,
+              releaseDate: doc.get('releaseDate') ?? null,
+              season: season ? Number(season[1]) : null,
+            };
+          }),
         });
       } catch (error) {
-        logger.error('getDeceptionGrid failed', {error});
+        if (sendTMDBError(error, res)) return;
+        logger.error('getTasteGrid failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
     },
@@ -5077,7 +5179,12 @@ export const getProbeGrid = onRequest(
         });
 
         res.status(200).json({
-          cards: chosen.slice(0, deck.GRID_SIZE).map(toCard),
+          // La saga de chaque affiche : l'app propose le reste de la saga
+          // d'un film coché, comme après un « vu » dans le deck.
+          cards: chosen.slice(0, deck.GRID_SIZE).map((row, i) => ({
+            ...toCard(row, i),
+            collection_id: sagaOf.get(row.id) ?? null,
+          })),
           stage,
         });
       } catch (error) {
