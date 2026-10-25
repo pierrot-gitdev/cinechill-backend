@@ -608,6 +608,12 @@ export const getMovieDetails = onRequest(
           data.genres.map((g: {name?: unknown}) =>
             typeof g.name === 'string' ? g.name : ''
           ).filter(Boolean) : [];
+        // Les identifiants à côté des noms, sous la clé de `getTVDetails` :
+        // l'app classe par genre sans dépendre de la langue des libellés.
+        const genreIds: number[] = Array.isArray(data.genres) ?
+          data.genres.map((g: {id?: unknown}) => g.id)
+              .filter((id: unknown): id is number =>
+                typeof id === 'number' && Number.isInteger(id)) : [];
 
         // La saga alimente le badge « L'Intégrale ». Le second appel n'a lieu
         // que pour les films qui appartiennent effectivement à une collection,
@@ -657,6 +663,7 @@ export const getMovieDetails = onRequest(
           director,
           trailer_key: trailerKey,
           genre_names: genreNames,
+          genre_ids: genreIds,
           collection_id: collectionID,
           collection_count: collectionCount,
           credits: {cast},
@@ -5046,6 +5053,17 @@ async function detachFromFollowGraph(
     userRef.collection('following').get(),
   ]);
 
+  // Un profil déjà effacé (l'autre a supprimé son compte, ou n'a jamais
+  // choisi de pseudo) ferait échouer tout le batch sur `update`, et la
+  // suppression avec, à chaque nouvel essai. `set` en fusion l'aurait
+  // recréé vide, avec un compteur négatif : on saute ces profils, le lien
+  // lui-même est effacé quoi qu'il arrive.
+  const profiles = await readPublicProfiles(db, [...new Set([
+    ...followersSnap.docs.map((doc) => doc.id),
+    ...followingSnap.docs.map((doc) => doc.id),
+  ])]);
+  const hasProfile = (id: string) => profiles.get(id)?.exists === true;
+
   const writes: Array<(batch: WriteBatch) => void> = [];
 
   for (const doc of followersSnap.docs) {
@@ -5057,6 +5075,7 @@ async function detachFromFollowGraph(
     const profileRef = db.collection('publicProfiles').doc(followerUid);
     writes.push((batch) => {
       batch.delete(linkRef);
+      if (!hasProfile(followerUid)) return;
       batch.update(profileRef, {
         followingCount: FieldValue.increment(-1),
       });
@@ -5072,6 +5091,7 @@ async function detachFromFollowGraph(
     const profileRef = db.collection('publicProfiles').doc(targetUid);
     writes.push((batch) => {
       batch.delete(linkRef);
+      if (!hasProfile(targetUid)) return;
       batch.update(profileRef, {
         followerCount: FieldValue.increment(-1),
       });
@@ -5128,6 +5148,44 @@ async function detachFromBlocksAndDevices(
 }
 
 /**
+ * Retire des boîtes des autres les films que ce compte leur a recommandés.
+ *
+ * Chaque suggestion copie le pseudo, le nom et l'avatar de l'expéditeur :
+ * restée chez le destinataire, elle montrerait un compte qui n'existe plus.
+ * Les destinataires ne se déduisent pas de `following` (on peut avoir cessé
+ * de suivre quelqu'un depuis), d'où la requête sur toutes les boîtes, qui
+ * demande l'index `suggestions.fromUid` en portée collection group
+ * (`firestore.indexes.json`). Tant qu'il n'est pas construit, la requête
+ * échoue : on se rabat alors sur les comptes suivis plutôt que de bloquer
+ * la suppression du compte.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Compte sur le point d'être supprimé.
+ * @return {Promise<void>}
+ */
+async function deleteSentSuggestions(
+    db: Firestore, uid: string,
+): Promise<void> {
+  let refs: DocumentReference[];
+  try {
+    const snap = await db.collectionGroup('suggestions')
+        .where('fromUid', '==', uid).select().get();
+    refs = snap.docs.map((doc) => doc.ref);
+  } catch (error) {
+    logger.warn('deleteSentSuggestions: collection group failed', {error});
+    const followingSnap = await db.collection('users').doc(uid)
+        .collection('following').select().get();
+    await Promise.all(followingSnap.docs.map((doc) =>
+      deletePendingSuggestions(db, uid, doc.id)));
+    return;
+  }
+  for (let i = 0; i < refs.length; i += DELETE_BATCH_SIZE) {
+    const batch = db.batch();
+    for (const ref of refs.slice(i, i + DELETE_BATCH_SIZE)) batch.delete(ref);
+    await batch.commit();
+  }
+}
+
+/**
  * Libère le pseudo et efface le profil public d'un compte.
  * @param {Firestore} db Firestore.
  * @param {string} uid Compte sur le point d'être supprimé.
@@ -5175,6 +5233,9 @@ export const deleteAccount = onRequest(
         const db = a.firestore();
         const userRef = db.collection('users').doc(uid);
 
+        // Les recommandations envoyées d'abord : leur repli relit
+        // `following`, encore intact à ce stade.
+        await deleteSentSuggestions(db, uid);
         await detachFromFollowGraph(db, uid);
         await detachFromBlocksAndDevices(db, uid);
         await deletePublicIdentity(db, uid);
