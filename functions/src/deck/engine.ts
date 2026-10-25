@@ -649,7 +649,7 @@ export interface ScoredCandidate extends DeckCandidate {
   /** Valeur du tirage, ce qui ordonne le lot. */
   value: number;
   /** Ce que la carte vient chercher. */
-  kind: 'main' | 'promesse' | 'coverage' | 'explore' | 'reserve';
+  kind: 'main' | 'coverage' | 'explore' | 'reserve';
 }
 
 /**
@@ -769,7 +769,6 @@ function notoriety01(voteCount: number | null): number {
 
 /** Rythme attendu des artéfacts, pour 100 films en galerie. */
 const COEUR_PER_100 = 12;
-const PROMESSE_TARGET = 10;
 const EVENTAIL_TARGET = 6;
 
 /**
@@ -896,13 +895,6 @@ export function composeLot(scored: ScoredCandidate[], ctx: LotContext): Lot {
     allowed.find((c) => !used.has(c.id) && pred(c));
 
   if (!recentrage) {
-    // La Promesse : un film désirable qu'on n'a probablement pas vu. Le
-    // refus y coûte peu, il ouvre souvent un balayage vers le haut.
-    if (ctx.watchlistSize < PROMESSE_TARGET && ctx.phase !== 'reperage') {
-      const promesse = firstOf((c) => c.source === 'promesse' &&
-        c.pSeen >= 0.2 && c.pSeen <= 0.65);
-      if (promesse) take(promesse, 'promesse');
-    }
     // La couverture des genres de CinéMatch, trois sondes par genre puis
     // plus rien ; et l'Éventail s'il manque encore des genres à 50 films.
     // Sous un rendement d'un film sur deux, la sonde attend : elle coûterait

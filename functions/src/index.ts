@@ -1886,7 +1886,7 @@ function discoverRowToJSON(row: DiscoverRow) {
 }
 
 /* ===================================================================== *
- *  La Porte : les cinq artéfacts qui gardent CinéMatch
+ *  La Porte : les quatre artéfacts qui gardent CinéMatch
  * ===================================================================== */
 
 /**
@@ -1898,14 +1898,32 @@ function discoverRowToJSON(row: DiscoverRow) {
  * jouer douze comparaisons entre films vus. Retirée, parce qu'au moment où on
  * la posait la galerie comptait déjà cent films et douze coups de cœur : douze
  * duels n'y ajoutaient presque rien, et la personne n'en voyait rien.
+ *
+ * Et quatre jusqu'au 25 octobre : « La Promesse » demandait dix films en
+ * watchlist. Retirée, parce que la watchlist n'apprend rien au moteur : la
+ * carte des goûts se lit sur la galerie, et un film de la watchlist n'y gagne
+ * qu'un petit bonus, qu'il y en ait un ou dix. L'étape bloquait CinéMatch
+ * sans le rendre plus juste.
+ *
+ * « Tes déceptions » l'a remplacée le même jour : deux planches de douze films
+ * de la galerie, « lesquels n'as-tu pas aimés ? ». La carte lit un « vu » comme
+ * un petit oui ; presque toute la galerie vient du deck, qui ne distingue pas
+ * « vu et aimé » de « vu et détesté », et les « Pas aimé » n'arrivaient que
+ * par l'avis du lendemain. Le moteur savait ce qu'on aime, il devinait ce
+ * qu'on n'aime pas. L'étape compte les films passés en revue, pas les
+ * déceptions : « je les ai tous aimés » est une réponse.
  */
 const DOOR_MEMOIRE_TARGET = 100;
 const DOOR_EVENTAIL_TARGET = 6;
 const DOOR_COEUR_TARGET = 12;
-const DOOR_PROMESSE_TARGET = 10;
+const DOOR_DECEPTIONS_TARGET = 24;
+/** Films d'une planche des déceptions. */
+const DECEPTIONS_GRID_SIZE = 12;
 
 /**
- * La Porte des séries : les quatre mêmes étapes, à l'échelle des séries.
+ * La Porte des séries : les trois premières étapes, à l'échelle des séries.
+ * Pas de « Tes déceptions » : le moteur des séries ne lit pas les « Pas
+ * aimé », l'étape n'y apprendrait rien.
  *
  * Moins que pour les films, et pour deux raisons. On regarde bien moins de
  * séries que de films : un cinéphile en connaît rarement plus de trente. Et
@@ -1915,7 +1933,6 @@ const DOOR_PROMESSE_TARGET = 10;
 const SERIES_DOOR_MEMOIRE_TARGET = 15;
 const SERIES_DOOR_EVENTAIL_TARGET = 4;
 const SERIES_DOOR_COEUR_TARGET = 4;
-const SERIES_DOOR_PROMESSE_TARGET = 3;
 
 interface DoorArtifact {
   key: string;
@@ -1932,12 +1949,12 @@ interface DoorState {
 /**
  * Mesure l'état des quatre artéfacts sur la bibliothèque telle qu'elle est.
  * @param {QuerySnapshot} gallerySnap La Galerie.
- * @param {QuerySnapshot} watchlistSnap La watchlist.
+ * @param {number} reviewed Films passés en revue dans les planches des
+ *   déceptions.
  * @return {DoorState} La porte, artéfact par artéfact.
  */
 function doorStateFrom(
-    gallerySnap: QuerySnapshot,
-    watchlistSnap: QuerySnapshot,
+    gallerySnap: QuerySnapshot, reviewed: number,
 ): DoorState {
   const genres = new Set<number>();
   let lovedCount = 0;
@@ -1952,13 +1969,18 @@ function doorStateFrom(
     if (doc.get('lovedAt') instanceof Timestamp) lovedCount++;
   }
 
+  // Une galerie trop courte pour deux planches ne bloque pas : l'étape vaut
+  // ce qui reste à passer en revue.
+  const reviewable = reviewed + deceptionCandidates(gallerySnap.docs,
+      new Set()).length;
   const artifact = (key: string, current: number, target: number) =>
     ({key, current, target, done: current >= target});
   const artifacts = [
     artifact('memoire', gallerySnap.size, DOOR_MEMOIRE_TARGET),
     artifact('eventail', genres.size, DOOR_EVENTAIL_TARGET),
     artifact('coeur', lovedCount, DOOR_COEUR_TARGET),
-    artifact('promesse', watchlistSnap.size, DOOR_PROMESSE_TARGET),
+    artifact('deceptions', reviewed,
+        Math.min(DOOR_DECEPTIONS_TARGET, Math.max(1, reviewable))),
   ];
   return {unlocked: artifacts.every((a) => a.done), artifacts};
 }
@@ -1968,15 +1990,11 @@ function doorStateFrom(
  *
  * La Mémoire compte des séries, pas des saisons : avoir vu une saison de
  * Dark, c'est connaître Dark. Le Cœur compte des saisons, parce que c'est là
- * qu'il se pose. La Promesse compte les saisons dans la file.
+ * qu'il se pose.
  * @param {QuerySnapshot} tvGallerySnap Saisons vues.
- * @param {QuerySnapshot} tvWatchlistSnap Saisons à voir.
  * @return {DoorState} La Porte, au même format que celle des films.
  */
-function seriesDoorStateFrom(
-    tvGallerySnap: QuerySnapshot,
-    tvWatchlistSnap: QuerySnapshot,
-): DoorState {
+function seriesDoorStateFrom(tvGallerySnap: QuerySnapshot): DoorState {
   const seriesIds = new Set<number>();
   const genres = new Set<number>();
   let loved = 0;
@@ -1997,13 +2015,12 @@ function seriesDoorStateFrom(
     artifact('memoire', seriesIds.size, SERIES_DOOR_MEMOIRE_TARGET),
     artifact('eventail', genres.size, SERIES_DOOR_EVENTAIL_TARGET),
     artifact('coeur', loved, SERIES_DOOR_COEUR_TARGET),
-    artifact('promesse', tvWatchlistSnap.size, SERIES_DOOR_PROMESSE_TARGET),
   ];
   return {unlocked: artifacts.every((a) => a.done), artifacts};
 }
 
 /**
- * L'état des deux Portes de CinéMatch, mesuré sur la galerie et la watchlist.
+ * L'état des deux Portes de CinéMatch, mesuré sur la galerie.
  */
 export const getDoors = onRequest(
     {invoker: 'public', timeoutSeconds: 30},
@@ -2018,20 +2035,199 @@ export const getDoors = onRequest(
 
         const db = getAdmin().firestore();
         const userRef = db.collection('users').doc(uid);
-        const [gallerySnap, watchlistSnap, tvGallerySnap, tvWatchlistSnap] =
+        const [gallerySnap, tvGallerySnap, deceptionsSnap] =
           await Promise.all([
             filmsIn(userRef.collection('gallery')).get(),
-            filmsIn(userRef.collection('watchlist')).get(),
             userRef.collection('gallery').where('mediaType', '==', 'tv').get(),
-            userRef.collection('watchlist').where('mediaType', '==', 'tv')
-                .get(),
+            deceptionsRef(userRef).get(),
           ]);
+        const reviewed = reviewedIdsOf(deceptionsSnap);
         res.status(200).json({
-          door: doorStateFrom(gallerySnap, watchlistSnap),
-          series_door: seriesDoorStateFrom(tvGallerySnap, tvWatchlistSnap),
+          door: doorStateFrom(gallerySnap, reviewed.size),
+          series_door: seriesDoorStateFrom(tvGallerySnap),
         });
       } catch (error) {
         logger.error('getDoors failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/* ===================================================================== *
+ *  Tes déceptions : « lesquels n'as-tu pas aimés ? »
+ * ===================================================================== */
+
+/**
+ * Le document qui garde les films déjà passés en revue.
+ * @param {DocumentReference} userRef Le compte.
+ * @return {DocumentReference} `preferences/deceptions`.
+ */
+function deceptionsRef(userRef: DocumentReference): DocumentReference {
+  return userRef.collection('preferences').doc('deceptions');
+}
+
+/**
+ * Les films déjà passés en revue.
+ * @param {DocumentSnapshot} snap `preferences/deceptions`.
+ * @return {Set<number>} Leurs identifiants TMDB.
+ */
+function reviewedIdsOf(snap: DocumentSnapshot): Set<number> {
+  const raw = snap.get('reviewed');
+  return new Set(Array.isArray(raw) ?
+    raw.filter((id): id is number => Number.isInteger(id)) : []);
+}
+
+/**
+ * Les films de la galerie qu'une planche peut montrer : vus, ni adorés ni
+ * déjà « Pas aimé », pas encore passés en revue.
+ * @param {QueryDocumentSnapshot[]} docs Les documents de la galerie.
+ * @param {Set<number>} reviewed Films déjà passés en revue.
+ * @return {QueryDocumentSnapshot[]} Les candidats.
+ */
+function deceptionCandidates(
+    docs: QueryDocumentSnapshot[], reviewed: Set<number>,
+): QueryDocumentSnapshot[] {
+  return docs.filter((doc) => {
+    const id = Number(doc.get('tmdbId'));
+    return doc.get('mediaType') === 'movie' && Number.isInteger(id) &&
+      !reviewed.has(id) &&
+      !(doc.get('lovedAt') instanceof Timestamp) &&
+      !(doc.get('dislikedAt') instanceof Timestamp);
+  });
+}
+
+/**
+ * La planche des déceptions : les films vus que le moteur croit le plus
+ * aimés. C'est là qu'une déception cachée le trompe le plus, puisqu'il les
+ * compte comme des « oui ». Un film absent de la carte vient après, les
+ * mieux notés d'abord : la note est le seul « on croit que tu as aimé » que
+ * la galerie garde.
+ */
+export const getDeceptionGrid = onRequest(
+    {invoker: 'public', timeoutSeconds: 30, memory: '1GiB'},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const db = getAdmin().firestore();
+        const userRef = db.collection('users').doc(uid);
+        const [gallerySnap, deceptionsSnap, carte] = await Promise.all([
+          filmsIn(userRef.collection('gallery')).get(),
+          deceptionsRef(userRef).get(),
+          carteStore.currentCarte(db).catch(() => null),
+        ]);
+        const candidates = deceptionCandidates(
+            gallerySnap.docs, reviewedIdsOf(deceptionsSnap));
+
+        const score = new Map<number, number>();
+        if (carte) {
+          const marks = gallerySnap.docs
+              .filter((doc) => doc.get('mediaType') === 'movie')
+              .map((doc) => ({
+                id: Number(doc.get('tmdbId')),
+                loved: doc.get('lovedAt') instanceof Timestamp,
+                disliked: doc.get('dislikedAt') instanceof Timestamp,
+              }))
+              .filter((mark) => Number.isInteger(mark.id));
+          const {mean} = carteModel.placePerson(carte, marks);
+          for (const doc of candidates) {
+            const id = Number(doc.get('tmdbId'));
+            const row = carte.index.get(id);
+            if (row === undefined) continue;
+            let dot = 0;
+            for (let d = 0; d < carte.k; d++) {
+              dot += mean[d] * carte.vectors[row * carte.k + d];
+            }
+            score.set(id, dot);
+          }
+        }
+        const rating = (doc: QueryDocumentSnapshot) =>
+          Number(doc.get('voteAverage') ?? 0) || 0;
+        const ranked = [...candidates].sort((a, b) => {
+          const sa = score.get(Number(a.get('tmdbId')));
+          const sb = score.get(Number(b.get('tmdbId')));
+          // Les films placés sur la carte d'abord, par affinité ; les autres
+          // ensuite, par note.
+          if (sa !== undefined && sb !== undefined) return sb - sa;
+          if (sa !== undefined) return -1;
+          if (sb !== undefined) return 1;
+          return rating(b) - rating(a);
+        });
+
+        res.status(200).json({
+          films: ranked.slice(0, DECEPTIONS_GRID_SIZE).map((doc) => ({
+            id: doc.id,
+            tmdbId: Number(doc.get('tmdbId')),
+            title: String(doc.get('title') ?? ''),
+            posterPath: doc.get('posterPath') ?? null,
+            releaseDate: doc.get('releaseDate') ?? null,
+          })),
+        });
+      } catch (error) {
+        logger.error('getDeceptionGrid failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/**
+ * La réponse à une planche des déceptions : les films montrés passent en
+ * revue, ceux qui ont été touchés deviennent « Pas aimé ». Rien n'est écrit
+ * pour les autres : ne pas toucher un film dit seulement qu'il n'a pas déçu.
+ */
+export const recordDeceptionGrid = onRequest(
+    {invoker: 'public', timeoutSeconds: 30},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const ids = (value: unknown) => (Array.isArray(value) ? value : [])
+            .map(Number)
+            .filter((id) => Number.isInteger(id) && id > 0)
+            .slice(0, DECEPTIONS_GRID_SIZE);
+        const shown = ids(req.body?.shown);
+        const shownSet = new Set(shown);
+        const disliked = ids(req.body?.disliked)
+            .filter((id) => shownSet.has(id));
+        if (shown.length === 0) {
+          res.status(400).json({error: 'invalid_grid'});
+          return;
+        }
+
+        const db = getAdmin().firestore();
+        const userRef = db.collection('users').doc(uid);
+        const now = Timestamp.now();
+        const batch = db.batch();
+        const refs = disliked.map((id) =>
+          userRef.collection('gallery').doc(`movie-${id}`));
+        const snaps = refs.length > 0 ? await db.getAll(...refs) : [];
+        snaps.forEach((snap) => {
+          // Seul un film de la galerie devient « Pas aimé » : la planche n'en
+          // montre pas d'autres.
+          if (!snap.exists) return;
+          batch.update(snap.ref, {
+            dislikedAt: now, lovedAt: FieldValue.delete(),
+          });
+        });
+        batch.set(deceptionsRef(userRef), {
+          reviewed: FieldValue.arrayUnion(...shown),
+          updatedAt: now,
+        }, {merge: true});
+        await batch.commit();
+
+        res.status(200).json({ok: true});
+      } catch (error) {
+        logger.error('recordDeceptionGrid failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
     },
@@ -2279,13 +2475,17 @@ const SWIPE_COVERAGE_GENRES = [
  * film et pour tous les comptes, et le cache se remplit de lui-même.
  */
 const SWIPE_SAGA_RESOLVE_PER_BATCH = 12;
+/**
+ * Films de la galerie dont on lit la saga pour composer une planche : les
+ * plus récents suffisent, et le cache des sagas répond sans TMDB.
+ */
+const GRID_SAGA_GALLERY_MAX = 400;
 /** Sagas dont on propage un « pas vu » dans un même appel, au plus. */
 const SWIPE_SAGA_SKIP_PROPAGATION = 3;
 /** D'où vient un candidat : sert à la composition du lot et aux journaux. */
 type SwipeSource =
   | 'neighbors'
   | 'family'
-  | 'promesse'
   | 'coverage'
   | 'franchise'
   | 'people'
@@ -2978,22 +3178,6 @@ async function buildDeckPool(
   const neighborCalls = seeds.map((id) =>
     tmdbGET(`/movie/${id}/recommendations`, {page: '1'}, ctx));
 
-  // La Promesse : des films acclamés des trois dernières années, dans la
-  // famille où la personne a le plus de vécu.
-  const wantsPromesse = input.mode === 'normal' &&
-    input.phase !== 'reperage' && input.watchlistSize < 10;
-  const promesseFamily = wantsPromesse ?
-    [...families].sort((a, b) => deck.beliefOf(input.model, b.key).m -
-      deck.beliefOf(input.model, a.key).m)[0] : undefined;
-  const promesseCall = promesseFamily ? tmdbGET('/discover/movie', {
-    ...base,
-    ...deck.familyDiscoverParams(promesseFamily),
-    'primary_release_date.gte': `${new Date().getUTCFullYear() - 3}-01-01`,
-    'vote_average.gte': '7',
-    'vote_count.gte': String(Math.min(300, floor)),
-    'page': '1',
-  }, ctx) : Promise.resolve(null);
-
   const coverage = input.mode === 'normal' ? coverageGenres(input) : [];
   const coverageCalls = coverage.map((genreId) => tmdbGET('/discover/movie', {
     ...base,
@@ -3017,11 +3201,10 @@ async function buildDeckPool(
     'page': String(1 + Math.floor(Math.random() * DECK_FRENCH_PAGES)),
   }, ctx) : Promise.resolve(null);
 
-  const [familySettled, neighborSettled, promesse, coverageSettled,
+  const [familySettled, neighborSettled, coverageSettled,
     franchise, frenchPage] = await Promise.all([
     Promise.allSettled(familyCalls),
     Promise.allSettled(neighborCalls),
-    promesseCall.catch(() => null),
     Promise.allSettled(coverageCalls),
     franchiseCall.catch(() => ({franchise: [], people: []})),
     frenchCall.catch(() => null),
@@ -3063,10 +3246,6 @@ async function buildDeckPool(
   }
   for (const raw of franchise.franchise) admit(raw, 'franchise', []);
   for (const raw of franchise.people) admit(raw, 'people', []);
-  if (promesse && promesseFamily) {
-    const rows = Array.isArray(promesse.results) ? promesse.results : [];
-    for (const raw of rows) admit(raw, 'promesse', [promesseFamily.key]);
-  }
   for (const settled of coverageSettled) {
     for (const raw of rowsFrom(settled, 'results')) admit(raw, 'coverage', []);
   }
@@ -4859,6 +5038,25 @@ export const getProbeGrid = onRequest(
               .then((rows) => servableRows(db, rows.filter(servable), ctx))
               .catch(() => [] as DeckPoolRow[])));
 
+        // Une saga ne vaut qu'une affiche : qui a vu un opus a presque
+        // toujours vu les autres, et trois Harry Potter sur neuf cases
+        // posaient trois fois la même question. Les sagas des planches
+        // précédentes et de la galerie sont déjà connues : elles ne
+        // reviennent pas.
+        const galleryIds = exclusions.galleryDocs
+            .map((doc) => doc.get('tmdbId'))
+            .filter((id): id is number => typeof id === 'number')
+            .slice(0, GRID_SAGA_GALLERY_MAX);
+        const previous = Array.from(parseExcludeIds(body?.excludeIds));
+        const sagaOf = await resolveSagaIds(db, [
+          ...probes.flat().map((row) => row.id), ...previous, ...galleryIds,
+        ], ctx);
+        const takenSagas = new Set<number>();
+        for (const id of [...previous, ...galleryIds]) {
+          const saga = sagaOf.get(id);
+          if (typeof saga === 'number') takenSagas.add(saga);
+        }
+
         const chosen: DeckPoolRow[] = [];
         const taken = new Set<number>();
         plan.forEach(({count}, index) => {
@@ -4866,6 +5064,11 @@ export const getProbeGrid = onRequest(
           for (const row of probes[index]) {
             if (left === 0) break;
             if (taken.has(row.id)) continue;
+            const saga = sagaOf.get(row.id);
+            if (typeof saga === 'number') {
+              if (takenSagas.has(saga)) continue;
+              takenSagas.add(saga);
+            }
             chosen.push(row);
             taken.add(row.id);
             left--;

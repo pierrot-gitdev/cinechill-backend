@@ -190,15 +190,6 @@ check('un recentrage ne sert pas la famille fermée',
 check('un recentrage rend quand même un lot plein',
     recentrage.cards.length === D.LOT_SIZE);
 
-const promesseCtx = context(liked, {watchlistSize: 2});
-const withPromesse = [...catalog, {
-  ...coreeFilm, id: 9999, source: 'promesse', voteCount: 900, year: 2024,
-}];
-const promesseLot = D.composeLot(
-    D.scoreCandidates(withPromesse, promesseCtx), promesseCtx);
-check('la Promesse en retard réserve une carte « à voir »',
-    promesseLot.cards.some((c) => c.kind === 'promesse'));
-
 // Une sonde de genre attend quand le rendement est bas, sauf en finitions :
 // à 70 films, un genre jamais sondé doit passer.
 const lowYield = D.emptyModel();
