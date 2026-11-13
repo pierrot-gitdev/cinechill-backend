@@ -1,0 +1,1572 @@
+{
+ "version": "1",
+ "note": "Liste fermée. Ne jamais retirer ni renommer une étiquette une fois des fiches écrites : seulement en ajouter, en montant la version.",
+ "types": {
+  "situation": [
+   {
+    "nom": "adultère",
+    "definition": "une liaison cachée et ce qu'elle fait au couple"
+   },
+   {
+    "nom": "amour impossible",
+    "definition": "un amour que tout empêche : guerre, famille, classe, distance"
+   },
+   {
+    "nom": "arnaque",
+    "definition": "monter un coup pour tromper et dépouiller quelqu'un"
+   },
+   {
+    "nom": "arrivée d'extraterrestres",
+    "definition": "des êtres venus d'ailleurs débarquent, en ennemis ou non"
+   },
+   {
+    "nom": "ascension et chute",
+    "definition": "monter très haut, trop vite, puis tout perdre"
+   },
+   {
+    "nom": "attaque de créature",
+    "definition": "un monstre ou un animal s'en prend aux humains"
+   },
+   {
+    "nom": "autre monde",
+    "definition": "basculer dans un monde caché, parallèle ou imaginaire"
+   },
+   {
+    "nom": "aventure d'animaux",
+    "definition": "des animaux héros de leur propre périple"
+   },
+   {
+    "nom": "braquage",
+    "definition": "préparer et réussir un gros coup, ou le rater"
+   },
+   {
+    "nom": "carrière musicale",
+    "definition": "des débuts à la scène, la vie d'un musicien ou d'un groupe"
+   },
+   {
+    "nom": "catastrophe",
+    "definition": "un désastre frappe, chacun tente d'en réchapper"
+   },
+   {
+    "nom": "cavale",
+    "definition": "fuir la police ou des poursuivants, toujours en mouvement"
+   },
+   {
+    "nom": "chasse au trésor",
+    "definition": "course pour mettre la main sur un trésor ou un objet rare"
+   },
+   {
+    "nom": "chronique du quotidien",
+    "definition": "des journées ordinaires, au travail ou à la maison"
+   },
+   {
+    "nom": "civils en guerre",
+    "definition": "vivre, fuir ou résister quand la guerre arrive chez soi"
+   },
+   {
+    "nom": "complot",
+    "definition": "une machination cachée, des puissants prêts à tout"
+   },
+   {
+    "nom": "compétition sportive",
+    "definition": "une équipe ou un athlète joue tout sur une épreuve"
+   },
+   {
+    "nom": "course contre la montre",
+    "definition": "un compte à rebours, chaque minute compte"
+   },
+   {
+    "nom": "crise de couple",
+    "definition": "un couple qui se défait ou se bat pour tenir"
+   },
+   {
+    "nom": "disparition",
+    "definition": "quelqu'un s'est volatilisé, personne ne sait pourquoi"
+   },
+   {
+    "nom": "enfance difficile",
+    "definition": "un enfant livré à lui-même dans un monde dur"
+   },
+   {
+    "nom": "enlèvement",
+    "definition": "quelqu'un est enlevé, il faut le retrouver à temps"
+   },
+   {
+    "nom": "enquête",
+    "definition": "chercher qui a fait quoi, indice après indice"
+   },
+   {
+    "nom": "errance",
+    "definition": "quelqu'un dérive sans but, au fil des rencontres"
+   },
+   {
+    "nom": "espionnage",
+    "definition": "agents secrets, missions cachées et double jeu entre États"
+   },
+   {
+    "nom": "exil",
+    "definition": "quitter son pays et se refaire une vie ailleurs"
+   },
+   {
+    "nom": "expédition",
+    "definition": "long voyage vers l'inconnu, sur terre ou en mer"
+   },
+   {
+    "nom": "expérience qui dérape",
+    "definition": "une expérience scientifique échappe à ceux qui la mènent"
+   },
+   {
+    "nom": "fin du monde",
+    "definition": "le monde s'effondre, ou il faut vivre dans ses ruines"
+   },
+   {
+    "nom": "guerre de gangs",
+    "definition": "trafics, mafias et clans qui se disputent un territoire"
+   },
+   {
+    "nom": "imposture",
+    "definition": "se faire passer pour un autre, jusqu'à être démasqué"
+   },
+   {
+    "nom": "infiltration",
+    "definition": "se glisser sous couverture chez ceux qu'on veut faire tomber"
+   },
+   {
+    "nom": "jeu mortel",
+    "definition": "des participants pris dans un jeu où perdre, c'est mourir"
+   },
+   {
+    "nom": "maison hantée",
+    "definition": "un lieu habité par des esprits qui ne veulent pas partir"
+   },
+   {
+    "nom": "maladie",
+    "definition": "la maladie de soi ou d'un proche, et ce qu'elle change"
+   },
+   {
+    "nom": "malédiction",
+    "definition": "un objet, un lieu ou un sort qui poursuit ses victimes"
+   },
+   {
+    "nom": "mariage",
+    "definition": "des noces à préparer, et tout ce qui peut les compromettre"
+   },
+   {
+    "nom": "mission commando",
+    "definition": "une petite équipe envoyée accomplir une opération risquée"
+   },
+   {
+    "nom": "mission spatiale",
+    "definition": "un équipage envoyé dans l'espace, loin de tout secours"
+   },
+   {
+    "nom": "métamorphose",
+    "definition": "un corps qui change : mutation, transformation, échange de vies"
+   },
+   {
+    "nom": "nuit qui dérape",
+    "definition": "une soirée ou une nuit où tout part de travers"
+   },
+   {
+    "nom": "parent malgré lui",
+    "definition": "se retrouver à s'occuper d'un enfant sans l'avoir prévu"
+   },
+   {
+    "nom": "passage à l'âge adulte",
+    "definition": "grandir, quitter l'enfance et trouver sa place"
+   },
+   {
+    "nom": "plan qui tourne mal",
+    "definition": "un coup simple en apparence qui dérape de pire en pire"
+   },
+   {
+    "nom": "portrait d'une vie",
+    "definition": "le parcours d'une personne, de ses débuts à son œuvre"
+   },
+   {
+    "nom": "possession",
+    "definition": "un démon s'empare d'un corps ou d'une âme"
+   },
+   {
+    "nom": "premier amour",
+    "definition": "les premiers émois, souvent le temps d'un été"
+   },
+   {
+    "nom": "prise d'otages",
+    "definition": "des otages ou des assiégés, et le temps qui presse"
+   },
+   {
+    "nom": "procès",
+    "definition": "une affaire jugée au tribunal, coupable ou innocent"
+   },
+   {
+    "nom": "quête",
+    "definition": "partir chercher quelque chose d'essentiel, épreuve après épreuve"
+   },
+   {
+    "nom": "quête de soi",
+    "definition": "chercher qui l'on est : foi, identité, choix de vie"
+   },
+   {
+    "nom": "relation toxique",
+    "definition": "un amour qui enferme, manipule ou détruit"
+   },
+   {
+    "nom": "rencontre amoureuse",
+    "definition": "deux personnes se trouvent et tombent amoureuses"
+   },
+   {
+    "nom": "rencontre improbable",
+    "definition": "deux êtres que tout oppose finissent par se lier"
+   },
+   {
+    "nom": "retour aux sources",
+    "definition": "revenir chez soi et renouer avec ceux qu'on a quittés"
+   },
+   {
+    "nom": "rivalité",
+    "definition": "deux adversaires que tout pousse à se mesurer"
+   },
+   {
+    "nom": "road trip",
+    "definition": "prendre la route, et changer en chemin"
+   },
+   {
+    "nom": "réalité qui vacille",
+    "definition": "mémoire perdue, cauchemars, doubles : on ne sait plus quoi croire"
+   },
+   {
+    "nom": "révolte",
+    "definition": "se dresser contre un pouvoir écrasant ou une injustice"
+   },
+   {
+    "nom": "sauvetage",
+    "definition": "aller chercher quelqu'un en danger, ou le protéger coûte que coûte"
+   },
+   {
+    "nom": "secret de famille",
+    "definition": "un passé enfoui qui remonte et bouscule tout"
+   },
+   {
+    "nom": "secte",
+    "definition": "une communauté fermée dont on ne sort pas indemne"
+   },
+   {
+    "nom": "soldats au front",
+    "definition": "la guerre vue par ceux qui se battent"
+   },
+   {
+    "nom": "super-héros",
+    "definition": "un être aux pouvoirs hors norme face à une menace"
+   },
+   {
+    "nom": "survie",
+    "definition": "rester en vie dans un milieu hostile, avec presque rien"
+   },
+   {
+    "nom": "séquestration",
+    "definition": "être retenu prisonnier par quelqu'un, et chercher à sortir"
+   },
+   {
+    "nom": "tournoi de combat",
+    "definition": "des combattants s'affrontent jusqu'au dernier duel"
+   },
+   {
+    "nom": "traque",
+    "definition": "poursuivre quelqu'un sans relâche, ou être la proie"
+   },
+   {
+    "nom": "tueur en série",
+    "definition": "un tueur frappe encore et encore, qui sera le prochain"
+   },
+   {
+    "nom": "tueur à gages",
+    "definition": "tuer est son métier, jusqu'au contrat de trop"
+   },
+   {
+    "nom": "vacances",
+    "definition": "un séjour loin de chez soi, rarement comme prévu"
+   },
+   {
+    "nom": "vengeance",
+    "definition": "quelqu'un fait payer le mal qu'on lui a fait"
+   },
+   {
+    "nom": "vie en prison",
+    "definition": "le quotidien derrière les barreaux, ses règles et ses violences"
+   },
+   {
+    "nom": "vie scolaire",
+    "definition": "collège, lycée ou fac : la classe, les bandes, les humiliations"
+   },
+   {
+    "nom": "voyage dans le temps",
+    "definition": "remonter le temps, changer le passé ou revivre le même jour"
+   },
+   {
+    "nom": "épidémie",
+    "definition": "un virus ou des morts-vivants se répandent, il faut tenir"
+   },
+   {
+    "nom": "évasion",
+    "definition": "s'échapper d'un lieu dont on ne sort pas"
+   }
+  ],
+  "personnages": [
+   {
+    "nom": "amis d'enfance",
+    "definition": "des amis de toujours, parfois retrouvés des années après"
+   },
+   {
+    "nom": "amour naissant",
+    "definition": "deux personnes se rencontrent et tombent amoureuses"
+   },
+   {
+    "nom": "anciens amants",
+    "definition": "un couple séparé que l'histoire remet face à face"
+   },
+   {
+    "nom": "antihéros",
+    "definition": "un personnage central trouble, qu'on suit sans l'approuver"
+   },
+   {
+    "nom": "artiste et entourage",
+    "definition": "une vedette ou un créateur et ceux qui gravitent autour"
+   },
+   {
+    "nom": "bande d'amis",
+    "definition": "un groupe d'amis, ses rires et ses fâcheries"
+   },
+   {
+    "nom": "bande d'animaux",
+    "definition": "des animaux pour héros, entre eux"
+   },
+   {
+    "nom": "bande de bras cassés",
+    "definition": "des maladroits attachants qui s'en sortent ensemble"
+   },
+   {
+    "nom": "bande de jeunes",
+    "definition": "des lycéens ou des étudiants entre eux"
+   },
+   {
+    "nom": "bande de malfrats",
+    "definition": "voleurs, escrocs ou gangsters qui font équipe"
+   },
+   {
+    "nom": "choc des cultures",
+    "definition": "des personnages de pays ou de cultures différents apprennent à vivre ensemble"
+   },
+   {
+    "nom": "collègues de travail",
+    "definition": "patron, employés et collègues, au bureau ou à l'atelier"
+   },
+   {
+    "nom": "couple",
+    "definition": "un couple installé au centre de l'histoire"
+   },
+   {
+    "nom": "couple en cavale",
+    "definition": "deux amoureux en fuite, traqués ou hors la loi"
+   },
+   {
+    "nom": "couple en crise",
+    "definition": "un couple qui se fissure, se dispute ou se perd"
+   },
+   {
+    "nom": "destins croisés",
+    "definition": "plusieurs personnages dont les histoires se rejoignent"
+   },
+   {
+    "nom": "deux amis",
+    "definition": "une amitié entre deux hommes, pour le meilleur et le pire"
+   },
+   {
+    "nom": "duo comique",
+    "definition": "deux compères dont l'alliance fait rire"
+   },
+   {
+    "nom": "duo d'enquêteurs",
+    "definition": "deux partenaires mènent l'enquête ensemble"
+   },
+   {
+    "nom": "duo mal assorti",
+    "definition": "deux personnes que tout oppose, obligées de faire équipe"
+   },
+   {
+    "nom": "détenus et gardiens",
+    "definition": "la vie entre prisonniers, et face à ceux qui les gardent"
+   },
+   {
+    "nom": "enfant et animal",
+    "definition": "un enfant ou un adulte et son animal inséparable"
+   },
+   {
+    "nom": "enfant et créature",
+    "definition": "un enfant et son monstre, son robot ou son ami imaginaire"
+   },
+   {
+    "nom": "enfants héros",
+    "definition": "un enfant ou une bande d'enfants mène l'histoire"
+   },
+   {
+    "nom": "ennemis jurés",
+    "definition": "un héros et l'adversaire qui veut sa perte"
+   },
+   {
+    "nom": "enquêteur et suspects",
+    "definition": "un détective face à ceux qu'il soupçonne"
+   },
+   {
+    "nom": "entraîneur et athlète",
+    "definition": "un sportif et celui qui le pousse à se dépasser"
+   },
+   {
+    "nom": "entre amies",
+    "definition": "une amitié entre femmes, à deux ou en bande"
+   },
+   {
+    "nom": "famille en crise",
+    "definition": "une famille qui se déchire ou règle ses comptes"
+   },
+   {
+    "nom": "famille en danger",
+    "definition": "un foyer menacé par un intrus, un crime ou une présence"
+   },
+   {
+    "nom": "femmes solidaires",
+    "definition": "des femmes qui font front ensemble"
+   },
+   {
+    "nom": "flic et criminel",
+    "definition": "un policier et celui qu'il traque, face à face"
+   },
+   {
+    "nom": "fratrie",
+    "definition": "sœurs, frère et sœur ou cousins, soudés ou rivaux"
+   },
+   {
+    "nom": "frères",
+    "definition": "deux frères ou plus, soudés ou ennemis"
+   },
+   {
+    "nom": "frères d'armes",
+    "definition": "des soldats soudés par le combat"
+   },
+   {
+    "nom": "gens de pouvoir",
+    "definition": "rois, dirigeants, élus et notables entre eux"
+   },
+   {
+    "nom": "groupe de musiciens",
+    "definition": "des musiciens qui jouent, vivent et se déchirent ensemble"
+   },
+   {
+    "nom": "groupe de survivants",
+    "definition": "quelques rescapés tentent de tenir ensemble"
+   },
+   {
+    "nom": "génie tourmenté",
+    "definition": "un esprit hors norme, incompris ou seul avec son idée"
+   },
+   {
+    "nom": "humains et créatures",
+    "definition": "humains face à un robot, un extraterrestre, un dieu, un fantôme"
+   },
+   {
+    "nom": "héros malgré lui",
+    "definition": "quelqu'un d'ordinaire jeté dans une histoire qui le dépasse"
+   },
+   {
+    "nom": "héros solitaire",
+    "definition": "un homme seul, sans attache, qui avance par ses propres moyens"
+   },
+   {
+    "nom": "inconnus réunis",
+    "definition": "des gens qui ne se connaissent pas, coincés au même endroit"
+   },
+   {
+    "nom": "jeune et vieux",
+    "definition": "deux générations que tout sépare, réunies par l'histoire"
+   },
+   {
+    "nom": "justicier",
+    "definition": "quelqu'un qui fait justice lui-même"
+   },
+   {
+    "nom": "mentor et élève",
+    "definition": "quelqu'un transmet son savoir à plus jeune que lui"
+   },
+   {
+    "nom": "mère et fille",
+    "definition": "le lien entre une mère et sa fille"
+   },
+   {
+    "nom": "mère et fils",
+    "definition": "le lien entre une mère et son fils"
+   },
+   {
+    "nom": "parent de substitution",
+    "definition": "un adulte élève un enfant qui n'est pas le sien"
+   },
+   {
+    "nom": "parent seul",
+    "definition": "un père ou une mère seul avec ses enfants"
+   },
+   {
+    "nom": "portrait de femme",
+    "definition": "une femme porte le film, seule face à sa vie"
+   },
+   {
+    "nom": "professeur et élèves",
+    "definition": "un enseignant et sa classe"
+   },
+   {
+    "nom": "protecteur et protégé",
+    "definition": "quelqu'un doit garder en vie une personne menacée"
+   },
+   {
+    "nom": "père et fille",
+    "definition": "le lien entre un père et sa fille"
+   },
+   {
+    "nom": "père et fils",
+    "definition": "le lien entre un père et son fils"
+   },
+   {
+    "nom": "riches et pauvres",
+    "definition": "deux milieux sociaux qui se frottent l'un à l'autre"
+   },
+   {
+    "nom": "rivaux",
+    "definition": "deux personnes qui se disputent la même place"
+   },
+   {
+    "nom": "seul contre tous",
+    "definition": "une personne affronte un système ou des puissants"
+   },
+   {
+    "nom": "soignant et patient",
+    "definition": "un médecin, un psy ou un aidant et celui qu'il accompagne"
+   },
+   {
+    "nom": "séducteur",
+    "definition": "un charmeur ou une femme fatale et ceux qui y succombent"
+   },
+   {
+    "nom": "tout un village",
+    "definition": "un village ou un quartier entier, souvent face à un nouveau venu"
+   },
+   {
+    "nom": "triangle amoureux",
+    "definition": "trois personnes prises dans le même amour"
+   },
+   {
+    "nom": "victime et bourreau",
+    "definition": "quelqu'un à la merci de son ravisseur ou de son agresseur"
+   },
+   {
+    "nom": "vie de famille",
+    "definition": "parents et enfants sous le même toit, au quotidien"
+   },
+   {
+    "nom": "écart d'âge",
+    "definition": "une histoire d'amour entre deux âges très différents"
+   },
+   {
+    "nom": "équipage",
+    "definition": "ceux qui partagent le même navire, avion ou vaisseau"
+   },
+   {
+    "nom": "équipe de héros",
+    "definition": "des héros aux talents différents réunis contre une menace"
+   },
+   {
+    "nom": "équipe en mission",
+    "definition": "des spécialistes réunis pour un même objectif"
+   }
+  ],
+  "lieu": [
+   {
+    "nom": "afrique",
+    "definition": "l'Afrique subsaharienne : savane, villes, villages"
+   },
+   {
+    "nom": "allemagne",
+    "definition": "l'Allemagne et Berlin, à toute époque"
+   },
+   {
+    "nom": "amérique latine",
+    "definition": "Amérique du Sud et Caraïbes : Brésil, Chili, Colombie, Antilles"
+   },
+   {
+    "nom": "angleterre",
+    "definition": "l'Angleterre hors Londres : campagne, villages, lande, manoirs"
+   },
+   {
+    "nom": "asie du sud-est",
+    "definition": "Thaïlande, Vietnam, Indonésie et leurs voisins"
+   },
+   {
+    "nom": "australie",
+    "definition": "l'Australie, ses villes et son arrière-pays"
+   },
+   {
+    "nom": "banlieue résidentielle",
+    "definition": "pavillons, pelouses et rues tranquilles, souvent aux États-Unis"
+   },
+   {
+    "nom": "base ou laboratoire",
+    "definition": "base militaire, laboratoire ou site secret"
+   },
+   {
+    "nom": "bord de mer",
+    "definition": "plages, ports et stations balnéaires"
+   },
+   {
+    "nom": "bureau",
+    "definition": "open space, tours de bureaux et vie d'entreprise"
+   },
+   {
+    "nom": "californie",
+    "definition": "la Californie hors Los Angeles : côte, San Francisco, vallées"
+   },
+   {
+    "nom": "campagne",
+    "definition": "champs, fermes et terres agricoles, loin des villes"
+   },
+   {
+    "nom": "campagne française",
+    "definition": "villages et campagnes de France"
+   },
+   {
+    "nom": "campus universitaire",
+    "definition": "université, résidences et vie étudiante"
+   },
+   {
+    "nom": "canada",
+    "definition": "le Canada : Toronto, Montréal, Québec, grands espaces"
+   },
+   {
+    "nom": "chicago",
+    "definition": "Chicago, à toute époque"
+   },
+   {
+    "nom": "chine",
+    "definition": "la Chine et Hong Kong, d'hier et d'aujourd'hui"
+   },
+   {
+    "nom": "corée",
+    "definition": "la Corée, Séoul et ses campagnes"
+   },
+   {
+    "nom": "désert",
+    "definition": "désert de sable ou de roche, chaleur et vide"
+   },
+   {
+    "nom": "en mer",
+    "definition": "à bord d'un bateau, au large, sur l'océan"
+   },
+   {
+    "nom": "espace",
+    "definition": "vaisseaux, stations et planètes lointaines"
+   },
+   {
+    "nom": "espagne",
+    "definition": "l'Espagne, villes et campagnes"
+   },
+   {
+    "nom": "europe de l'est",
+    "definition": "Europe centrale et de l'Est : Pologne, Hongrie, Roumanie, Balkans"
+   },
+   {
+    "nom": "floride",
+    "definition": "la Floride et Miami"
+   },
+   {
+    "nom": "forêt",
+    "definition": "bois et forêts où l'on se perd ou se cache"
+   },
+   {
+    "nom": "france",
+    "definition": "en France, ailleurs qu'à Paris, sans région marquée"
+   },
+   {
+    "nom": "grande ville",
+    "definition": "une métropole dont on sent la foule et les rues"
+   },
+   {
+    "nom": "hôpital",
+    "definition": "hôpital, clinique ou asile"
+   },
+   {
+    "nom": "inde",
+    "definition": "l'Inde, villes et villages"
+   },
+   {
+    "nom": "irlande et écosse",
+    "definition": "l'Irlande et l'Écosse, villes, landes et côtes"
+   },
+   {
+    "nom": "italie",
+    "definition": "l'Italie : Rome, Naples, la Sicile, la Toscane, Venise"
+   },
+   {
+    "nom": "japon",
+    "definition": "le Japon : Tokyo, Kyoto, campagne, Japon ancien"
+   },
+   {
+    "nom": "jungle",
+    "definition": "jungle et forêt tropicale"
+   },
+   {
+    "nom": "las vegas",
+    "definition": "Las Vegas et ses casinos"
+   },
+   {
+    "nom": "londres",
+    "definition": "Londres, à toute époque"
+   },
+   {
+    "nom": "los angeles",
+    "definition": "Los Angeles et Hollywood, à toute époque"
+   },
+   {
+    "nom": "lycée",
+    "definition": "collège, lycée ou internat, couloirs et salles de classe"
+   },
+   {
+    "nom": "maison de famille",
+    "definition": "la maison où la famille vit ou se retrouve"
+   },
+   {
+    "nom": "maison isolée",
+    "definition": "une maison ou un lieu perdu, loin de tout secours"
+   },
+   {
+    "nom": "manoir ou château",
+    "definition": "vieille demeure, château ou grand hôtel d'autrefois"
+   },
+   {
+    "nom": "mexique",
+    "definition": "le Mexique et la frontière américaine"
+   },
+   {
+    "nom": "monde dévasté",
+    "definition": "terres en ruine après une catastrophe"
+   },
+   {
+    "nom": "monde imaginaire",
+    "definition": "royaumes et contrées inventés, de conte ou de légende"
+   },
+   {
+    "nom": "monde virtuel",
+    "definition": "dans un jeu, une simulation ou un réseau"
+   },
+   {
+    "nom": "mondes parallèles",
+    "definition": "plusieurs réalités ou versions du monde qui se croisent"
+   },
+   {
+    "nom": "montagne",
+    "definition": "sommets, vallées d'altitude et refuges"
+   },
+   {
+    "nom": "moyen-orient",
+    "definition": "Proche et Moyen-Orient, Égypte comprise"
+   },
+   {
+    "nom": "neige et glace",
+    "definition": "grand nord, banquise et paysages enneigés"
+   },
+   {
+    "nom": "new york",
+    "definition": "New York, ses rues, ses quartiers, à toute époque"
+   },
+   {
+    "nom": "nouvelle-angleterre",
+    "definition": "Boston, le Maine et le nord-est des États-Unis"
+   },
+   {
+    "nom": "ouest américain",
+    "definition": "plaines, canyons et grands espaces de l'Ouest américain"
+   },
+   {
+    "nom": "paris",
+    "definition": "Paris, à toute époque"
+   },
+   {
+    "nom": "petite ville",
+    "definition": "une petite ville où tout le monde se connaît"
+   },
+   {
+    "nom": "prison",
+    "definition": "derrière les murs : prison, pénitencier ou camp"
+   },
+   {
+    "nom": "provence, côte d'azur",
+    "definition": "le sud de la France : Marseille, Provence, Côte d'Azur, Corse"
+   },
+   {
+    "nom": "quartier populaire",
+    "definition": "cités, barres d'immeubles et quartiers pauvres"
+   },
+   {
+    "nom": "russie",
+    "definition": "la Russie et l'ancienne Union soviétique"
+   },
+   {
+    "nom": "scandinavie",
+    "definition": "les pays nordiques : Suède, Norvège, Danemark, Islande"
+   },
+   {
+    "nom": "sous la mer",
+    "definition": "fonds marins, sous-marins et cités englouties"
+   },
+   {
+    "nom": "sous terre",
+    "definition": "grottes, tunnels, caves et souterrains"
+   },
+   {
+    "nom": "sud des états-unis",
+    "definition": "le Sud américain : Louisiane, bayou, Nouvelle-Orléans, Carolines"
+   },
+   {
+    "nom": "sur la route",
+    "definition": "le film avance de ville en ville, en voiture ou autrement"
+   },
+   {
+    "nom": "texas",
+    "definition": "le Texas, villes et campagnes"
+   },
+   {
+    "nom": "train ou avion",
+    "definition": "l'essentiel se passe à bord d'un train ou d'un avion"
+   },
+   {
+    "nom": "ville du futur",
+    "definition": "mégapole futuriste, tours, néons et technologie partout"
+   },
+   {
+    "nom": "ville imaginaire",
+    "definition": "une ville inventée, avec ses propres règles"
+   },
+   {
+    "nom": "ville la nuit",
+    "definition": "une métropole vue de nuit : néons, rues vides, bars"
+   },
+   {
+    "nom": "île",
+    "definition": "une île, déserte, tropicale ou coupée du monde"
+   }
+  ],
+  "epoque": [
+   {
+    "nom": "années 1900-1910",
+    "definition": "de 1900 à 1919 : belle époque et première guerre mondiale"
+   },
+   {
+    "nom": "années 1920-1930",
+    "definition": "de 1920 à 1938 : années folles, prohibition, grande dépression"
+   },
+   {
+    "nom": "années 1940",
+    "definition": "de 1939 à 1949 : seconde guerre mondiale et immédiat après-guerre"
+   },
+   {
+    "nom": "années 1950",
+    "definition": "de 1950 à 1959"
+   },
+   {
+    "nom": "années 1960",
+    "definition": "de 1960 à 1969"
+   },
+   {
+    "nom": "années 1970",
+    "definition": "de 1970 à 1979"
+   },
+   {
+    "nom": "années 1980",
+    "definition": "de 1980 à 1989"
+   },
+   {
+    "nom": "années 1990",
+    "definition": "de 1990 à 1999"
+   },
+   {
+    "nom": "antiquité et préhistoire",
+    "definition": "des premiers hommes à la chute de rome, mythes antiques compris"
+   },
+   {
+    "nom": "aujourd'hui",
+    "definition": "de nos jours, des années 2000 à maintenant"
+   },
+   {
+    "nom": "futur lointain",
+    "definition": "dans plusieurs siècles : humanité dans l'espace, civilisations très avancées"
+   },
+   {
+    "nom": "futur proche",
+    "definition": "demain ou dans quelques décennies, monde dévasté compris"
+   },
+   {
+    "nom": "hors du temps",
+    "definition": "conte, légende ou monde inventé, sans date dans notre histoire"
+   },
+   {
+    "nom": "moyen âge",
+    "definition": "du ve au xve siècle : chevaliers, châteaux, croisades, samouraïs féodaux"
+   },
+   {
+    "nom": "plusieurs époques",
+    "definition": "histoire qui traverse des décennies ou saute d'une époque à l'autre"
+   },
+   {
+    "nom": "xixe siècle",
+    "definition": "de 1800 à 1899 : époque victorienne, far west, révolution industrielle"
+   },
+   {
+    "nom": "xvie-xviiie siècle",
+    "definition": "de la renaissance à 1799 : rois, corsaires, lumières, révolutions"
+   }
+  ],
+  "ambiance": [
+   {
+    "nom": "absurde",
+    "definition": "logique décalée, situations loufoques, drôle parce que rien ne tient"
+   },
+   {
+    "nom": "adrénaline",
+    "definition": "vitesse, énergie et sensations fortes, on reste collé au siège"
+   },
+   {
+    "nom": "ambiance de fête",
+    "definition": "musique, danse et énergie de groupe, envie de bouger"
+   },
+   {
+    "nom": "angoisse sourde",
+    "definition": "menace diffuse qui monte lentement, sans jamais éclater franchement"
+   },
+   {
+    "nom": "bonne humeur",
+    "definition": "joie légère et communicative, on sourit du début à la fin"
+   },
+   {
+    "nom": "brutalité",
+    "definition": "violence sèche et rude, coups qui font mal à regarder"
+   },
+   {
+    "nom": "casse-tête",
+    "definition": "film qui retourne le cerveau, on y repense longtemps"
+   },
+   {
+    "nom": "chagrin",
+    "definition": "film qui serre le cœur et fait pleurer"
+   },
+   {
+    "nom": "chaleur humaine",
+    "definition": "entraide, amitié, bande soudée, un film qui réchauffe"
+   },
+   {
+    "nom": "contemplation",
+    "definition": "rythme lent, silences et paysages, on prend le temps de regarder"
+   },
+   {
+    "nom": "démesure",
+    "definition": "excès grisant, argent, fête et folie jusqu'à la chute"
+   },
+   {
+    "nom": "dépaysement",
+    "definition": "envie de partir loin, grand voyage, on oublie son quotidien"
+   },
+   {
+    "nom": "frayeur",
+    "definition": "peur franche, sursauts et cauchemars, on regarde entre ses doigts"
+   },
+   {
+    "nom": "frisson amusé",
+    "definition": "on a peur pour rire, horreur légère ou comique"
+   },
+   {
+    "nom": "gore",
+    "definition": "sang et chairs à l'écran, pour estomacs bien accrochés"
+   },
+   {
+    "nom": "gothique",
+    "definition": "macabre romantique, manoirs, brume et contes sombres"
+   },
+   {
+    "nom": "gravité",
+    "definition": "sujet sérieux traité sans détour, on en sort pensif"
+   },
+   {
+    "nom": "humour noir",
+    "definition": "on rit de la mort, du crime ou du pire"
+   },
+   {
+    "nom": "humour tendre",
+    "definition": "on rit et on est ému dans le même film"
+   },
+   {
+    "nom": "indignation",
+    "definition": "injustice montrée de face, on sort en colère"
+   },
+   {
+    "nom": "inspirant",
+    "definition": "courage et dépassement de soi, on en sort gonflé à bloc"
+   },
+   {
+    "nom": "malaise",
+    "definition": "gêne qui s'installe, on se tortille sur son siège"
+   },
+   {
+    "nom": "mélancolie",
+    "definition": "tristesse douce, temps qui passe, regrets qui restent en tête"
+   },
+   {
+    "nom": "noirceur",
+    "definition": "monde sans issue, pessimisme, on sait que tout finira mal"
+   },
+   {
+    "nom": "nostalgie",
+    "definition": "parfum d'une autre époque, souvenirs d'enfance, charme à l'ancienne"
+   },
+   {
+    "nom": "paranoïa",
+    "definition": "on ne peut se fier à personne, tout semble piégé"
+   },
+   {
+    "nom": "passion",
+    "definition": "amour fiévreux et tourmenté, désir qui emporte tout"
+   },
+   {
+    "nom": "plaisir coupable",
+    "definition": "divertissement kitsch ou excessif, savouré sans se prendre au sérieux"
+   },
+   {
+    "nom": "rire potache",
+    "definition": "grosse rigolade bête et assumée, blagues grasses et délire total"
+   },
+   {
+    "nom": "rêverie",
+    "definition": "poésie douce, on flotte, le film se regarde comme un songe"
+   },
+   {
+    "nom": "second degré",
+    "definition": "ironie, satire ou parodie, le film se moque avec esprit"
+   },
+   {
+    "nom": "sensualité",
+    "definition": "désir et corps filmés de près, atmosphère charnelle"
+   },
+   {
+    "nom": "souffle épique",
+    "definition": "grandeur et héroïsme, destins plus grands que soi, frissons garantis"
+   },
+   {
+    "nom": "tendresse",
+    "definition": "douceur et affection pour les personnages, rien ne brusque"
+   },
+   {
+    "nom": "tension froide",
+    "definition": "suspense glacé et maîtrisé, tout est calme et pourtant ça serre"
+   },
+   {
+    "nom": "tension haletante",
+    "definition": "suspense nerveux, le cœur bat, on retient son souffle"
+   },
+   {
+    "nom": "âme d'enfant",
+    "definition": "innocence et candeur, à regarder avec des petits"
+   },
+   {
+    "nom": "émerveillement",
+    "definition": "magie et féerie, on regarde avec des yeux d'enfant"
+   },
+   {
+    "nom": "étouffement",
+    "definition": "lieu clos, étau qui se resserre, on manque d'air"
+   },
+   {
+    "nom": "étrangeté",
+    "definition": "monde bizarre, logique de rêve, on ne sait plus où l'on est"
+   }
+  ],
+  "forme": [
+   {
+    "nom": "action réaliste",
+    "definition": "action sèche et crédible, coups qui font mal"
+   },
+   {
+    "nom": "adresse au spectateur",
+    "definition": "un personnage parle à la caméra, au public"
+   },
+   {
+    "nom": "animation et acteurs",
+    "definition": "personnages animés mêlés à des acteurs réels"
+   },
+   {
+    "nom": "animation japonaise",
+    "definition": "dessin animé dans le style des studios japonais"
+   },
+   {
+    "nom": "bande-son omniprésente",
+    "definition": "la musique porte le film et reste en tête"
+   },
+   {
+    "nom": "caméra à l'épaule",
+    "definition": "caméra mobile, collée aux personnages, image qui bouge"
+   },
+   {
+    "nom": "cascades spectaculaires",
+    "definition": "cascades réelles, acrobaties et morceaux de bravoure"
+   },
+   {
+    "nom": "combats chorégraphiés",
+    "definition": "affrontements réglés comme une danse, arts martiaux compris"
+   },
+   {
+    "nom": "comique de situation",
+    "definition": "quiproquos, malentendus et déguisements qui s'enchaînent"
+   },
+   {
+    "nom": "comique physique",
+    "definition": "gags visuels, chutes, corps maltraités, burlesque"
+   },
+   {
+    "nom": "conte",
+    "definition": "raconté comme un conte ou une fable"
+   },
+   {
+    "nom": "contemplatif",
+    "definition": "rythme lent, le film prend le temps de regarder"
+   },
+   {
+    "nom": "courses-poursuites",
+    "definition": "longues poursuites, en voiture ou à pied, moteur de l'action"
+   },
+   {
+    "nom": "dessin animé",
+    "definition": "animation dessinée à la main, en deux dimensions"
+   },
+   {
+    "nom": "deux époques",
+    "definition": "deux périodes racontées en parallèle, qui se répondent"
+   },
+   {
+    "nom": "dialogues brillants",
+    "definition": "répliques ciselées, le plaisir vient de ce qui se dit"
+   },
+   {
+    "nom": "effets artisanaux",
+    "definition": "maquettes, maquillages et trucages faits sur le plateau"
+   },
+   {
+    "nom": "effets numériques",
+    "definition": "créatures et décors créés par ordinateur dans un film tourné"
+   },
+   {
+    "nom": "faux documentaire",
+    "definition": "fiction tournée comme un reportage ou un documentaire"
+   },
+   {
+    "nom": "film chanté",
+    "definition": "les personnages chantent, les chansons portent l'histoire"
+   },
+   {
+    "nom": "film choral",
+    "definition": "plusieurs personnages d'égale importance, histoires qui se croisent"
+   },
+   {
+    "nom": "film dans le film",
+    "definition": "histoire dans l'histoire, ou film sur un tournage"
+   },
+   {
+    "nom": "film en costumes",
+    "definition": "époque passée reconstituée avec soin, décors et costumes"
+   },
+   {
+    "nom": "film à sketches",
+    "definition": "plusieurs histoires courtes indépendantes mises bout à bout"
+   },
+   {
+    "nom": "found footage",
+    "definition": "film présenté comme des images tournées par les personnages"
+   },
+   {
+    "nom": "grand spectacle",
+    "definition": "gros moyens, effets et scènes faites pour en mettre plein la vue"
+   },
+   {
+    "nom": "grande fresque",
+    "definition": "récit long et ample, sur des années ou des générations"
+   },
+   {
+    "nom": "huis clos",
+    "definition": "tout se joue dans un seul lieu fermé"
+   },
+   {
+    "nom": "humour absurde",
+    "definition": "comique décalé, logique qui déraille, situations sans queue ni tête"
+   },
+   {
+    "nom": "image de synthèse",
+    "definition": "animation entièrement faite par ordinateur, en volume"
+   },
+   {
+    "nom": "image stylisée",
+    "definition": "chaque plan est composé, l'image se remarque"
+   },
+   {
+    "nom": "improvisation",
+    "definition": "jeu en partie improvisé, dialogues qui sonnent pris sur le vif"
+   },
+   {
+    "nom": "montage nerveux",
+    "definition": "plans courts, rythme rapide, aucun temps mort"
+   },
+   {
+    "nom": "noir et blanc",
+    "definition": "film tourné en noir et blanc"
+   },
+   {
+    "nom": "onirique",
+    "definition": "images et récit qui suivent la logique du rêve"
+   },
+   {
+    "nom": "parodie",
+    "definition": "détourne et imite d'autres films pour en rire"
+   },
+   {
+    "nom": "plans longs",
+    "definition": "longues prises sans coupe, plans-séquences"
+   },
+   {
+    "nom": "plusieurs points de vue",
+    "definition": "la même histoire vue par des personnages différents"
+   },
+   {
+    "nom": "presque muet",
+    "definition": "très peu de paroles, tout passe par l'image"
+   },
+   {
+    "nom": "retournement final",
+    "definition": "une révélation tardive change tout ce qu'on a vu"
+   },
+   {
+    "nom": "réalisme brut",
+    "definition": "filmé comme la vraie vie, sans effets ni embellissement"
+   },
+   {
+    "nom": "récit en boucle",
+    "definition": "la même journée ou la même scène recommence"
+   },
+   {
+    "nom": "récit en flash-back",
+    "definition": "l'histoire avance par retours réguliers dans le passé"
+   },
+   {
+    "nom": "récit intimiste",
+    "definition": "petite échelle, au plus près de quelques personnages"
+   },
+   {
+    "nom": "récit éclaté",
+    "definition": "histoire racontée dans le désordre, en morceaux à recoller"
+   },
+   {
+    "nom": "stop motion",
+    "definition": "figurines ou objets animés image par image"
+   },
+   {
+    "nom": "style dépouillé",
+    "definition": "mise en scène sobre, sans effet ni musique appuyée"
+   },
+   {
+    "nom": "série b",
+    "definition": "petit budget assumé, efficace et sans prétention"
+   },
+   {
+    "nom": "temps réel",
+    "definition": "l'histoire dure le temps du film, sans ellipse"
+   },
+   {
+    "nom": "voix off",
+    "definition": "un narrateur raconte et commente l'histoire"
+   }
+  ],
+  "theme": [
+   {
+    "nom": "acceptation de soi",
+    "definition": "s'accepter, son corps, son image, le regard des autres"
+   },
+   {
+    "nom": "addiction",
+    "definition": "dépendance à une substance ou à un excès, et la chute"
+   },
+   {
+    "nom": "ambition",
+    "definition": "vouloir réussir à tout prix, et ce que cela coûte"
+   },
+   {
+    "nom": "amitié",
+    "definition": "lien d'amitié qui porte le film, entre proches ou inattendu"
+   },
+   {
+    "nom": "amour éprouvé",
+    "definition": "un amour mis à l'épreuve par la maladie, la guerre, l'absence"
+   },
+   {
+    "nom": "apparences et illusions",
+    "definition": "ce qui semble vrai et ne l'est pas, rêve ou réalité"
+   },
+   {
+    "nom": "appât du gain",
+    "definition": "l'argent qui tente, corrompt et détruit"
+   },
+   {
+    "nom": "classes sociales",
+    "definition": "inégalités, mépris de classe, exploitation au travail"
+   },
+   {
+    "nom": "condition des femmes",
+    "definition": "ce que la société impose aux femmes, et leurs combats"
+   },
+   {
+    "nom": "corruption",
+    "definition": "un système pourri par l'argent, les passe-droits, le mensonge"
+   },
+   {
+    "nom": "courage",
+    "definition": "trouver le courage d'agir, héros ordinaires compris"
+   },
+   {
+    "nom": "création artistique",
+    "definition": "créer, ce que l'art exige et ce qu'il coûte"
+   },
+   {
+    "nom": "culpabilité",
+    "definition": "porter une faute, un regret, un mauvais choix"
+   },
+   {
+    "nom": "célébrité",
+    "definition": "la gloire, son attrait et son envers"
+   },
+   {
+    "nom": "destin",
+    "definition": "fatalité, hasard, ce qui semble écrit d'avance"
+   },
+   {
+    "nom": "deuil",
+    "definition": "vivre après la perte de quelqu'un"
+   },
+   {
+    "nom": "devenir adulte",
+    "definition": "quitter l'enfance ou l'adolescence, grandir d'un coup"
+   },
+   {
+    "nom": "différence et rejet",
+    "definition": "être différent, subir les préjugés ou les faire tomber"
+   },
+   {
+    "nom": "dilemme moral",
+    "definition": "un choix où aucune issue n'est propre"
+   },
+   {
+    "nom": "dépassement de soi",
+    "definition": "aller au bout de ses forces, persévérer malgré l'échec"
+   },
+   {
+    "nom": "déracinement",
+    "definition": "partir, arriver ailleurs, vivre entre deux mondes"
+   },
+   {
+    "nom": "dérives scientifiques",
+    "definition": "technologie ou science qui échappe à ceux qui l'ont créée"
+   },
+   {
+    "nom": "désillusion",
+    "definition": "rêves brisés, idéaux perdus, lendemains qui déchantent"
+   },
+   {
+    "nom": "désir et séduction",
+    "definition": "le désir, la tentation, le jeu de la séduction"
+   },
+   {
+    "nom": "emprise",
+    "definition": "relation toxique, manipulation, harcèlement, violence dans le couple"
+   },
+   {
+    "nom": "enfance",
+    "definition": "le monde à hauteur d'enfant, enfance heureuse ou abîmée"
+   },
+   {
+    "nom": "famille choisie",
+    "definition": "se trouver une famille hors des liens du sang"
+   },
+   {
+    "nom": "fanatisme",
+    "definition": "croyance poussée jusqu'à la violence, sectes, terrorisme"
+   },
+   {
+    "nom": "foi",
+    "definition": "croire, douter, chercher un sens spirituel"
+   },
+   {
+    "nom": "folie",
+    "definition": "basculer dans la folie, la paranoïa, perdre pied"
+   },
+   {
+    "nom": "grand amour",
+    "definition": "l'amour comme sujet du film, sa force et sa sincérité"
+   },
+   {
+    "nom": "guerre absurde",
+    "definition": "ce que la guerre fait aux hommes, son prix, son non-sens"
+   },
+   {
+    "nom": "homosexualité",
+    "definition": "aimer quelqu'un du même sexe, se dire, être accepté"
+   },
+   {
+    "nom": "identité",
+    "definition": "chercher qui l'on est, se perdre ou se trouver"
+   },
+   {
+    "nom": "instinct de survie",
+    "definition": "ce qu'on devient quand il faut tenir coûte que coûte"
+   },
+   {
+    "nom": "jalousie et rivalité",
+    "definition": "envier l'autre, se mesurer à lui jusqu'à l'excès"
+   },
+   {
+    "nom": "justice et injustice",
+    "definition": "la justice, ses erreurs, ceux qu'elle broie ou répare"
+   },
+   {
+    "nom": "justice personnelle",
+    "definition": "se faire justice soi-même, la vengeance et ce qu'elle coûte"
+   },
+   {
+    "nom": "liberté et émancipation",
+    "definition": "se libérer d'un carcan, d'un milieu, d'une vie imposée"
+   },
+   {
+    "nom": "lien homme-animal",
+    "definition": "attachement entre un humain et un animal"
+   },
+   {
+    "nom": "lien parent-enfant",
+    "definition": "amour, manque ou conflit entre un parent et son enfant"
+   },
+   {
+    "nom": "liens familiaux",
+    "definition": "ce qui soude ou déchire une famille, fratrie comprise"
+   },
+   {
+    "nom": "loyauté",
+    "definition": "fidélité à une personne, un camp, un devoir ou un honneur"
+   },
+   {
+    "nom": "mémoire et oubli",
+    "definition": "se souvenir, oublier, ce que la mémoire garde ou efface"
+   },
+   {
+    "nom": "nature du mal",
+    "definition": "d'où vient le mal, la cruauté et la violence des hommes"
+   },
+   {
+    "nom": "nature et écologie",
+    "definition": "l'homme face à la nature, qu'il abîme ou qui se venge"
+   },
+   {
+    "nom": "obsession",
+    "definition": "une idée fixe qui dévore tout le reste"
+   },
+   {
+    "nom": "pardon et réconciliation",
+    "definition": "pardonner, renouer après la rupture ou la faute"
+   },
+   {
+    "nom": "passion du métier",
+    "definition": "un métier ou une vocation qui prend toute la vie"
+   },
+   {
+    "nom": "passé qui rattrape",
+    "definition": "une faute ou une histoire ancienne qui revient"
+   },
+   {
+    "nom": "peur de mourir",
+    "definition": "savoir qu'on va mourir, la peur et le sens que cela donne"
+   },
+   {
+    "nom": "pouvoir",
+    "definition": "conquérir le pouvoir, l'exercer, en abuser"
+   },
+   {
+    "nom": "pouvoir des médias",
+    "definition": "ce que les médias et les écrans font de nous"
+   },
+   {
+    "nom": "quête de sens",
+    "definition": "à quoi bon, le vide, l'absurde, ce qui compte vraiment"
+   },
+   {
+    "nom": "racisme",
+    "definition": "racisme subi, combattu ou regardé en face"
+   },
+   {
+    "nom": "rédemption",
+    "definition": "se racheter, saisir une seconde chance"
+   },
+   {
+    "nom": "résistance",
+    "definition": "tenir tête à l'oppresseur, se soulever"
+   },
+   {
+    "nom": "sacrifice",
+    "definition": "tout donner pour protéger les siens ou une cause"
+   },
+   {
+    "nom": "santé mentale",
+    "definition": "dépression, fragilité psychique, vivre avec un trouble"
+   },
+   {
+    "nom": "se reconstruire",
+    "definition": "se relever après un drame, guérir, repartir de zéro"
+   },
+   {
+    "nom": "secrets et mensonges",
+    "definition": "ce qu'on cache, double vie, vérité qui finit par sortir"
+   },
+   {
+    "nom": "solidarité",
+    "definition": "s'entraider, faire bloc, la force du collectif"
+   },
+   {
+    "nom": "solitude",
+    "definition": "être seul, isolé ou en manque d'affection"
+   },
+   {
+    "nom": "temps qui passe",
+    "definition": "vieillir, voir une époque finir, mesurer ce qui a changé"
+   },
+   {
+    "nom": "trahison",
+    "definition": "être trahi par un proche, ne plus savoir à qui se fier"
+   },
+   {
+    "nom": "transmission",
+    "definition": "ce qu'on lègue, apprend ou reçoit d'une génération à l'autre"
+   },
+   {
+    "nom": "vie de couple",
+    "definition": "le couple dans la durée, mariage, usure, infidélité"
+   },
+   {
+    "nom": "état oppresseur",
+    "definition": "surveillance, répression, mensonge d'un État contre ses citoyens"
+   }
+  ]
+ }
+}

@@ -1,0 +1,5798 @@
+{
+ "situation": {
+  "type": "situation",
+  "etiquettes": [
+   {
+    "nom": "enquête",
+    "definition": "chercher qui a fait quoi, indice après indice",
+    "regroupe": [
+     "enquete",
+     "enquete policiere",
+     "enquete surnaturelle",
+     "enquete improvisee",
+     "affaire criminelle",
+     "enquete journalistique",
+     "enquete sur un meurtre",
+     "enquete psychologique",
+     "enquete sur le passe",
+     "enquete par lettres",
+     "enquete sur un riche",
+     "enquete loufoque",
+     "enquete de justiciers",
+     "enquete et deuil",
+     "enquete et coma",
+     "enquete fantome",
+     "doute sur une veuve",
+     "journalisme de faits divers",
+     "meurtre celebre",
+     "brigade de police",
+     "brigade des mineurs",
+     "police",
+     "comedie de flics",
+     "serie d'incidents inexpliques",
+     "crime",
+     "police de l'au-dela",
+     "scandale financier"
+    ]
+   },
+   {
+    "nom": "rencontre amoureuse",
+    "definition": "deux personnes se trouvent et tombent amoureuses",
+    "regroupe": [
+     "histoire d'amour",
+     "rencontre",
+     "quete amoureuse",
+     "comedie romantique",
+     "amitie et amour",
+     "seducteur",
+     "rencontre amoureuse",
+     "rencontres",
+     "rencontre en voyage",
+     "histoires d'amour",
+     "romance",
+     "amour fou",
+     "amour tardif",
+     "faux couple",
+     "mensonge amoureux",
+     "entremetteuse",
+     "couple fantasque",
+     "seduction"
+    ]
+   },
+   {
+    "nom": "traque",
+    "definition": "poursuivre quelqu'un sans relâche, ou être la proie",
+    "regroupe": [
+     "traque",
+     "course-poursuite",
+     "chasse a l'homme",
+     "traque de pirate",
+     "traque d'une mere",
+     "chasse aux nazis",
+     "chasse croise",
+     "poursuite",
+     "poursuite comique",
+     "chasse",
+     "heros face a des criminels"
+    ]
+   },
+   {
+    "nom": "survie",
+    "definition": "rester en vie dans un milieu hostile, avec presque rien",
+    "regroupe": [
+     "survie",
+     "survie sur une ile",
+     "survie sous terre",
+     "survie dans l'espace",
+     "survie d'un enfant",
+     "survie d'un chien",
+     "naufrage",
+     "debrouille",
+     "enfant sauvage",
+     "fillette sauvage"
+    ]
+   },
+   {
+    "nom": "vengeance",
+    "definition": "quelqu'un fait payer le mal qu'on lui a fait",
+    "regroupe": [
+     "vengeance",
+     "quete de vengeance",
+     "revanche",
+     "enquete vengeresse",
+     "deuil et vengeance"
+    ]
+   },
+   {
+    "nom": "cavale",
+    "definition": "fuir la police ou des poursuivants, toujours en mouvement",
+    "regroupe": [
+     "cavale",
+     "fuite",
+     "fuite en voiture",
+     "cavale amoureuse",
+     "cavale d'espions",
+     "fuite spatiale",
+     "vie clandestine",
+     "refuge"
+    ]
+   },
+   {
+    "nom": "quête",
+    "definition": "partir chercher quelque chose d'essentiel, épreuve après épreuve",
+    "regroupe": [
+     "quete",
+     "quete improbable",
+     "quete magique",
+     "quete du dragon",
+     "quete des morts",
+     "aventure d'enfants",
+     "aventure de fees",
+     "reve d'enfants",
+     "magie"
+    ]
+   },
+   {
+    "nom": "compétition sportive",
+    "definition": "une équipe ou un athlète joue tout sur une épreuve",
+    "regroupe": [
+     "course automobile",
+     "exploit sportif",
+     "competition sportive",
+     "match decisif",
+     "saison de baseball",
+     "match de football americain",
+     "ascension d'un champion",
+     "ascension sportive",
+     "parcours sportif",
+     "saison de course",
+     "course aerienne",
+     "course en traineau",
+     "entrainement de catch",
+     "depassement de soi",
+     "chiots sportifs",
+     "naissance d'une equipe"
+    ]
+   },
+   {
+    "nom": "création artistique",
+    "definition": "un film, un livre ou un spectacle en train de se faire",
+    "regroupe": [
+     "tournage chaotique",
+     "tournage",
+     "portrait d'artiste",
+     "tournage de film",
+     "tournage de cinema",
+     "tournage qui derape",
+     "tournage inacheve",
+     "tournage et therapie",
+     "creation d'une piece",
+     "ecriture d'un livre",
+     "crise creative",
+     "portrait de commande",
+     "vie d'artiste",
+     "carriere d'autrice"
+    ]
+   },
+   {
+    "nom": "expédition",
+    "definition": "long voyage vers l'inconnu, sur terre ou en mer",
+    "regroupe": [
+     "voyage",
+     "aventure",
+     "expedition",
+     "expedition en jungle",
+     "voyage d'aventure",
+     "voyage en ballon",
+     "traversee",
+     "voyage sans retour",
+     "combat de pirates",
+     "peche",
+     "catastrophe en mer"
+    ]
+   },
+   {
+    "nom": "maison hantée",
+    "definition": "un lieu habité par des esprits qui ne veulent pas partir",
+    "regroupe": [
+     "maison hantee",
+     "lieu hante",
+     "nuit hantee",
+     "veillee hantee",
+     "fantomes familiaux",
+     "visions de fantomes",
+     "revenant",
+     "forteresse maudite",
+     "animation hantee",
+     "sejour inquietant"
+    ]
+   },
+   {
+    "nom": "soldats au front",
+    "definition": "la guerre vue par ceux qui se battent",
+    "regroupe": [
+     "guerre",
+     "guerre de 14",
+     "guerre civile",
+     "guerre de liberation",
+     "formation militaire",
+     "entrainement militaire",
+     "permission eclair",
+     "cavalerie",
+     "bataille heroique",
+     "bataille",
+     "bataille finale",
+     "bataille navale",
+     "guerre eclair",
+     "frappe de drone",
+     "guerre de drones"
+    ]
+   },
+   {
+    "nom": "road trip",
+    "definition": "prendre la route, et changer en chemin",
+    "regroupe": [
+     "road trip",
+     "voyage en voiture",
+     "voyage en train",
+     "viree",
+     "voyage qui derape",
+     "cirque ambulant"
+    ]
+   },
+   {
+    "nom": "passage à l'âge adulte",
+    "definition": "grandir, quitter l'enfance et trouver sa place",
+    "regroupe": [
+     "apprentissage",
+     "adolescence",
+     "rite de passage",
+     "quete initiatique",
+     "derniere annee de college",
+     "adolescent mal dans sa peau",
+     "jeune diplomee",
+     "film pour ados",
+     "eveil inattendu"
+    ]
+   },
+   {
+    "nom": "amour impossible",
+    "definition": "un amour que tout empêche : guerre, famille, classe, distance",
+    "regroupe": [
+     "amour en guerre",
+     "amour impossible",
+     "histoire d'amour contrariee",
+     "passion interdite",
+     "separation par la guerre",
+     "histoire d'amour dans l'ombre",
+     "amour inegal",
+     "amour perdu",
+     "amour artificiel",
+     "correspondance secrete"
+    ]
+   },
+   {
+    "nom": "sauvetage",
+    "definition": "aller chercher quelqu'un en danger, ou le protéger coûte que coûte",
+    "regroupe": [
+     "mission de sauvetage",
+     "sauvetage",
+     "mission de protection",
+     "protection",
+     "bebe a proteger",
+     "escorte d'un prisonnier",
+     "jeu protecteur",
+     "pilote abattu"
+    ]
+   },
+   {
+    "nom": "vie de famille",
+    "definition": "une famille au quotidien, ses liens et ses tensions",
+    "regroupe": [
+     "vie de famille",
+     "saga familiale",
+     "famille recomposee",
+     "famille adoptive",
+     "famille excentrique",
+     "comedie familiale",
+     "drame familial",
+     "fete familiale",
+     "famille puissante",
+     "mere sacrificielle"
+    ]
+   },
+   {
+    "nom": "carrière musicale",
+    "definition": "des débuts à la scène, la vie d'un musicien ou d'un groupe",
+    "regroupe": [
+     "ascension musicale",
+     "apprentissage musical",
+     "ascension du groupe",
+     "ascension d'une star",
+     "groupe de musique",
+     "groupe de rock",
+     "tournee",
+     "tournee de rock",
+     "retour sur scene",
+     "concert",
+     "ecole de musique"
+    ]
+   },
+   {
+    "nom": "prise d'otages",
+    "definition": "des otages ou des assiégés, et le temps qui presse",
+    "regroupe": [
+     "prise d'otages",
+     "prise d'otage",
+     "siege",
+     "siege de monstres",
+     "siege de zombies",
+     "defense du village",
+     "huis clos aerien"
+    ]
+   },
+   {
+    "nom": "attaque de créature",
+    "definition": "un monstre ou un animal s'en prend aux humains",
+    "regroupe": [
+     "creature legendaire",
+     "monstre geant",
+     "monstre",
+     "attaque de monstres",
+     "attaque d'ours",
+     "attaque de requin",
+     "attaque d'oiseaux",
+     "attaque d'animal",
+     "invasion de petites betes",
+     "invasion vampire",
+     "chasse aux vampires"
+    ]
+   },
+   {
+    "nom": "bande d'amis",
+    "definition": "des copains, leurs virées, leurs brouilles et leurs bêtises",
+    "regroupe": [
+     "amis qui font des betises",
+     "betise de bande",
+     "embrouilles entre copains",
+     "soirees entre amis",
+     "comedie de bande",
+     "week-end entre amies",
+     "amitie de jeunesse",
+     "amitie de rue",
+     "amitie",
+     "colocation",
+     "duo de fumeurs",
+     "equipe de bras casses"
+    ]
+   },
+   {
+    "nom": "vie en prison",
+    "definition": "le quotidien derrière les barreaux, ses règles et ses violences",
+    "regroupe": [
+     "prison",
+     "prison a l'etranger",
+     "prison dure",
+     "prison pour jeunes",
+     "emprisonnement",
+     "detention",
+     "camp de prisonniers",
+     "combat en prison",
+     "pension brutale"
+    ]
+   },
+   {
+    "nom": "braquage",
+    "definition": "préparer et réussir un gros coup, ou le rater",
+    "regroupe": [
+     "casse",
+     "braquage",
+     "cambriolage",
+     "braquages en serie",
+     "braquage sous la pluie",
+     "dernier coup",
+     "vol de voitures"
+    ]
+   },
+   {
+    "nom": "complot",
+    "definition": "une machination cachée, des puissants prêts à tout",
+    "regroupe": [
+     "trahison",
+     "complot",
+     "conspiration",
+     "complot de palais",
+     "coup d'etat",
+     "sabotage",
+     "corruption policiere",
+     "conflit diplomatique",
+     "attentat",
+     "cellule terroriste"
+    ]
+   },
+   {
+    "nom": "portrait d'une vie",
+    "definition": "le parcours d'une personne, de ses débuts à son œuvre",
+    "regroupe": [
+     "parcours de vie",
+     "portrait",
+     "vie d'un savant",
+     "vie d'un medecin",
+     "parcours d'inventeur",
+     "vie d'un sherif",
+     "origines d'un roi",
+     "genie des maths",
+     "genie fragile",
+     "decouverte scientifique"
+    ]
+   },
+   {
+    "nom": "malédiction",
+    "definition": "un objet, un lieu ou un sort qui poursuit ses victimes",
+    "regroupe": [
+     "village maudit",
+     "malediction",
+     "malediction ancienne",
+     "objet maudit",
+     "jeu maudit",
+     "miroir maudit",
+     "creature maudite",
+     "poupee tueuse",
+     "poupees tueuses"
+    ]
+   },
+   {
+    "nom": "fin du monde",
+    "definition": "le monde s'effondre, ou il faut vivre dans ses ruines",
+    "regroupe": [
+     "fin du monde",
+     "apocalypse",
+     "effondrement",
+     "chute d'un monde",
+     "guerre finale",
+     "traversee d'un pays devaste"
+    ]
+   },
+   {
+    "nom": "procès",
+    "definition": "une affaire jugée au tribunal, coupable ou innocent",
+    "regroupe": [
+     "proces",
+     "affaire judiciaire",
+     "erreur judiciaire",
+     "enquete judiciaire",
+     "audition publique",
+     "justice restaurative"
+    ]
+   },
+   {
+    "nom": "jeu mortel",
+    "definition": "des participants pris dans un jeu où perdre, c'est mourir",
+    "regroupe": [
+     "jeu mortel",
+     "piege mortel",
+     "labyrinthe mortel",
+     "course mortelle",
+     "jeu qui tourne mal",
+     "nuit piegee",
+     "diner piege"
+    ]
+   },
+   {
+    "nom": "arrivée d'extraterrestres",
+    "definition": "des êtres venus d'ailleurs débarquent, en ennemis ou non",
+    "regroupe": [
+     "invasion",
+     "invasion extraterrestre",
+     "attaque extraterrestre",
+     "arrivee extraterrestre",
+     "retour des extraterrestres",
+     "invasion pacifique",
+     "rencontre extraterrestre",
+     "rencontre cosmique"
+    ]
+   },
+   {
+    "nom": "guerre de gangs",
+    "definition": "trafics, mafias et clans qui se disputent un territoire",
+    "regroupe": [
+     "trafic de drogue",
+     "guerre de gangs",
+     "guerre de trafiquants",
+     "trafic de medicaments",
+     "contrebande",
+     "gang",
+     "mafia",
+     "bande de skinheads"
+    ]
+   },
+   {
+    "nom": "mission commando",
+    "definition": "une petite équipe envoyée accomplir une opération risquée",
+    "regroupe": [
+     "mission commando",
+     "mission militaire",
+     "force speciale",
+     "mission a l'etranger",
+     "mission en pays etranger",
+     "mission aerienne",
+     "mission impossible",
+     "mission"
+    ]
+   },
+   {
+    "nom": "vie scolaire",
+    "definition": "collège, lycée ou fac : la classe, les bandes, les humiliations",
+    "regroupe": [
+     "vie de college",
+     "ecole",
+     "rivalite scolaire",
+     "sortie de classe",
+     "lycee chretien",
+     "souvenirs d'universite",
+     "jeunesse d'etudiant",
+     "visite d'universites",
+     "harcelement scolaire"
+    ]
+   },
+   {
+    "nom": "retour aux sources",
+    "definition": "revenir chez soi et renouer avec ceux qu'on a quittés",
+    "regroupe": [
+     "retrouvailles",
+     "retour au pays",
+     "retour aux sources",
+     "retrouvailles de freres",
+     "reconciliation",
+     "rapprochement familial"
+    ]
+   },
+   {
+    "nom": "espionnage",
+    "definition": "agents secrets, missions cachées et double jeu entre États",
+    "regroupe": [
+     "espionnage",
+     "mission d'espion",
+     "agent secret",
+     "enquete d'espions",
+     "espionnage involontaire",
+     "espion adolescent",
+     "guerre secrete"
+    ]
+   },
+   {
+    "nom": "épidémie",
+    "definition": "un virus ou des morts-vivants se répandent, il faut tenir",
+    "regroupe": [
+     "epidemie de zombies",
+     "epidemie",
+     "epidemie mysterieuse",
+     "virus mortel",
+     "epidemie de mutations",
+     "attaque de zombies",
+     "angoisse contagieuse"
+    ]
+   },
+   {
+    "nom": "tueur en série",
+    "definition": "un tueur frappe encore et encore, qui sera le prochain",
+    "regroupe": [
+     "tueur en serie",
+     "traque d'un tueur",
+     "tueur masque",
+     "tueur dans un lycee",
+     "tueur dans une maison",
+     "tueur surnaturel",
+     "bande masquee",
+     "massacre en classe"
+    ]
+   },
+   {
+    "nom": "autre monde",
+    "definition": "basculer dans un monde caché, parallèle ou imaginaire",
+    "regroupe": [
+     "voyage entre mondes",
+     "monde parallele",
+     "univers parallele",
+     "monde cache",
+     "decouverte d'un monde",
+     "monde numerique",
+     "retour au pays magique",
+     "retour dans la matrice"
+    ]
+   },
+   {
+    "nom": "chronique du quotidien",
+    "definition": "des journées ordinaires, au travail ou à la maison",
+    "regroupe": [
+     "journee ordinaire",
+     "journee de travail",
+     "journee de groupe",
+     "vie ordinaire",
+     "vie de celibataire",
+     "vie moderne connectee",
+     "gags de bureau",
+     "reunion administrative",
+     "voisins"
+    ]
+   },
+   {
+    "nom": "quête de soi",
+    "definition": "chercher qui l'on est : foi, identité, choix de vie",
+    "regroupe": [
+     "identite de genre",
+     "transition",
+     "choix de vie",
+     "voyage interieur",
+     "retraite spirituelle",
+     "pelerinage",
+     "vie monastique",
+     "vie religieuse",
+     "rejet"
+    ]
+   },
+   {
+    "nom": "arnaque",
+    "definition": "monter un coup pour tromper et dépouiller quelqu'un",
+    "regroupe": [
+     "arnaque",
+     "escroquerie",
+     "fraude",
+     "arnaque sophistiquee",
+     "arnaque et diamant"
+    ]
+   },
+   {
+    "nom": "métamorphose",
+    "definition": "un corps qui change : mutation, transformation, échange de vies",
+    "regroupe": [
+     "metamorphose",
+     "transformation",
+     "transformation en animal",
+     "mutation",
+     "mutation forcee",
+     "symbiote",
+     "echange de vies",
+     "regeneration du docteur"
+    ]
+   },
+   {
+    "nom": "enfance difficile",
+    "definition": "un enfant livré à lui-même dans un monde dur",
+    "regroupe": [
+     "enfance",
+     "enfance difficile",
+     "enfance delaissee",
+     "enfant abandonne",
+     "errance d'un enfant",
+     "jeunesse en difficulte",
+     "exploitation familiale",
+     "adolescente qui se prostitue"
+    ]
+   },
+   {
+    "nom": "plan qui tourne mal",
+    "definition": "un coup simple en apparence qui dérape de pire en pire",
+    "regroupe": [
+     "braquage improvise",
+     "cadavre et argent",
+     "crime pour l'argent",
+     "chantage",
+     "piege improvise",
+     "enlevement comique",
+     "cupidite",
+     "avarice"
+    ]
+   },
+   {
+    "nom": "vacances",
+    "definition": "un séjour loin de chez soi, rarement comme prévu",
+    "regroupe": [
+     "vacances en famille",
+     "vacances de famille",
+     "vacances d'ete",
+     "sejour d'ete",
+     "vacances qui tournent mal",
+     "vacances ratees",
+     "amis en vacances",
+     "sejour chez la grand-mere"
+    ]
+   },
+   {
+    "nom": "révolte",
+    "definition": "se dresser contre un pouvoir écrasant ou une injustice",
+    "regroupe": [
+     "societe totalitaire",
+     "societe future",
+     "futur dystopique",
+     "lutte contre un tyran",
+     "revolution",
+     "combat social",
+     "militantisme",
+     "avortement clandestin"
+    ]
+   },
+   {
+    "nom": "chasse au trésor",
+    "definition": "course pour mettre la main sur un trésor ou un objet rare",
+    "regroupe": [
+     "chasse au tresor",
+     "chasse a l'or",
+     "quete d'un objet",
+     "quete d'artefact",
+     "aventure de pirates"
+    ]
+   },
+   {
+    "nom": "adultère",
+    "definition": "une liaison cachée et ce qu'elle fait au couple",
+    "regroupe": [
+     "adultere",
+     "infidelite",
+     "liaison",
+     "liaison qui tourne mal",
+     "liaison dangereuse",
+     "adultere et soupcons"
+    ]
+   },
+   {
+    "nom": "rencontre improbable",
+    "definition": "deux êtres que tout oppose finissent par se lier",
+    "regroupe": [
+     "rencontre improbable",
+     "amitie improbable",
+     "amitie inattendue",
+     "tueur et orpheline",
+     "star et fan",
+     "ange venu aider",
+     "nounou magique"
+    ]
+   },
+   {
+    "nom": "possession",
+    "definition": "un démon s'empare d'un corps ou d'une âme",
+    "regroupe": [
+     "exorcisme",
+     "possession",
+     "pacte demoniaque",
+     "lutte contre le demon",
+     "porte de l'enfer"
+    ]
+   },
+   {
+    "nom": "enlèvement",
+    "definition": "quelqu'un est enlevé, il faut le retrouver à temps",
+    "regroupe": [
+     "enlevement",
+     "enlevement familial",
+     "traite des etres humains"
+    ]
+   },
+   {
+    "nom": "séquestration",
+    "definition": "être retenu prisonnier par quelqu'un, et chercher à sortir",
+    "regroupe": [
+     "sequestration",
+     "piege",
+     "captivite",
+     "enfermement",
+     "huis clos domestique"
+    ]
+   },
+   {
+    "nom": "imposture",
+    "definition": "se faire passer pour un autre, jusqu'à être démasqué",
+    "regroupe": [
+     "imposture",
+     "double vie",
+     "mensonge",
+     "faux groupe de rap",
+     "fausse fac",
+     "candidat improbable"
+    ]
+   },
+   {
+    "nom": "rivalité",
+    "definition": "deux adversaires que tout pousse à se mesurer",
+    "regroupe": [
+     "rivalite",
+     "rivalite de reines",
+     "rivalite fraternelle",
+     "querelle de freres",
+     "duel",
+     "duel de cartes"
+    ]
+   },
+   {
+    "nom": "nuit qui dérape",
+    "definition": "une soirée ou une nuit où tout part de travers",
+    "regroupe": [
+     "nuit de fete",
+     "nuit d'orage",
+     "nuit sans loi",
+     "diner qui derape",
+     "fete gachee",
+     "derniere nuit",
+     "redemption de nuit"
+    ]
+   },
+   {
+    "nom": "catastrophe",
+    "definition": "un désastre frappe, chacun tente d'en réchapper",
+    "regroupe": [
+     "catastrophe",
+     "catastrophe naturelle",
+     "catastrophe dans l'espace",
+     "accident d'avion",
+     "catastrophe absurde",
+     "vol agite"
+    ]
+   },
+   {
+    "nom": "réalité qui vacille",
+    "definition": "mémoire perdue, cauchemars, doubles : on ne sait plus quoi croire",
+    "regroupe": [
+     "amnesie",
+     "heroine amnesique",
+     "oubli et cauchemar",
+     "cauchemars",
+     "monde des cauchemars",
+     "double",
+     "peur du noir"
+    ]
+   },
+   {
+    "nom": "triangle amoureux",
+    "definition": "trois personnes, deux amours, un choix à faire",
+    "regroupe": [
+     "triangle amoureux",
+     "trio amoureux",
+     "trio libertin",
+     "libertinage"
+    ]
+   },
+   {
+    "nom": "relation toxique",
+    "definition": "un amour qui enferme, manipule ou détruit",
+    "regroupe": [
+     "relation toxique",
+     "amour toxique",
+     "amour destructeur",
+     "manipulation amoureuse",
+     "amour dupe"
+    ]
+   },
+   {
+    "nom": "disparition",
+    "definition": "quelqu'un s'est volatilisé, personne ne sait pourquoi",
+    "regroupe": [
+     "disparition",
+     "disparition mysterieuse",
+     "disparition en foret",
+     "disparition d'enfant"
+    ]
+   },
+   {
+    "nom": "super-héros",
+    "definition": "un être aux pouvoirs hors norme face à une menace",
+    "regroupe": [
+     "super-heros",
+     "parodie de super heros",
+     "pouvoirs absolus"
+    ]
+   },
+   {
+    "nom": "voyage dans le temps",
+    "definition": "remonter le temps, changer le passé ou revivre le même jour",
+    "regroupe": [
+     "voyage dans le temps",
+     "voyage dans le passe",
+     "enquete temporelle",
+     "boucle temporelle"
+    ]
+   },
+   {
+    "nom": "errance",
+    "definition": "quelqu'un dérive sans but, au fil des rencontres",
+    "regroupe": [
+     "errance",
+     "derive solitaire",
+     "errance desert",
+     "vie de boheme"
+    ]
+   },
+   {
+    "nom": "infiltration",
+    "definition": "se glisser sous couverture chez ceux qu'on veut faire tomber",
+    "regroupe": [
+     "infiltration",
+     "agent infiltre",
+     "flic infiltre",
+     "agent sous couverture"
+    ]
+   },
+   {
+    "nom": "exil",
+    "definition": "quitter son pays et se refaire une vie ailleurs",
+    "regroupe": [
+     "exil",
+     "traversee clandestine",
+     "voyage clandestin",
+     "depart"
+    ]
+   },
+   {
+    "nom": "expérience qui dérape",
+    "definition": "une expérience scientifique échappe à ceux qui la mènent",
+    "regroupe": [
+     "experience scientifique",
+     "experiences sur humains",
+     "experience de la conscience",
+     "extraction d'ame",
+     "potion de jouvence",
+     "immortalite"
+    ]
+   },
+   {
+    "nom": "aventure d'animaux",
+    "definition": "des animaux héros de leur propre périple",
+    "regroupe": [
+     "aventure animaliere",
+     "animal surdoue",
+     "tigres separes",
+     "troupe de chats",
+     "voyage de dinosaures",
+     "aventure de jeunes dinosaures"
+    ]
+   },
+   {
+    "nom": "évasion",
+    "definition": "s'échapper d'un lieu dont on ne sort pas",
+    "regroupe": [
+     "evasion"
+    ]
+   },
+   {
+    "nom": "deuil",
+    "definition": "apprendre à vivre après la perte de quelqu'un",
+    "regroupe": [
+     "deuil",
+     "reconstruction",
+     "croisiere funeraire"
+    ]
+   },
+   {
+    "nom": "parent malgré lui",
+    "definition": "se retrouver à s'occuper d'un enfant sans l'avoir prévu",
+    "regroupe": [
+     "garde d'enfants",
+     "pere surpris",
+     "paternite",
+     "garde des petits-enfants",
+     "grossesse imprevue"
+    ]
+   },
+   {
+    "nom": "secret de famille",
+    "definition": "un passé enfoui qui remonte et bouscule tout",
+    "regroupe": [
+     "heritage",
+     "secret de famille",
+     "passe qui ressurgit",
+     "scandale cache"
+    ]
+   },
+   {
+    "nom": "huis clos",
+    "definition": "des personnages enfermés ensemble, la tension monte",
+    "regroupe": [
+     "huis clos",
+     "enquete en huis clos",
+     "diner"
+    ]
+   },
+   {
+    "nom": "ascension et chute",
+    "definition": "monter très haut, trop vite, puis tout perdre",
+    "regroupe": [
+     "ascension et chute",
+     "ascension criminelle",
+     "gangster en ascension",
+     "ascension sociale",
+     "ascension"
+    ]
+   },
+   {
+    "nom": "tournoi de combat",
+    "definition": "des combattants s'affrontent jusqu'au dernier duel",
+    "regroupe": [
+     "tournoi de combat",
+     "defi martial",
+     "arts martiaux",
+     "dojo",
+     "combat"
+    ]
+   },
+   {
+    "nom": "obsession",
+    "definition": "une idée fixe ou un regard qui tourne à la hantise",
+    "regroupe": [
+     "voyeurisme",
+     "obsession",
+     "regard indiscret",
+     "fascination des medias"
+    ]
+   },
+   {
+    "nom": "secte",
+    "definition": "une communauté fermée dont on ne sort pas indemne",
+    "regroupe": [
+     "secte",
+     "naissance d'une secte",
+     "enquete sur sectes",
+     "village etrange",
+     "communaute"
+    ]
+   },
+   {
+    "nom": "crise de couple",
+    "definition": "un couple qui se défait ou se bat pour tenir",
+    "regroupe": [
+     "crise de couple",
+     "divorce",
+     "comedie de couple",
+     "duel des sexes"
+    ]
+   },
+   {
+    "nom": "maladie",
+    "definition": "la maladie de soi ou d'un proche, et ce qu'elle change",
+    "regroupe": [
+     "maladie d'une amie",
+     "amitie autour de la maladie",
+     "maladie de la memoire",
+     "accompagnement"
+    ]
+   },
+   {
+    "nom": "mariage",
+    "definition": "des noces à préparer, et tout ce qui peut les compromettre",
+    "regroupe": [
+     "mariage complique",
+     "intrigues de mariage",
+     "mariage de la fille",
+     "rencontre des beaux-parents"
+    ]
+   },
+   {
+    "nom": "course contre la montre",
+    "definition": "un compte à rebours, chaque minute compte",
+    "regroupe": [
+     "course contre la montre",
+     "desamorcage de bombes",
+     "poseur de bombes",
+     "derniere journee"
+    ]
+   },
+   {
+    "nom": "mission spatiale",
+    "definition": "un équipage envoyé dans l'espace, loin de tout secours",
+    "regroupe": [
+     "mission spatiale",
+     "mission sur mars",
+     "mission spatiale absurde",
+     "guerre spatiale"
+    ]
+   },
+   {
+    "nom": "premier amour",
+    "definition": "les premiers émois, souvent le temps d'un été",
+    "regroupe": [
+     "eveil amoureux",
+     "amour d'ete",
+     "amourette"
+    ]
+   },
+   {
+    "nom": "civils en guerre",
+    "definition": "vivre, fuir ou résister quand la guerre arrive chez soi",
+    "regroupe": [
+     "enfance en guerre",
+     "genocide",
+     "massacre"
+    ]
+   },
+   {
+    "nom": "tueur à gages",
+    "definition": "tuer est son métier, jusqu'au contrat de trop",
+    "regroupe": [
+     "contrat",
+     "tueuse a gages"
+    ]
+   },
+   {
+    "nom": "destins croisés",
+    "definition": "plusieurs vies sans lien apparent finissent par se rejoindre",
+    "regroupe": [
+     "destins croises",
+     "vies croisees",
+     "hasard"
+    ]
+   },
+   {
+    "nom": "rédemption",
+    "definition": "quelqu'un qui a failli cherche à se racheter",
+    "regroupe": [
+     "redemption"
+    ]
+   }
+  ],
+  "ecartees": []
+ },
+ "personnages": {
+  "type": "personnages",
+  "etiquettes": [
+   {
+    "nom": "bande d'amis",
+    "definition": "un groupe d'amis, ses rires et ses fâcheries",
+    "regroupe": [
+     "bande d'amis",
+     "groupe d'amis",
+     "amis",
+     "bande de potes",
+     "bande de copains",
+     "trio d'amis",
+     "trois amis",
+     "amis reunis",
+     "amis proches",
+     "amis fideles",
+     "quatre amis quadras",
+     "celibataire et amis",
+     "jeune homme et amis",
+     "amis loufoques",
+     "camarades",
+     "compagnons",
+     "trois colocataires",
+     "amis d'horizons differents",
+     "veterans amis",
+     "bande de garcons",
+     "deux couples",
+     "trio"
+    ]
+   },
+   {
+    "nom": "vie de famille",
+    "definition": "parents et enfants sous le même toit, au quotidien",
+    "regroupe": [
+     "famille",
+     "famille unie",
+     "famille nombreuse",
+     "parents et enfants",
+     "famille et amis",
+     "couple et famille",
+     "homme et sa famille",
+     "mere et sa famille",
+     "une mere et sa famille",
+     "adolescente et sa famille",
+     "fille et famille",
+     "famille japonaise",
+     "famille bourgeoise",
+     "freres et parents",
+     "fils et parents",
+     "chanteur et sa famille",
+     "auteur et famille",
+     "dessinateur et famille",
+     "chercheur et famille",
+     "policier et famille",
+     "adolescent et parents",
+     "adolescent et ses parents",
+     "parents et adolescents",
+     "famille de flics",
+     "famille de catcheurs",
+     "famille de sorcieres",
+     "pere de famille"
+    ]
+   },
+   {
+    "nom": "couple",
+    "definition": "un couple installé au centre de l'histoire",
+    "regroupe": [
+     "couple",
+     "couples",
+     "couple amoureux",
+     "couple marie",
+     "homme et femme",
+     "femme et mari",
+     "couple de parents",
+     "couple d'artistes",
+     "couple d'espions",
+     "couple en vacances",
+     "couple et enfant",
+     "couple et amis",
+     "scientifique et son couple",
+     "artiste et compagne",
+     "enqueteur et epouse"
+    ]
+   },
+   {
+    "nom": "duo mal assorti",
+    "definition": "deux personnes que tout oppose, obligées de faire équipe",
+    "regroupe": [
+     "duo improbable",
+     "duo mal assorti",
+     "rencontre improbable",
+     "voisins improbables",
+     "flic maladroit et chauffeur",
+     "flic et mecanicien",
+     "flic et militaire",
+     "fonctionnaire et postier",
+     "editeur et benet",
+     "chanteur et footballeur",
+     "duo de marginaux",
+     "duo handicape",
+     "deux ecorches",
+     "policier et inconnu",
+     "homme honnete et hors-la-loi",
+     "deux inconnus",
+     "deux francais et un pilote",
+     "acteur et medecin"
+    ]
+   },
+   {
+    "nom": "amour naissant",
+    "definition": "deux personnes se rencontrent et tombent amoureuses",
+    "regroupe": [
+     "amoureux",
+     "couple naissant",
+     "jeune couple",
+     "couple de jeunes",
+     "jeune femme et pretendant",
+     "veuve et pretendant",
+     "homme timide et inconnue",
+     "jeune femme et inconnu",
+     "libraire et actrice",
+     "barbier et patissiere",
+     "prince et princesse",
+     "heros et princesse",
+     "princesse et infirmier",
+     "princesse et avocat",
+     "heros et sa bien-aimee",
+     "soldat et infirmiere",
+     "diplomate et chanteuse",
+     "couple d'inconnus",
+     "amitie amoureuse",
+     "amis et amants",
+     "veuve et ami",
+     "jeune fille et amant"
+    ]
+   },
+   {
+    "nom": "humains et créatures",
+    "definition": "humains face à un robot, un extraterrestre, un dieu, un fantôme",
+    "regroupe": [
+     "scientifique et extraterrestre",
+     "chercheur et androide",
+     "humains et androides",
+     "veuve et alien",
+     "retraites et extraterrestres",
+     "creatures et humains",
+     "soldate et robots",
+     "savant et cobaye",
+     "assistant et monstre",
+     "dresseur et creatures",
+     "robot et inventeur",
+     "homme et sa creature",
+     "ecrivain et ses creatures",
+     "marionnettiste et ses poupees",
+     "heros et dieux",
+     "heros et divinites",
+     "heros et mortels",
+     "archange et dechus",
+     "eveque et ange",
+     "journaliste et demon",
+     "policier et demon",
+     "avare et fantomes",
+     "psychologue et fantome",
+     "monstres geants",
+     "groupe de monstres"
+    ]
+   },
+   {
+    "nom": "victime et bourreau",
+    "definition": "quelqu'un à la merci de son ravisseur ou de son agresseur",
+    "regroupe": [
+     "victime et ravisseur",
+     "ravisseur et victime",
+     "preneur d'otage et victime",
+     "prisonniere et gardiens",
+     "agent et otages",
+     "bebe et kidnappeurs",
+     "victime et bourreau",
+     "victime et bourreaux",
+     "bourreau et victimes",
+     "prisonniers et bourreaux",
+     "coupable et victime",
+     "victimes et auteurs",
+     "victime et tueurs",
+     "victime et monstre",
+     "adolescente et predateur",
+     "jeune et predateur",
+     "survivante traquee",
+     "jeunes et tueur",
+     "tueur et fan",
+     "chasseur et rescapee",
+     "victime d'un cartel"
+    ]
+   },
+   {
+    "nom": "bande de jeunes",
+    "definition": "des lycéens ou des étudiants entre eux",
+    "regroupe": [
+     "lyceens",
+     "groupe de jeunes",
+     "etudiants",
+     "bande d'etudiants",
+     "adolescents",
+     "groupe d'ados",
+     "groupe d'adolescents",
+     "deux lyceens",
+     "adolescents desœuvres",
+     "jeunes etudiants",
+     "etudiantes",
+     "lyceen et amie",
+     "jeunes sourds",
+     "lyceens zombies",
+     "deux adolescents",
+     "duo adolescent"
+    ]
+   },
+   {
+    "nom": "entre amies",
+    "definition": "une amitié entre femmes, à deux ou en bande",
+    "regroupe": [
+     "deux amies",
+     "bande d'amies",
+     "amies",
+     "duo d'amies",
+     "deux meilleures amies",
+     "amies en ville",
+     "bande de filles",
+     "deux jeunes femmes",
+     "jeunes femmes",
+     "deux femmes",
+     "femmes parisiennes",
+     "voyageuses",
+     "fees amies"
+    ]
+   },
+   {
+    "nom": "mentor et élève",
+    "definition": "quelqu'un transmet son savoir à plus jeune que lui",
+    "regroupe": [
+     "mentor et eleve",
+     "maitre et disciple",
+     "maitre et eleve",
+     "eleve et sensei",
+     "eleve et maitre",
+     "stagiaire et mentor",
+     "tueur et mentor",
+     "adolescent et mentors",
+     "mentor et eleves",
+     "eleve et conseiller",
+     "jeune agent et superieur",
+     "batteur et jeune groupe",
+     "vieux compagnon et prince",
+     "eclaireur et chef",
+     "vieux malfrat et jeune complice"
+    ]
+   },
+   {
+    "nom": "frères d'armes",
+    "definition": "des soldats soudés par le combat",
+    "regroupe": [
+     "equipe de soldats",
+     "commandos",
+     "soldats d'elite",
+     "escouade de soldats",
+     "soldats assieges",
+     "groupe de soldats",
+     "soldats",
+     "commando d'elite",
+     "bande de mercenaires",
+     "mercenaires",
+     "anciens soldats",
+     "defenseurs d'un fort",
+     "chef et ses hommes",
+     "soldats face au mal",
+     "groupe de guerriers",
+     "roi et soldats",
+     "prince et soldats",
+     "bande de volontaires",
+     "reporters et soldats"
+    ]
+   },
+   {
+    "nom": "père et fils",
+    "definition": "le lien entre un père et son fils",
+    "regroupe": [
+     "pere et fils",
+     "pere et son fils",
+     "pistolero et son fils",
+     "parent et fils",
+     "beau-pere et gendre"
+    ]
+   },
+   {
+    "nom": "portrait de femme",
+    "definition": "une femme porte le film, seule face à sa vie",
+    "regroupe": [
+     "femme seule",
+     "heroine seule",
+     "adolescente seule",
+     "femme au foyer",
+     "mere au foyer",
+     "femme d'age mur",
+     "jeune femme",
+     "jeune reveuse",
+     "heroine hantee",
+     "jeune femme et reseau social",
+     "heroine et ses proches",
+     "jeune femme et ses proches",
+     "femme et son entourage"
+    ]
+   },
+   {
+    "nom": "fratrie",
+    "definition": "sœurs, frère et sœur ou cousins, soudés ou rivaux",
+    "regroupe": [
+     "frere et sœur",
+     "frere et soeur",
+     "freres et sœur",
+     "fratrie",
+     "jumeaux et enfants",
+     "cousins",
+     "heritier et cousine",
+     "sœurs",
+     "sœurs fees",
+     "sœurs inseparables",
+     "belle-sœur jalouse"
+    ]
+   },
+   {
+    "nom": "parent de substitution",
+    "definition": "un adulte élève un enfant qui n'est pas le sien",
+    "regroupe": [
+     "pere improvise",
+     "pere adoptif",
+     "oncle et niece",
+     "oncle et enfants",
+     "oncle et neveu",
+     "orpheline et oncle",
+     "tutrice et fillette",
+     "grincheux et petite fille",
+     "tueur et enfant",
+     "duo adulte enfant",
+     "faux couple et enfant",
+     "enfant et son sauveur",
+     "enfant et famille d'accueil",
+     "jeune fille et sa tante",
+     "nounou et enfants",
+     "enfant et saltimbanque"
+    ]
+   },
+   {
+    "nom": "frères",
+    "definition": "deux frères ou plus, soudés ou ennemis",
+    "regroupe": [
+     "deux freres",
+     "freres",
+     "freres adoptifs",
+     "freres jumeaux",
+     "freres voleurs",
+     "bande de freres",
+     "peintre et frere",
+     "freres et maitre",
+     "freres et amis"
+    ]
+   },
+   {
+    "nom": "tout un village",
+    "definition": "un village ou un quartier entier, souvent face à un nouveau venu",
+    "regroupe": [
+     "habitants",
+     "quartier populaire",
+     "village africain",
+     "pretre et villageois",
+     "druide et villageois",
+     "instituteur et villageois",
+     "fonctionnaire et villageois",
+     "ecrivain et habitants",
+     "ecrivaine et villageois",
+     "femme et village",
+     "jeune homme et village",
+     "village et etranger",
+     "sherif et ville",
+     "vieillard et residents",
+     "moine et pelerins",
+     "prophetesse et fideles"
+    ]
+   },
+   {
+    "nom": "rivaux",
+    "definition": "deux personnes qui se disputent la même place",
+    "regroupe": [
+     "rivaux",
+     "pilotes rivaux",
+     "rivaux politiques",
+     "actrices rivales",
+     "deux rivales",
+     "collegues rivaux",
+     "duel politique",
+     "rival et recrue",
+     "heros et rivaux",
+     "amis devenus rivaux",
+     "rivaux et amis",
+     "amis et rivaux"
+    ]
+   },
+   {
+    "nom": "enquêteur et suspects",
+    "definition": "un détective face à ceux qu'il soupçonne",
+    "regroupe": [
+     "detective et suspects",
+     "enquetrice et suspects",
+     "inspecteur et suspects",
+     "policiere et suspectes",
+     "policier et suspect",
+     "enqueteur et milliardaire",
+     "detective et mere",
+     "jeune detective",
+     "detective excentrique",
+     "enquetrice",
+     "bande de detectives",
+     "sceptique et temoins",
+     "enqueteurs et medium"
+    ]
+   },
+   {
+    "nom": "artiste et entourage",
+    "definition": "une vedette ou un créateur et ceux qui gravitent autour",
+    "regroupe": [
+     "star et son entourage",
+     "star et son equipe",
+     "realisateur et entourage",
+     "realisateur et star",
+     "studio et ses stars",
+     "artiste et public",
+     "cineaste et sponsors",
+     "equipe de cinema",
+     "equipe de tournage",
+     "star et assistante",
+     "chanteuse et producteur",
+     "homme et sa muse",
+     "jeune danseuse",
+     "danseur",
+     "danseuses et clients"
+    ]
+   },
+   {
+    "nom": "collègues de travail",
+    "definition": "patron, employés et collègues, au bureau ou à l'atelier",
+    "regroupe": [
+     "employe et patron",
+     "jeune employee et patron",
+     "agent et patron",
+     "fondatrice et salaries",
+     "equipage et patron",
+     "testeur et collegues",
+     "gendarme et ses subordonnes",
+     "autrice et editeur",
+     "fonctionnaires en crise",
+     "ouvriers",
+     "scientifique et collegues",
+     "etudiante et collegue"
+    ]
+   },
+   {
+    "nom": "bande de malfrats",
+    "definition": "voleurs, escrocs ou gangsters qui font équipe",
+    "regroupe": [
+     "bande de malfaiteurs",
+     "duo d'escrocs",
+     "gigolo et escroc",
+     "pirate et son complice",
+     "jeunes complices",
+     "hors-la-loi",
+     "bande de proscrits",
+     "bande de hackers",
+     "trafiquant et parrain",
+     "mafieux et son patron",
+     "rivaux mafieux",
+     "gangster et sa famille",
+     "amitie criminelle",
+     "gangsters et boxeurs"
+    ]
+   },
+   {
+    "nom": "deux amis",
+    "definition": "une amitié entre deux hommes, pour le meilleur et le pire",
+    "regroupe": [
+     "deux amis",
+     "duo d'amis",
+     "meilleurs amis",
+     "duo de potes",
+     "soldat et un ami",
+     "flic et dealer amis",
+     "deux detenus unis",
+     "deux poetes"
+    ]
+   },
+   {
+    "nom": "équipe en mission",
+    "definition": "des spécialistes réunis pour un même objectif",
+    "regroupe": [
+     "equipe",
+     "agent et equipe",
+     "equipe d'espions",
+     "groupe d'explorateurs",
+     "aventurier et ses compagnons",
+     "voyageur et allies",
+     "survivant et allies",
+     "bibliothecaire et allies",
+     "equipe de flics",
+     "bande de policiers",
+     "equipe du parc"
+    ]
+   },
+   {
+    "nom": "inconnus réunis",
+    "definition": "des gens qui ne se connaissent pas, coincés au même endroit",
+    "regroupe": [
+     "inconnus",
+     "inconnus pieges",
+     "joueurs pieges",
+     "voisins enfermes",
+     "passagers varies",
+     "groupe disparate",
+     "inconnus en competition",
+     "groupe en croisiere",
+     "voyageurs et hotes",
+     "couple et invites",
+     "petit groupe"
+    ]
+   },
+   {
+    "nom": "triangle amoureux",
+    "definition": "trois personnes prises dans le même amour",
+    "regroupe": [
+     "trio amoureux",
+     "amant et epouse",
+     "mari et maitresse",
+     "rivaux amoureux",
+     "couple et rival",
+     "couples et amants",
+     "sœurs et amoureuse",
+     "quiproquo amoureux"
+    ]
+   },
+   {
+    "nom": "amour impossible",
+    "definition": "deux amoureux que le milieu, le camp ou la règle sépare",
+    "regroupe": [
+     "amants",
+     "amour interdit",
+     "amants pris dans une intrigue",
+     "servante et commandant",
+     "homme et religieuse",
+     "couple improbable",
+     "couple mal assorti",
+     "amants ennemis"
+    ]
+   },
+   {
+    "nom": "enfant et animal",
+    "definition": "un enfant ou un adulte et son animal inséparable",
+    "regroupe": [
+     "chien et enfant",
+     "enfant et animal",
+     "garcon et chien",
+     "fille et animal",
+     "enfants et chiens",
+     "enfants et animaux",
+     "homme et son chien",
+     "homme et chiens",
+     "chien et sa famille"
+    ]
+   },
+   {
+    "nom": "équipage",
+    "definition": "ceux qui partagent le même navire, avion ou vaisseau",
+    "regroupe": [
+     "equipage",
+     "equipage soude",
+     "commandant et equipage",
+     "equipage vieillissant",
+     "equipage cosmopolite",
+     "equipage de pirates",
+     "equipage de bombardier",
+     "equipage et trafiquants"
+    ]
+   },
+   {
+    "nom": "gens de pouvoir",
+    "definition": "rois, dirigeants, élus et notables entre eux",
+    "regroupe": [
+     "hommes de pouvoir",
+     "militaires et politiques",
+     "ecclesiastiques et notables",
+     "elu et ses allies",
+     "trublion et politiciens",
+     "temoin et senateurs",
+     "famille royale",
+     "deux reines cousines",
+     "servante et reine",
+     "princesse",
+     "vizir et calife",
+     "rois et heros"
+    ]
+   },
+   {
+    "nom": "ennemis jurés",
+    "definition": "un héros et l'adversaire qui veut sa perte",
+    "regroupe": [
+     "heros et ennemi",
+     "ennemis",
+     "heros et ennemis",
+     "agent et ennemis",
+     "boxeur et ennemis",
+     "survivant et ses ennemis",
+     "armees ennemies",
+     "cambrioleur et tueur",
+     "voleuse et tueur",
+     "temoin et assassin",
+     "gardes et bandits"
+    ]
+   },
+   {
+    "nom": "duo d'enquêteurs",
+    "definition": "deux partenaires mènent l'enquête ensemble",
+    "regroupe": [
+     "duo de flics",
+     "duo de policiers",
+     "deux flics",
+     "collegues policiers",
+     "duo d'enqueteurs",
+     "duo d'anciens policiers",
+     "agent et cryptologue",
+     "pigiste et son assistant",
+     "journaliste et savant"
+    ]
+   },
+   {
+    "nom": "héros solitaire",
+    "definition": "un homme seul, sans attache, qui avance par ses propres moyens",
+    "regroupe": [
+     "homme seul",
+     "heros seul",
+     "combattant seul",
+     "flic seul",
+     "dernier survivant",
+     "naufragee seule",
+     "ancien flic",
+     "heros guerrier"
+    ]
+   },
+   {
+    "nom": "séducteur",
+    "definition": "un charmeur ou une femme fatale et ceux qui y succombent",
+    "regroupe": [
+     "seducteur et conquetes",
+     "seducteur et fiancee",
+     "homme et ses femmes",
+     "homme et amantes",
+     "jeune homme et femmes",
+     "deux seducteurs",
+     "femme fatale et ambulancier",
+     "assureur et fatale",
+     "veuve manipulatrice",
+     "couple fatal"
+    ]
+   },
+   {
+    "nom": "mère et fils",
+    "definition": "le lien entre une mère et son fils",
+    "regroupe": [
+     "mere et fils",
+     "fils et mere",
+     "artiste et mere"
+    ]
+   },
+   {
+    "nom": "flic et criminel",
+    "definition": "un policier et celui qu'il traque, face à face",
+    "regroupe": [
+     "duel flic voleur",
+     "flic et tueur",
+     "enqueteurs et tueur",
+     "voleur et agents",
+     "gang et policier",
+     "policier et ennemi",
+     "policiere et obsede",
+     "joueur et policier",
+     "journaliste et criminels",
+     "policier et ancien tueur"
+    ]
+   },
+   {
+    "nom": "protecteur et protégé",
+    "definition": "quelqu'un doit garder en vie une personne menacée",
+    "regroupe": [
+     "policier et femme en fuite",
+     "agent et victime",
+     "agent et informatrice",
+     "femme et un agent",
+     "garde du corps et famille",
+     "policiere et etudiant",
+     "mere et flic",
+     "ado et protecteur",
+     "enfant protege",
+     "garde du corps"
+    ]
+   },
+   {
+    "nom": "bande d'animaux",
+    "definition": "des animaux pour héros, entre eux",
+    "regroupe": [
+     "ecureuil et ses compagnons",
+     "souris et leurs amis",
+     "herisson et amis",
+     "manchots et amis",
+     "amis dinosaures",
+     "clan de chats",
+     "bande d'animaux",
+     "chien et chatons",
+     "freres felins",
+     "jeune dinosaure"
+    ]
+   },
+   {
+    "nom": "équipe de héros",
+    "definition": "des héros aux talents différents réunis contre une menace",
+    "regroupe": [
+     "equipe de heros",
+     "equipe de super heros",
+     "bande de heros",
+     "equipe de justiciers",
+     "famille de heros",
+     "ninjas et amis",
+     "guilde de mages",
+     "alliance de chefs"
+    ]
+   },
+   {
+    "nom": "groupe de survivants",
+    "definition": "quelques rescapés tentent de tenir ensemble",
+    "regroupe": [
+     "groupe de survivants",
+     "rescapes",
+     "jeunes survivants",
+     "couple et survivants",
+     "jeunes naufrages",
+     "jeunes en danger",
+     "journalistes en peril",
+     "acteurs en jungle",
+     "groupe de touristes"
+    ]
+   },
+   {
+    "nom": "couple en crise",
+    "definition": "un couple qui se fissure, se dispute ou se perd",
+    "regroupe": [
+     "couple en crise",
+     "vieux couple",
+     "couple et beaux-parents"
+    ]
+   },
+   {
+    "nom": "anciens amants",
+    "definition": "un couple séparé que l'histoire remet face à face",
+    "regroupe": [
+     "couple separe",
+     "ex amoureux",
+     "ex-couple",
+     "fiances separes",
+     "pilote et ex",
+     "journaliste et ex",
+     "justicier et ancien amour"
+    ]
+   },
+   {
+    "nom": "soignant et patient",
+    "definition": "un médecin, un psy ou un aidant et celui qu'il accompagne",
+    "regroupe": [
+     "psy et patiente",
+     "therapeute et patient",
+     "psychanalyste et patient",
+     "medecin et patient",
+     "musicien et therapeute",
+     "aidant et malade",
+     "passeur et malades",
+     "jeune cyborg et medecin",
+     "infirmiere et officiers"
+    ]
+   },
+   {
+    "nom": "détenus et gardiens",
+    "definition": "la vie entre prisonniers, et face à ceux qui les gardent",
+    "regroupe": [
+     "detenus",
+     "trois detenus",
+     "detenu et directeur",
+     "detenu et officier",
+     "gardien et detenu",
+     "jeune detenu et caids",
+     "detenu et gang",
+     "surveillante et detenues",
+     "prisonnier et traitres"
+    ]
+   },
+   {
+    "nom": "écart d'âge",
+    "definition": "une histoire d'amour entre deux âges très différents",
+    "regroupe": [
+     "jeune homme et femme mure",
+     "star et jeune amant",
+     "professeur et jeune femme",
+     "jeune homme et ainee",
+     "lyceen et voisine",
+     "humoriste et etudiante",
+     "garcon et femme",
+     "jeune homme et patronne"
+    ]
+   },
+   {
+    "nom": "père et fille",
+    "definition": "le lien entre un père et sa fille",
+    "regroupe": [
+     "pere et fille",
+     "adolescente et son pere",
+     "adolescente et pere"
+    ]
+   },
+   {
+    "nom": "parent seul",
+    "definition": "un père ou une mère seul avec ses enfants",
+    "regroupe": [
+     "pere et enfants",
+     "pere et bebe",
+     "homme et enfants",
+     "ados et mere",
+     "veuf et gouvernante"
+    ]
+   },
+   {
+    "nom": "enfant et créature",
+    "definition": "un enfant et son monstre, son robot ou son ami imaginaire",
+    "regroupe": [
+     "enfant et creature",
+     "garcon et creatures",
+     "enfants et monstres",
+     "enfant et monstres",
+     "enfant et ami imaginaire",
+     "enfant et son ombre",
+     "ado et robot",
+     "fillette et compagnons"
+    ]
+   },
+   {
+    "nom": "seul contre tous",
+    "definition": "une personne affronte un système ou des puissants",
+    "regroupe": [
+     "femme seule contre systeme",
+     "flic et pouvoir",
+     "eleve et tyrans",
+     "etudiant et voyous",
+     "veuve et avocats",
+     "officier et hierarchie",
+     "homme brise et responsable",
+     "pere et terroriste"
+    ]
+   },
+   {
+    "nom": "couple en cavale",
+    "definition": "deux amoureux en fuite, traqués ou hors la loi",
+    "regroupe": [
+     "couple en fuite",
+     "couple de fugitifs",
+     "couple accuse",
+     "gang et couple",
+     "couple en danger"
+    ]
+   },
+   {
+    "nom": "mère et fille",
+    "definition": "le lien entre une mère et sa fille",
+    "regroupe": [
+     "mere et fille",
+     "jeune fille et sa mere",
+     "mere et fille ingrate",
+     "fee et sa fille adoptive"
+    ]
+   },
+   {
+    "nom": "jeune et vieux",
+    "definition": "deux générations que tout sépare, réunies par l'histoire",
+    "regroupe": [
+     "vieux et jeune",
+     "vieux tireur et jeune",
+     "vieil homme et garcon",
+     "adolescent et adulte",
+     "grands-parents et petits-enfants",
+     "enfant et grand-mere",
+     "homme et sa petite-fille"
+    ]
+   },
+   {
+    "nom": "famille en danger",
+    "definition": "un foyer menacé par un intrus, un crime ou une présence",
+    "regroupe": [
+     "famille et criminels",
+     "famille et fantomes",
+     "exorciste et famille",
+     "famille et voisin",
+     "famille et accuse",
+     "rescape et sa famille",
+     "couple et intrus"
+    ]
+   },
+   {
+    "nom": "duo comique",
+    "definition": "deux compères dont l'alliance fait rire",
+    "regroupe": [
+     "duo comique",
+     "duo de comediens",
+     "duo de magiciens"
+    ]
+   },
+   {
+    "nom": "professeur et élèves",
+    "definition": "un enseignant et sa classe",
+    "regroupe": [
+     "professeure et eleve",
+     "enseignante et eleves",
+     "institutrice et eleves",
+     "eleves et professeur",
+     "eleves et enseignants",
+     "professeur et eleves",
+     "eleve et professeur"
+    ]
+   },
+   {
+    "nom": "groupe de musiciens",
+    "definition": "des musiciens qui jouent, vivent et se déchirent ensemble",
+    "regroupe": [
+     "bande de musiciens",
+     "quatre musiciens",
+     "trio d'artistes",
+     "groupe et ses fans",
+     "adolescent et musiciens"
+    ]
+   },
+   {
+    "nom": "destins croisés",
+    "definition": "plusieurs personnages dont les histoires se rejoignent",
+    "regroupe": [
+     "histoires croisees",
+     "destins croises",
+     "quatre destins lies",
+     "trois recits",
+     "fresque de personnages",
+     "trois hommes lies",
+     "trois ames cabossees"
+    ]
+   },
+   {
+    "nom": "choc des cultures",
+    "definition": "des personnages de pays ou de cultures différents apprennent à vivre ensemble",
+    "regroupe": [
+     "choc des cultures",
+     "couple multiculturel",
+     "couple mixte",
+     "famille et refugies",
+     "directeur d'hotel et refugies",
+     "immigres",
+     "famille immigree"
+    ]
+   },
+   {
+    "nom": "premier amour",
+    "definition": "deux adolescents découvrent l'amour",
+    "regroupe": [
+     "couple d'ados",
+     "jeunes amoureux",
+     "romance adolescente",
+     "amoureux adolescents",
+     "amour adolescent",
+     "adolescents amoureux"
+    ]
+   },
+   {
+    "nom": "famille en crise",
+    "definition": "une famille qui se déchire ou règle ses comptes",
+    "regroupe": [
+     "famille fracturee",
+     "famille dysfonctionnelle",
+     "famille de profiteurs",
+     "deux familles liees",
+     "famille et imposteur",
+     "accuses et familles"
+    ]
+   },
+   {
+    "nom": "entraîneur et athlète",
+    "definition": "un sportif et celui qui le pousse à se dépasser",
+    "regroupe": [
+     "sprinteur et entraineur",
+     "skieur et entraineur",
+     "entraineur et joueurs",
+     "joueur et entraineur",
+     "athlete et equipe",
+     "sportif et proches"
+    ]
+   },
+   {
+    "nom": "bande de bras cassés",
+    "definition": "des maladroits attachants qui s'en sortent ensemble",
+    "regroupe": [
+     "bande de bras casses",
+     "equipage de bras casses",
+     "bande de losers",
+     "heros maladroit",
+     "personnages excentriques"
+    ]
+   },
+   {
+    "nom": "femmes solidaires",
+    "definition": "des femmes qui font front ensemble",
+    "regroupe": [
+     "femmes solidaires",
+     "sororite",
+     "groupe de femmes",
+     "femmes et familles"
+    ]
+   },
+   {
+    "nom": "riches et pauvres",
+    "definition": "deux milieux sociaux qui se frottent l'un à l'autre",
+    "regroupe": [
+     "intrus et elite",
+     "bande de riches",
+     "riches voisins",
+     "bourgeois",
+     "gueux solidaires"
+    ]
+   },
+   {
+    "nom": "antihéros",
+    "definition": "un personnage central trouble, qu'on suit sans l'approuver",
+    "regroupe": [
+     "marginal",
+     "tueur et voisins",
+     "realisateur obsede",
+     "chasseur obsede",
+     "hote morbide"
+    ]
+   },
+   {
+    "nom": "enfants héros",
+    "definition": "un enfant ou une bande d'enfants mène l'histoire",
+    "regroupe": [
+     "enfants et villageois",
+     "enfant et adultes",
+     "enfant et inconnus",
+     "pilotes et adultes"
+    ]
+   },
+   {
+    "nom": "génie tourmenté",
+    "definition": "un esprit hors norme, incompris ou seul avec son idée",
+    "regroupe": [
+     "scientifique",
+     "genie et etat",
+     "scientifiques",
+     "deux scientifiques"
+    ]
+   },
+   {
+    "nom": "amis d'enfance",
+    "definition": "des amis de toujours, parfois retrouvés des années après",
+    "regroupe": [
+     "trois amis d'enfance",
+     "amis d'enfance",
+     "deux amis d'enfance"
+    ]
+   },
+   {
+    "nom": "justicier",
+    "definition": "quelqu'un qui fait justice lui-même",
+    "regroupe": [
+     "vengeur et puissants",
+     "justicier et procureur",
+     "justicier contre mafia"
+    ]
+   },
+   {
+    "nom": "héros malgré lui",
+    "definition": "quelqu'un d'ordinaire jeté dans une histoire qui le dépasse",
+    "regroupe": [
+     "homme ordinaire et bandits",
+     "homme ponctuel et malchance"
+    ]
+   }
+  ],
+  "ecartees": [
+   "deux hommes",
+   "duo"
+  ]
+ },
+ "lieu": {
+  "type": "lieu",
+  "etiquettes": [
+   {
+    "nom": "new york",
+    "definition": "New York, ses rues, ses quartiers, à toute époque",
+    "regroupe": [
+     "new york",
+     "new york contemporain",
+     "new york annees 80",
+     "new york annees 30",
+     "new york annees 70",
+     "new york 1950",
+     "new york fin dix-neuvieme",
+     "new york annees quatre-vingt-dix",
+     "new york annees quatre-vingt",
+     "new york actuel",
+     "new york 1977",
+     "new york, noel",
+     "new york annees 1990",
+     "new york 1980",
+     "new york d'aujourd'hui",
+     "new york annees 1940",
+     "new york annees 60",
+     "brooklyn actuel",
+     "staten island",
+     "long island",
+     "hopital new-yorkais",
+     "inde et new york",
+     "new york et saint-petersbourg"
+    ]
+   },
+   {
+    "nom": "italie",
+    "definition": "l'Italie : Rome, Naples, la Sicile, la Toscane, Venise",
+    "regroupe": [
+     "italie contemporaine",
+     "italie",
+     "italie des annees 80",
+     "sicile",
+     "rome",
+     "toscane",
+     "italie des annees 60",
+     "italie du nord",
+     "naples",
+     "italie du sud",
+     "italie 1940",
+     "italie 1957",
+     "campagne toscane",
+     "venise",
+     "sicile actuelle",
+     "italie actuelle",
+     "italie, 1917",
+     "village italien",
+     "italie annees 70",
+     "vatican",
+     "milan d'apres-guerre",
+     "sicile rurale",
+     "stromboli, france contemporaine",
+     "front italien",
+     "amerique et italie"
+    ]
+   },
+   {
+    "nom": "angleterre",
+    "definition": "l'Angleterre hors Londres : campagne, villages, lande, manoirs",
+    "regroupe": [
+     "angleterre victorienne",
+     "campagne anglaise",
+     "angleterre contemporaine",
+     "angleterre medievale",
+     "cornouailles du xixe siecle",
+     "angleterre des annees 60",
+     "angleterre du xviiie siecle",
+     "angleterre des annees 20",
+     "angleterre du xviiie",
+     "village anglais annees cinquante",
+     "angleterre annees soixante-dix",
+     "grande bretagne",
+     "royaume-uni 1940",
+     "angleterre du xviie siecle",
+     "campagne anglaise ancienne",
+     "angleterre 1944",
+     "lande anglaise",
+     "cambridge",
+     "cambridge, annees 1910",
+     "oxford, annees 50",
+     "norwich et etats-unis",
+     "angleterre et europe 1943"
+    ]
+   },
+   {
+    "nom": "monde imaginaire",
+    "definition": "royaumes et contrées inventés, de conte ou de légende",
+    "regroupe": [
+     "royaume imaginaire",
+     "monde imaginaire",
+     "monde fantastique",
+     "terre du milieu",
+     "ciel mythologique",
+     "monde des fees",
+     "monde des morts",
+     "monde mythologique",
+     "royaume feerique",
+     "pixie hollow, feerie",
+     "moyen age legendaire",
+     "pays imaginaire",
+     "moyen age fantastique",
+     "monde imaginaire colore",
+     "monde antique mythique",
+     "monde onirique",
+     "pays de conte"
+    ]
+   },
+   {
+    "nom": "france",
+    "definition": "en France, ailleurs qu'à Paris, sans région marquée",
+    "regroupe": [
+     "nord de la france",
+     "france contemporaine",
+     "france aujourd'hui",
+     "france",
+     "france actuelle",
+     "france du xviiie siecle",
+     "france occupee",
+     "france annees 80",
+     "france annees soixante",
+     "france annees 1950",
+     "france annees 2010",
+     "france du xviie siecle",
+     "france annees 60",
+     "france du xixe siecle",
+     "france du xixe",
+     "france des annees quatre-vingt-dix",
+     "france fin du xixe",
+     "lyon annees quatre-vingt",
+     "normandie 1944",
+     "camp en france",
+     "thalasso bretonne"
+    ]
+   },
+   {
+    "nom": "los angeles",
+    "definition": "Los Angeles et Hollywood, à toute époque",
+    "regroupe": [
+     "los angeles",
+     "hollywood",
+     "los angeles annees quatre-vingt",
+     "hollywood annees soixante-dix",
+     "los angeles moderne",
+     "quartier de los angeles",
+     "hollywood annees 1950",
+     "los angeles contemporain",
+     "hollywood annees vingt",
+     "los angeles et mexique annees 1980",
+     "espagne et hollywood"
+    ]
+   },
+   {
+    "nom": "londres",
+    "definition": "Londres, à toute époque",
+    "regroupe": [
+     "londres",
+     "londres victorien",
+     "londres contemporain",
+     "londres 1910",
+     "londres 1900",
+     "londres annees trente",
+     "immeuble londonien",
+     "londres annees 70",
+     "londres 1843",
+     "londres annees soixante",
+     "londres des truands",
+     "londres et etats-unis",
+     "somalie et londres"
+    ]
+   },
+   {
+    "nom": "californie",
+    "definition": "la Californie hors Los Angeles : côte, San Francisco, vallées",
+    "regroupe": [
+     "californie",
+     "californie ensoleillee",
+     "californie, annees 80 et 90",
+     "californie, annees 80",
+     "californie annees 80",
+     "californie annees soixante",
+     "californie annees 1980",
+     "californie aisee",
+     "napa valley",
+     "san francisco",
+     "san francisco 1985",
+     "san francisco 1999",
+     "californie annees 70",
+     "californie contemporaine",
+     "californie annees 40",
+     "cote californienne",
+     "hong kong et californie",
+     "afrique puis californie"
+    ]
+   },
+   {
+    "nom": "japon",
+    "definition": "le Japon : Tokyo, Kyoto, campagne, Japon ancien",
+    "regroupe": [
+     "japon ancien",
+     "tokyo",
+     "japon contemporain",
+     "kyoto contemporain",
+     "tokyo annees 50",
+     "kamakura",
+     "prison japonaise",
+     "japon feodal imaginaire",
+     "village japonais",
+     "grande ville japonaise",
+     "tokyo contemporain",
+     "lycee japonais",
+     "tokyo annees 1960",
+     "ville japonaise de bord de mer",
+     "banlieue japonaise",
+     "lycee japonais contemporain",
+     "japon ancien fantastique",
+     "futur proche, japon",
+     "tokyo futuriste",
+     "kyoto futuriste"
+    ]
+   },
+   {
+    "nom": "paris",
+    "definition": "Paris, à toute époque",
+    "regroupe": [
+     "paris contemporain",
+     "paris",
+     "paris aujourd'hui",
+     "paris, annees 70",
+     "paris 1959",
+     "paris des annees 60",
+     "catacombes de paris",
+     "paris et bruxelles xixe",
+     "versailles"
+    ]
+   },
+   {
+    "nom": "banlieue résidentielle",
+    "definition": "pavillons, pelouses et rues tranquilles, souvent aux États-Unis",
+    "regroupe": [
+     "banlieue americaine",
+     "amerique banale",
+     "cul-de-sac",
+     "banlieue bourgeoise",
+     "banlieue americaine moderne",
+     "banlieue americaine actuelle",
+     "villa americaine annees 50"
+    ]
+   },
+   {
+    "nom": "petite ville",
+    "definition": "une petite ville où tout le monde se connaît",
+    "regroupe": [
+     "petite ville americaine",
+     "petite ville",
+     "petite ville inondee",
+     "amerique profonde",
+     "minnesota",
+     "pennsylvanie"
+    ]
+   },
+   {
+    "nom": "grande ville",
+    "definition": "une métropole dont on sent la foule et les rues",
+    "regroupe": [
+     "grande ville",
+     "grande ville americaine",
+     "grande ville froide",
+     "grandes villes",
+     "ville contemporaine",
+     "ville moderne",
+     "metropole americaine",
+     "ville asiatique",
+     "parc urbain",
+     "underground americain"
+    ]
+   },
+   {
+    "nom": "europe de l'est",
+    "definition": "Europe centrale et de l'Est : Pologne, Hongrie, Roumanie, Balkans",
+    "regroupe": [
+     "europe de l'est apres-guerre",
+     "europe de l'est",
+     "roumanie",
+     "immeuble en pologne",
+     "prague",
+     "europe de l'est 1940s",
+     "transylvanie",
+     "campagne hongroise",
+     "pologne rurale",
+     "village polonais",
+     "budapest annees 30",
+     "bosnie en 1995",
+     "ukraine",
+     "ukraine et amerique actuelles",
+     "vienne contemporaine"
+    ]
+   },
+   {
+    "nom": "chine",
+    "definition": "la Chine et Hong Kong, d'hier et d'aujourd'hui",
+    "regroupe": [
+     "chine antique",
+     "hong kong",
+     "chine rurale ancienne",
+     "chine d'aujourd'hui et d'autrefois",
+     "chine fantastique",
+     "chine contemporaine",
+     "mandchourie 1943",
+     "chine rurale",
+     "chine des annees trente",
+     "mandchourie 1940",
+     "hong kong ancien",
+     "chine ancienne",
+     "pekin annees 60"
+    ]
+   },
+   {
+    "nom": "moyen-orient",
+    "definition": "Proche et Moyen-Orient, Égypte comprise",
+    "regroupe": [
+     "egypte antique",
+     "afghanistan",
+     "cisjordanie",
+     "oman et europe",
+     "empire ottoman, 1914",
+     "irak",
+     "bagdad legendaire",
+     "moyen-orient actuel",
+     "bagdad en 2003",
+     "judee antique",
+     "perse ancienne",
+     "le caire contemporain"
+    ]
+   },
+   {
+    "nom": "île",
+    "definition": "une île, déserte, tropicale ou coupée du monde",
+    "regroupe": [
+     "ile tropicale",
+     "ile deserte",
+     "ile bretonne xviiie",
+     "guernesey, 1946",
+     "ile fantastique",
+     "ile grecque",
+     "ile maudite",
+     "ile imaginaire",
+     "ile isolee"
+    ]
+   },
+   {
+    "nom": "espace",
+    "definition": "vaisseaux, stations et planètes lointaines",
+    "regroupe": [
+     "espace",
+     "espace lointain",
+     "vaisseau spatial",
+     "planete lointaine",
+     "mars",
+     "station spatiale",
+     "galaxie lointaine",
+     "mars, futur proche"
+    ]
+   },
+   {
+    "nom": "sud des états-unis",
+    "definition": "le Sud américain : Louisiane, bayou, Nouvelle-Orléans, Carolines",
+    "regroupe": [
+     "sud americain",
+     "nouvelle-orleans",
+     "louisiane",
+     "bayou de louisiane",
+     "sud americain annees 70",
+     "sud des etats-unis",
+     "sud americain des annees 30",
+     "caroline du sud annees 1940",
+     "caroline du nord",
+     "kentucky 1980"
+    ]
+   },
+   {
+    "nom": "espagne",
+    "definition": "l'Espagne, villes et campagnes",
+    "regroupe": [
+     "espagne",
+     "espagne contemporaine",
+     "immeuble barcelonais",
+     "madrid",
+     "abbaye espagnole",
+     "ville espagnole",
+     "universite espagnole",
+     "espagne rurale"
+    ]
+   },
+   {
+    "nom": "allemagne",
+    "definition": "l'Allemagne et Berlin, à toute époque",
+    "regroupe": [
+     "allemagne d'apres-guerre",
+     "berlin",
+     "allemagne d'apres guerre",
+     "allemagne",
+     "allemagne nazie",
+     "allemagne actuelle",
+     "allemagne 1933",
+     "allemagne 1913",
+     "villa pres de berlin",
+     "allemagne annees soixante-dix",
+     "berlin en 1947",
+     "allemagne et turquie"
+    ]
+   },
+   {
+    "nom": "corée",
+    "definition": "la Corée, Séoul et ses campagnes",
+    "regroupe": [
+     "campagne coreenne",
+     "seoul",
+     "seoul contemporain",
+     "coree du sud",
+     "coree ancienne",
+     "lycee coreen",
+     "coree du sud contemporaine",
+     "coree post-apocalyptique"
+    ]
+   },
+   {
+    "nom": "campagne",
+    "definition": "champs, fermes et terres agricoles, loin des villes",
+    "regroupe": [
+     "campagne americaine",
+     "etats-unis rural",
+     "amerique rurale",
+     "campagne isolee",
+     "campagne neerlandaise",
+     "campagne imaginaire"
+    ]
+   },
+   {
+    "nom": "en mer",
+    "definition": "à bord d'un bateau, au large, sur l'océan",
+    "regroupe": [
+     "paquebot en mer",
+     "atlantique en guerre",
+     "croisiere",
+     "pacifique sud",
+     "mer des caraibes",
+     "ocean contemporain",
+     "atlantique nord",
+     "mers des caraibes",
+     "croisiere en mer noire",
+     "pacifique 1943",
+     "pacifique 1944",
+     "academie navale"
+    ]
+   },
+   {
+    "nom": "lycée",
+    "definition": "collège, lycée ou internat, couloirs et salles de classe",
+    "regroupe": [
+     "lycee americain",
+     "lycee",
+     "ecole primaire",
+     "college americain",
+     "pittsburgh, lycee",
+     "ecole americaine huppee"
+    ]
+   },
+   {
+    "nom": "nouvelle-angleterre",
+    "definition": "Boston, le Maine et le nord-est des États-Unis",
+    "regroupe": [
+     "boston",
+     "nouvelle-angleterre annees 1980",
+     "nouvelle-angleterre 1990s",
+     "nouvelle-angleterre la veille de noel",
+     "maine rural",
+     "hudson, annees 70"
+    ]
+   },
+   {
+    "nom": "inde",
+    "definition": "l'Inde, villes et villages",
+    "regroupe": [
+     "inde contemporaine",
+     "inde",
+     "inde annees 30",
+     "inde du sud",
+     "ville indienne",
+     "inde annees 50",
+     "village indien",
+     "jungle indienne"
+    ]
+   },
+   {
+    "nom": "asie du sud-est",
+    "definition": "Thaïlande, Vietnam, Indonésie et leurs voisins",
+    "regroupe": [
+     "asie du sud-est",
+     "thailande",
+     "thailande des annees 70",
+     "vietnam aujourd'hui",
+     "bangkok la nuit",
+     "vietnam",
+     "java rural",
+     "jungle asiatique"
+    ]
+   },
+   {
+    "nom": "mexique",
+    "definition": "le Mexique et la frontière américaine",
+    "regroupe": [
+     "mexique",
+     "mexique dystopique",
+     "mexique annees 20",
+     "mexique et etats-unis",
+     "mexique rural",
+     "frontiere mexicaine",
+     "mexique 1979",
+     "mexique et los angeles",
+     "mesoamerique ancienne"
+    ]
+   },
+   {
+    "nom": "ouest américain",
+    "definition": "plaines, canyons et grands espaces de l'Ouest américain",
+    "regroupe": [
+     "far west",
+     "ouest americain",
+     "ouest americain xixe",
+     "ouest americain, 1901",
+     "oregon",
+     "nebraska rural annees 90"
+    ]
+   },
+   {
+    "nom": "irlande et écosse",
+    "definition": "l'Irlande et l'Écosse, villes, landes et côtes",
+    "regroupe": [
+     "ecosse et angleterre xvie",
+     "ecosse medievale",
+     "irlande des annees 20",
+     "dublin",
+     "iles ecossaises",
+     "irlande 1974",
+     "edimbourg",
+     "londres et irlande",
+     "campagne irlandaise",
+     "ecosse post-apocalyptique"
+    ]
+   },
+   {
+    "nom": "provence, côte d'azur",
+    "definition": "le sud de la France : Marseille, Provence, Côte d'Azur, Corse",
+    "regroupe": [
+     "marseille",
+     "sud de la france",
+     "cannes",
+     "cote d'azur",
+     "riviera",
+     "monaco",
+     "cite marseillaise",
+     "provence annees 1900",
+     "corse contemporaine",
+     "villa du sud"
+    ]
+   },
+   {
+    "nom": "russie",
+    "definition": "la Russie et l'ancienne Union soviétique",
+    "regroupe": [
+     "union sovietique",
+     "russie en guerre",
+     "union sovietique 1942",
+     "russie contemporaine",
+     "urss stalinienne",
+     "urss annees 1960",
+     "russie du xixe siecle",
+     "ile russe",
+     "front de l'est 1941",
+     "georgie 2008"
+    ]
+   },
+   {
+    "nom": "forêt",
+    "definition": "bois et forêts où l'on se perd ou se cache",
+    "regroupe": [
+     "foret isolee",
+     "foret canadienne",
+     "foret americaine",
+     "foret",
+     "foret la nuit",
+     "chateau et foret"
+    ]
+   },
+   {
+    "nom": "campagne française",
+    "definition": "villages et campagnes de France",
+    "regroupe": [
+     "france rurale",
+     "village de france",
+     "campagne francaise",
+     "village francais",
+     "france rurale du xixe",
+     "campagne francaise du xixe",
+     "pays basque",
+     "espagne et france rurale"
+    ]
+   },
+   {
+    "nom": "amérique latine",
+    "definition": "Amérique du Sud et Caraïbes : Brésil, Chili, Colombie, Antilles",
+    "regroupe": [
+     "chili",
+     "chili contemporain",
+     "ville bresilienne",
+     "colombie",
+     "bresil",
+     "uruguay des annees soixante-dix",
+     "bresil contemporain",
+     "guyane des annees 1930",
+     "antilles au xviiie siecle"
+    ]
+   },
+   {
+    "nom": "ville la nuit",
+    "definition": "une métropole vue de nuit : néons, rues vides, bars",
+    "regroupe": [
+     "grande ville la nuit",
+     "londres nocturne",
+     "ville de nuit",
+     "etats-unis, la nuit",
+     "los angeles la nuit",
+     "club de nuit",
+     "new york la nuit",
+     "tokyo la nuit",
+     "ville contemporaine sombre"
+    ]
+   },
+   {
+    "nom": "ville imaginaire",
+    "definition": "une ville inventée, avec ses propres règles",
+    "regroupe": [
+     "gotham",
+     "ville imaginaire",
+     "ville gothique",
+     "purgatoire urbain",
+     "ville animale"
+    ]
+   },
+   {
+    "nom": "floride",
+    "definition": "la Floride et Miami",
+    "regroupe": [
+     "floride",
+     "miami",
+     "floride annees 1990",
+     "floride contemporaine",
+     "jamaique et miami"
+    ]
+   },
+   {
+    "nom": "texas",
+    "definition": "le Texas, villes et campagnes",
+    "regroupe": [
+     "texas",
+     "dallas annees 80",
+     "texas annees soixante-dix",
+     "texas rural 1973",
+     "texas actuel",
+     "texas annees 50",
+     "texas annees 30",
+     "austin, scene musicale"
+    ]
+   },
+   {
+    "nom": "afrique",
+    "definition": "l'Afrique subsaharienne : savane, villes, villages",
+    "regroupe": [
+     "rwanda 1994",
+     "afrique du sud",
+     "afrique 1949",
+     "savane africaine",
+     "afrique",
+     "afrique coloniale",
+     "afrique imaginaire",
+     "afrique ancestrale"
+    ]
+   },
+   {
+    "nom": "montagne",
+    "definition": "sommets, vallées d'altitude et refuges",
+    "regroupe": [
+     "alpes",
+     "montagne americaine",
+     "montagne sauvage",
+     "himalaya",
+     "montagnes de l'himalaya",
+     "chalet isole"
+    ]
+   },
+   {
+    "nom": "neige et glace",
+    "definition": "grand nord, banquise et paysages enneigés",
+    "regroupe": [
+     "alaska",
+     "village enneige",
+     "grand nord",
+     "antarctique",
+     "maison isolee enneigee",
+     "amerique rurale en hiver"
+    ]
+   },
+   {
+    "nom": "maison isolée",
+    "definition": "une maison ou un lieu perdu, loin de tout secours",
+    "regroupe": [
+     "manoir isole",
+     "lieu isole",
+     "grande maison isolee",
+     "bar isole",
+     "maison isolee",
+     "entrepot isole"
+    ]
+   },
+   {
+    "nom": "huis clos",
+    "definition": "tout se joue entre quatre murs, sans en sortir",
+    "regroupe": [
+     "appartement",
+     "maison piegee",
+     "appartement sombre",
+     "salles cubiques",
+     "lieu clos",
+     "salle de crise",
+     "cabinet de therapie"
+    ]
+   },
+   {
+    "nom": "australie",
+    "definition": "l'Australie, ses villes et son arrière-pays",
+    "regroupe": [
+     "australie",
+     "sydney",
+     "australie rurale",
+     "australie sauvage",
+     "banlieue australienne",
+     "banlieue australienne pauvre"
+    ]
+   },
+   {
+    "nom": "désert",
+    "definition": "désert de sable ou de roche, chaleur et vide",
+    "regroupe": [
+     "desert americain",
+     "desert de namibie",
+     "desert mexicain",
+     "sahara, annees 1940",
+     "arizona actuelle",
+     "desert saharien"
+    ]
+   },
+   {
+    "nom": "scandinavie",
+    "definition": "les pays nordiques : Suède, Norvège, Danemark, Islande",
+    "regroupe": [
+     "oslo",
+     "copenhague annees vingt",
+     "vallee islandaise",
+     "suede en 1943",
+     "internat suedois annees cinquante",
+     "coree et islande"
+    ]
+   },
+   {
+    "nom": "canada",
+    "definition": "le Canada : Toronto, Montréal, Québec, grands espaces",
+    "regroupe": [
+     "toronto annees 80",
+     "montreal",
+     "toronto contemporain",
+     "quebec contemporain",
+     "canada, tournee",
+     "chutes du niagara"
+    ]
+   },
+   {
+    "nom": "quartier populaire",
+    "definition": "cités, barres d'immeubles et quartiers pauvres",
+    "regroupe": [
+     "banlieue parisienne",
+     "banlieue francaise",
+     "banlieue parisienne actuelle",
+     "cite de banlieue"
+    ]
+   },
+   {
+    "nom": "monde virtuel",
+    "definition": "dans un jeu, une simulation ou un réseau",
+    "regroupe": [
+     "monde connecte",
+     "monde virtuel",
+     "realite virtuelle",
+     "univers de fiction"
+    ]
+   },
+   {
+    "nom": "ville du futur",
+    "definition": "mégapole futuriste, tours, néons et technologie partout",
+    "regroupe": [
+     "ville futuriste",
+     "cite du futur",
+     "ville volante futuriste",
+     "banlieue futuriste",
+     "base futuriste"
+    ]
+   },
+   {
+    "nom": "monde dévasté",
+    "definition": "terres en ruine après une catastrophe",
+    "regroupe": [
+     "etats-unis devastes",
+     "monde ravage",
+     "petite ville americaine ravagee",
+     "apres apocalypse",
+     "new york vide",
+     "ruine abandonnee"
+    ]
+   },
+   {
+    "nom": "campus universitaire",
+    "definition": "université, résidences et vie étudiante",
+    "regroupe": [
+     "campus americain",
+     "maison de sororite, noel"
+    ]
+   },
+   {
+    "nom": "chicago",
+    "definition": "Chicago, à toute époque",
+    "regroupe": [
+     "chicago",
+     "chicago annees quatre-vingt",
+     "chicago annees 1960"
+    ]
+   },
+   {
+    "nom": "jungle",
+    "definition": "jungle et forêt tropicale",
+    "regroupe": [
+     "amazonie",
+     "jungle amazonienne",
+     "ocean et jungle",
+     "jungle du congo"
+    ]
+   },
+   {
+    "nom": "manoir ou château",
+    "definition": "vieille demeure, château ou grand hôtel d'autrefois",
+    "regroupe": [
+     "manoir americain",
+     "manoir",
+     "hotel ancien",
+     "maison etrange"
+    ]
+   },
+   {
+    "nom": "mondes parallèles",
+    "definition": "plusieurs réalités ou versions du monde qui se croisent",
+    "regroupe": [
+     "univers paralleles",
+     "etats-unis alternatifs",
+     "multivers",
+     "new york et multivers"
+    ]
+   },
+   {
+    "nom": "prison",
+    "definition": "derrière les murs : prison, pénitencier ou camp",
+    "regroupe": [
+     "prison etrangere",
+     "penitencier",
+     "prison californienne",
+     "camp nazi"
+    ]
+   },
+   {
+    "nom": "maison de famille",
+    "definition": "la maison où la famille vit ou se retrouve",
+    "regroupe": [
+     "maison de grand-mere",
+     "maison contemporaine",
+     "maison familiale americaine",
+     "maison familiale"
+    ]
+   },
+   {
+    "nom": "base ou laboratoire",
+    "definition": "base militaire, laboratoire ou site secret",
+    "regroupe": [
+     "base secrete",
+     "laboratoire americain",
+     "base militaire",
+     "armee americaine"
+    ]
+   },
+   {
+    "nom": "las vegas",
+    "definition": "Las Vegas et ses casinos",
+    "regroupe": [
+     "las vegas",
+     "las vegas, annees 1970",
+     "casino"
+    ]
+   },
+   {
+    "nom": "sous la mer",
+    "definition": "fonds marins, sous-marins et cités englouties",
+    "regroupe": [
+     "fond de la mer",
+     "ville aquatique",
+     "fonds marins"
+    ]
+   },
+   {
+    "nom": "sous terre",
+    "definition": "grottes, tunnels, caves et souterrains",
+    "regroupe": [
+     "grottes",
+     "cave"
+    ]
+   },
+   {
+    "nom": "bureau",
+    "definition": "open space, tours de bureaux et vie d'entreprise",
+    "regroupe": [
+     "bureau moderne",
+     "bureau",
+     "bureau et laboratoire"
+    ]
+   },
+   {
+    "nom": "bord de mer",
+    "definition": "plages, ports et stations balnéaires",
+    "regroupe": [
+     "bord de mer",
+     "manoir en bord de mer"
+    ]
+   },
+   {
+    "nom": "hôpital",
+    "definition": "hôpital, clinique ou asile",
+    "regroupe": [
+     "asile abandonne",
+     "clinique americaine"
+    ]
+   },
+   {
+    "nom": "train ou avion",
+    "definition": "l'essentiel se passe à bord d'un train ou d'un avion",
+    "regroupe": [
+     "avion de ligne",
+     "train annees 30"
+    ]
+   },
+   {
+    "nom": "sur la route",
+    "definition": "le film avance de ville en ville, en voiture ou autrement",
+    "regroupe": [
+     "tour du monde"
+    ]
+   }
+  ],
+  "ecartees": [
+   "etats-unis",
+   "ville americaine",
+   "amerique contemporaine",
+   "etats-unis contemporains",
+   "monde entier"
+  ]
+ },
+ "epoque": {
+  "type": "epoque",
+  "etiquettes": [
+   {
+    "nom": "aujourd'hui",
+    "definition": "de nos jours, des années 2000 à maintenant",
+    "regroupe": [
+     "amerique contemporaine",
+     "paris contemporain",
+     "etats-unis contemporains",
+     "italie contemporaine",
+     "new york contemporain",
+     "france contemporaine",
+     "inde contemporaine",
+     "angleterre contemporaine",
+     "monde connecte",
+     "paris aujourd'hui",
+     "france aujourd'hui",
+     "europe contemporaine",
+     "seoul contemporain",
+     "londres contemporain",
+     "espagne contemporaine",
+     "japon contemporain",
+     "france actuelle",
+     "etats-unis actuels",
+     "kyoto contemporain",
+     "stromboli, france contemporaine",
+     "chili contemporain",
+     "vienne contemporaine",
+     "vietnam aujourd'hui",
+     "amerique actuelle",
+     "new york actuel",
+     "chine contemporaine",
+     "france annees 2010",
+     "arizona actuelle",
+     "georgie 2008",
+     "los angeles moderne",
+     "banlieue parisienne actuelle",
+     "sicile actuelle",
+     "italie actuelle",
+     "belgique actuelle",
+     "texas actuel",
+     "moyen-orient actuel",
+     "ville contemporaine",
+     "tokyo contemporain",
+     "bagdad en 2003",
+     "ville moderne",
+     "allemagne actuelle",
+     "russie contemporaine",
+     "monde moderne",
+     "washington annees 2000",
+     "coree du sud contemporaine",
+     "floride contemporaine",
+     "californie contemporaine",
+     "new york d'aujourd'hui",
+     "los angeles contemporain",
+     "asie contemporaine",
+     "ocean contemporain",
+     "le caire contemporain",
+     "toronto contemporain",
+     "amerique moderne",
+     "banlieue americaine moderne",
+     "banlieue americaine actuelle",
+     "ville contemporaine sombre",
+     "corse contemporaine",
+     "brooklyn actuel",
+     "lycee japonais contemporain",
+     "ukraine et amerique actuelles",
+     "quebec contemporain",
+     "bresil contemporain",
+     "bureau moderne"
+    ]
+   },
+   {
+    "nom": "hors du temps",
+    "definition": "conte, légende ou monde inventé, sans date dans notre histoire",
+    "regroupe": [
+     "royaume imaginaire",
+     "monde imaginaire",
+     "monde fantastique",
+     "ville imaginaire",
+     "terre du milieu",
+     "monde des fees",
+     "campagne imaginaire",
+     "pays imaginaire",
+     "royaume feerique",
+     "pixie hollow, feerie",
+     "ile imaginaire",
+     "monde imaginaire colore",
+     "pays de conte",
+     "univers de fiction",
+     "bagdad legendaire",
+     "ile fantastique",
+     "chine fantastique",
+     "afrique imaginaire",
+     "monde mythologique",
+     "ciel mythologique",
+     "monde onirique",
+     "monde des morts",
+     "ville animale"
+    ]
+   },
+   {
+    "nom": "années 1940",
+    "definition": "de 1939 à 1949 : seconde guerre mondiale et immédiat après-guerre",
+    "regroupe": [
+     "seconde guerre mondiale",
+     "france occupee",
+     "pacifique 1943",
+     "pacifique 1944",
+     "normandie 1944",
+     "italie 1940",
+     "front de l'est 1941",
+     "europe de la guerre",
+     "atlantique en guerre",
+     "mandchourie 1943",
+     "mandchourie 1940",
+     "angleterre et europe 1943",
+     "europe de l'est 1940s",
+     "sahara, annees 1940",
+     "union sovietique 1942",
+     "royaume-uni 1940",
+     "suede en 1943",
+     "angleterre 1944",
+     "camp nazi",
+     "allemagne nazie",
+     "amerique d'apres-guerre",
+     "europe de l'est apres-guerre",
+     "allemagne d'apres-guerre",
+     "allemagne d'apres guerre",
+     "europe d'apres guerre",
+     "milan d'apres-guerre",
+     "berlin en 1947",
+     "guernesey, 1946",
+     "afrique 1949",
+     "amerique des annees 40",
+     "new york annees 1940",
+     "californie annees 40",
+     "caroline du sud annees 1940"
+    ]
+   },
+   {
+    "nom": "années 1980",
+    "definition": "de 1980 à 1989",
+    "regroupe": [
+     "new york annees 80",
+     "italie des annees 80",
+     "dallas annees 80",
+     "circuits des annees 80",
+     "toronto annees 80",
+     "californie, annees 80",
+     "france annees 80",
+     "californie annees 80",
+     "kentucky 1980",
+     "los angeles annees quatre-vingt",
+     "new york annees quatre-vingt",
+     "chicago annees quatre-vingt",
+     "californie annees 1980",
+     "nouvelle-angleterre annees 1980",
+     "amerique annees 1980",
+     "los angeles et mexique annees 1980",
+     "etats-unis annees 80",
+     "new york 1980",
+     "san francisco 1985",
+     "amerique des annees 1980",
+     "lyon annees quatre-vingt"
+    ]
+   },
+   {
+    "nom": "xixe siècle",
+    "definition": "de 1800 à 1899 : époque victorienne, far west, révolution industrielle",
+    "regroupe": [
+     "far west",
+     "angleterre victorienne",
+     "londres victorien",
+     "cornouailles du xixe siecle",
+     "new york fin dix-neuvieme",
+     "pennsylvanie 1863",
+     "france rurale du xixe",
+     "londres 1843",
+     "france du xixe siecle",
+     "france du xixe",
+     "ouest americain xixe",
+     "russie du xixe siecle",
+     "campagne francaise du xixe",
+     "france fin du xixe",
+     "paris et bruxelles xixe"
+    ]
+   },
+   {
+    "nom": "années 1920-1930",
+    "definition": "de 1920 à 1938 : années folles, prohibition, grande dépression",
+    "regroupe": [
+     "new york annees 30",
+     "amerique des annees trente",
+     "irlande des annees 20",
+     "inde annees 30",
+     "angleterre des annees 20",
+     "europe 1936",
+     "mexique annees 20",
+     "train annees 30",
+     "londres annees trente",
+     "copenhague annees vingt",
+     "ville annees 1920",
+     "etats-unis annees 1930",
+     "chine des annees trente",
+     "sud americain des annees 30",
+     "allemagne 1933",
+     "europe des annees 1930",
+     "guyane des annees 1930",
+     "texas annees 30",
+     "budapest annees 30",
+     "hollywood annees vingt"
+    ]
+   },
+   {
+    "nom": "années 1970",
+    "definition": "de 1970 à 1979",
+    "regroupe": [
+     "new york annees 70",
+     "sud americain annees 70",
+     "hudson, annees 70",
+     "paris, annees 70",
+     "thailande des annees 70",
+     "texas annees soixante-dix",
+     "hollywood annees soixante-dix",
+     "texas rural 1973",
+     "etats-unis annees soixante-dix",
+     "angleterre annees soixante-dix",
+     "irlande 1974",
+     "new york 1977",
+     "las vegas, annees 1970",
+     "etats-unis 1973",
+     "uruguay des annees soixante-dix",
+     "londres annees 70",
+     "italie annees 70",
+     "mexique 1979",
+     "californie annees 70",
+     "allemagne annees soixante-dix"
+    ]
+   },
+   {
+    "nom": "futur proche",
+    "definition": "demain ou dans quelques décennies, monde dévasté compris",
+    "regroupe": [
+     "futur proche",
+     "ville futuriste",
+     "mars, futur proche",
+     "futur proche, japon",
+     "futur dystopique",
+     "mexique dystopique",
+     "apres apocalypse",
+     "monde ravage",
+     "etats-unis devastes",
+     "coree post-apocalyptique",
+     "ecosse post-apocalyptique",
+     "tokyo futuriste",
+     "kyoto futuriste",
+     "banlieue futuriste",
+     "base futuriste"
+    ]
+   },
+   {
+    "nom": "années 1990",
+    "definition": "de 1990 à 1999",
+    "regroupe": [
+     "amerique annees quatre-vingt-dix",
+     "rwanda 1994",
+     "washington 1991",
+     "amerique des annees 90",
+     "new york annees quatre-vingt-dix",
+     "floride annees 1990",
+     "etats-unis annees 1990",
+     "new york annees 1990",
+     "nouvelle-angleterre 1990s",
+     "etats-unis annees 90",
+     "amerique des annees 1990",
+     "nebraska rural annees 90",
+     "bosnie en 1995",
+     "france des annees quatre-vingt-dix",
+     "san francisco 1999"
+    ]
+   },
+   {
+    "nom": "années 1950",
+    "definition": "de 1950 à 1959",
+    "regroupe": [
+     "villa americaine annees 50",
+     "new york 1950",
+     "tokyo annees 50",
+     "oxford, annees 50",
+     "etats-unis annees 50",
+     "italie 1957",
+     "village anglais annees cinquante",
+     "france annees 1950",
+     "etats-unis annees 1950",
+     "paris 1959",
+     "inde annees 50",
+     "hollywood annees 1950",
+     "texas annees 50",
+     "internat suedois annees cinquante"
+    ]
+   },
+   {
+    "nom": "années 1960",
+    "definition": "de 1960 à 1969",
+    "regroupe": [
+     "angleterre des annees 60",
+     "italie des annees 60",
+     "france annees soixante",
+     "californie annees soixante",
+     "chicago annees 1960",
+     "circuits europeens 1966",
+     "etats-unis des annees soixante",
+     "paris des annees 60",
+     "france annees 60",
+     "pekin annees 60",
+     "tokyo annees 1960",
+     "urss annees 1960",
+     "new york annees 60",
+     "londres annees soixante"
+    ]
+   },
+   {
+    "nom": "antiquité et préhistoire",
+    "definition": "des premiers hommes à la chute de rome, mythes antiques compris",
+    "regroupe": [
+     "chine antique",
+     "egypte antique",
+     "prehistoire",
+     "antiquite",
+     "grece antique",
+     "gaule antique",
+     "terre prehistorique",
+     "judee antique",
+     "monde antique mythique",
+     "perse ancienne"
+    ]
+   },
+   {
+    "nom": "années 1900-1910",
+    "definition": "de 1900 à 1919 : belle époque et première guerre mondiale",
+    "regroupe": [
+     "londres 1910",
+     "cambridge, annees 1910",
+     "londres 1900",
+     "amerique 1900",
+     "europe des annees dix",
+     "empire ottoman, 1914",
+     "provence annees 1900",
+     "italie, 1917",
+     "europe 1914",
+     "allemagne 1913",
+     "ouest americain, 1901"
+    ]
+   },
+   {
+    "nom": "xvie-xviiie siècle",
+    "definition": "de la renaissance à 1799 : rois, corsaires, lumières, révolutions",
+    "regroupe": [
+     "xviiie siecle",
+     "france du xviiie siecle",
+     "ecosse et angleterre xvie",
+     "angleterre du xviiie siecle",
+     "angleterre du xviiie",
+     "ile bretonne xviiie",
+     "france du xviie siecle",
+     "angleterre du xviie siecle",
+     "antilles au xviiie siecle",
+     "amerique revolutionnaire"
+    ]
+   },
+   {
+    "nom": "moyen âge",
+    "definition": "du ve au xve siècle : chevaliers, châteaux, croisades, samouraïs féodaux",
+    "regroupe": [
+     "angleterre medievale",
+     "ecosse medievale",
+     "moyen age",
+     "moyen age legendaire",
+     "moyen age fantastique",
+     "japon feodal imaginaire"
+    ]
+   },
+   {
+    "nom": "plusieurs époques",
+    "definition": "histoire qui traverse des décennies ou saute d'une époque à l'autre",
+    "regroupe": [
+     "californie, annees 80 et 90",
+     "amerique annees 50 et 70",
+     "amerique 1920 a 1950",
+     "etats-unis, de 1920 a 2008",
+     "amerique du vingtieme siecle",
+     "chine d'aujourd'hui et d'autrefois"
+    ]
+   },
+   {
+    "nom": "futur lointain",
+    "definition": "dans plusieurs siècles : humanité dans l'espace, civilisations très avancées",
+    "regroupe": [
+     "futur lointain",
+     "cite du futur",
+     "ville volante futuriste",
+     "galaxie lointaine"
+    ]
+   }
+  ],
+  "ecartees": []
+ },
+ "ambiance": {
+  "type": "ambiance",
+  "etiquettes": [
+   {
+    "nom": "bonne humeur",
+    "definition": "joie légère et communicative, on sourit du début à la fin",
+    "regroupe": [
+     "bonne humeur",
+     "legerete",
+     "gaiete",
+     "joie",
+     "energie joyeuse",
+     "joie solaire",
+     "joie de vivre",
+     "energie positive",
+     "feel good",
+     "comedie joyeuse",
+     "joie et couleurs",
+     "fun",
+     "comedie vive",
+     "vivacite",
+     "rire colore",
+     "gentille comedie",
+     "insouciance",
+     "detente",
+     "comedie legere",
+     "humour leger",
+     "action legere",
+     "legerete estivale",
+     "legerete sucree",
+     "pastel et legerete",
+     "romance legere",
+     "romantisme leger",
+     "comedie romantique",
+     "legerete elegante",
+     "legerete chic",
+     "enigme legere",
+     "ironie legere",
+     "comique",
+     "comedie",
+     "rire de situation",
+     "humour"
+    ]
+   },
+   {
+    "nom": "tendresse",
+    "definition": "douceur et affection pour les personnages, rien ne brusque",
+    "regroupe": [
+     "tendresse",
+     "douceur",
+     "tendre",
+     "doux",
+     "emotion tendre",
+     "delicatesse",
+     "calme tendre",
+     "chaleur douce",
+     "douceur lumineuse",
+     "douceur quotidienne",
+     "tendresse elegante",
+     "emotion douce",
+     "romance tendre",
+     "romance douce",
+     "conte tendre",
+     "aventure tendre",
+     "legerete tendre",
+     "charme discret",
+     "tension tendre"
+    ]
+   },
+   {
+    "nom": "malaise",
+    "definition": "gêne qui s'installe, on se tortille sur son siège",
+    "regroupe": [
+     "malaise",
+     "gene",
+     "trouble",
+     "malaise cruel",
+     "malaise froid",
+     "malaise doux",
+     "malaise nerveux",
+     "malaise sourd",
+     "malaise extreme",
+     "malaise discret",
+     "malaise glacant",
+     "malaise glacial",
+     "malaise et tristesse",
+     "sordide",
+     "tendresse et trouble",
+     "romance trouble",
+     "provocation"
+    ]
+   },
+   {
+    "nom": "angoisse sourde",
+    "definition": "menace diffuse qui monte lentement, sans jamais éclater franchement",
+    "regroupe": [
+     "angoisse",
+     "angoisse sourde",
+     "tension sourde",
+     "peur sourde",
+     "inquietude",
+     "peur diffuse",
+     "menace sourde",
+     "menace diffuse",
+     "angoisse diffuse",
+     "poesie inquiete",
+     "tendresse inquiete",
+     "aventure inquiete",
+     "angoisse sociale",
+     "anxiete collective",
+     "angoisse rurale",
+     "angoisse nocturne",
+     "terreur lente",
+     "angoisse mystique",
+     "inquietude feerique"
+    ]
+   },
+   {
+    "nom": "tension froide",
+    "definition": "suspense glacé et maîtrisé, tout est calme et pourtant ça serre",
+    "regroupe": [
+     "tension froide",
+     "froideur",
+     "angoisse froide",
+     "tension seche",
+     "tension feutree",
+     "detachement froid",
+     "froid et sobriete",
+     "froid glacial",
+     "froideur glacante",
+     "noirceur froide",
+     "tension calme",
+     "stylise et sec",
+     "polar sec",
+     "suspense elegant",
+     "suspense style",
+     "elegance"
+    ]
+   },
+   {
+    "nom": "tension haletante",
+    "definition": "suspense nerveux, le cœur bat, on retient son souffle",
+    "regroupe": [
+     "tension",
+     "suspense",
+     "tension nerveuse",
+     "urgence",
+     "pression",
+     "tension montante",
+     "tension realiste",
+     "tension classique",
+     "tension chaude",
+     "pression publique",
+     "tension spatiale",
+     "noir et tendu",
+     "tension verbale",
+     "tension de cour",
+     "tension et memoire",
+     "tension moite"
+    ]
+   },
+   {
+    "nom": "mélancolie",
+    "definition": "tristesse douce, temps qui passe, regrets qui restent en tête",
+    "regroupe": [
+     "melancolie",
+     "douceur melancolique",
+     "melancolie legere",
+     "melancolie douce",
+     "elegance melancolique",
+     "romance melancolique",
+     "feerie melancolique",
+     "tristesse douce",
+     "douceur amere",
+     "solitude",
+     "desillusion",
+     "fin de regne",
+     "poussiere et fatigue"
+    ]
+   },
+   {
+    "nom": "adrénaline",
+    "definition": "vitesse, énergie et sensations fortes, on reste collé au siège",
+    "regroupe": [
+     "adrenaline",
+     "action",
+     "energie",
+     "action nerveuse",
+     "action intense",
+     "action rapide",
+     "action survoltee",
+     "vitesse",
+     "action pure",
+     "action demesuree",
+     "action debridee",
+     "grand spectacle",
+     "energie vibrante",
+     "action realiste",
+     "action serieuse",
+     "catastrophe",
+     "survie",
+     "aventure en altitude",
+     "action policiere",
+     "action adolescente",
+     "action humide"
+    ]
+   },
+   {
+    "nom": "rire potache",
+    "definition": "grosse rigolade bête et assumée, blagues grasses et délire total",
+    "regroupe": [
+     "delire",
+     "betise joyeuse",
+     "betise",
+     "comedie potache",
+     "comedie grasse",
+     "grosse deconne",
+     "grosse farce",
+     "farce",
+     "comedie farcesque",
+     "comedie bete",
+     "betise assumee",
+     "humour dejante",
+     "joyeuse folie",
+     "rire de stoner",
+     "humour de caserne",
+     "rire facile",
+     "humour trash",
+     "trash et decale",
+     "humour physique",
+     "folie coloree",
+     "delire colore",
+     "comedie de lycee",
+     "comedie adolescente"
+    ]
+   },
+   {
+    "nom": "frayeur",
+    "definition": "peur franche, sursauts et cauchemars, on regarde entre ses doigts",
+    "regroupe": [
+     "peur",
+     "frayeur",
+     "terreur",
+     "effroi",
+     "cauchemar",
+     "peur oppressante",
+     "peur de l'obscurite",
+     "horreur",
+     "horreur sombre",
+     "horreur eprouvante",
+     "angoisse ecrasante"
+    ]
+   },
+   {
+    "nom": "brutalité",
+    "definition": "violence sèche et rude, coups qui font mal à regarder",
+    "regroupe": [
+     "brutalite",
+     "violence brute",
+     "durete",
+     "rudesse",
+     "rude",
+     "violence",
+     "sauvagerie",
+     "action brutale",
+     "action brute",
+     "action rude",
+     "brutalite punk",
+     "energie brute",
+     "horreur brute",
+     "violence moite",
+     "guerre eprouvante",
+     "combat",
+     "testosterone",
+     "action virile"
+    ]
+   },
+   {
+    "nom": "humour noir",
+    "definition": "on rit de la mort, du crime ou du pire",
+    "regroupe": [
+     "humour noir",
+     "rire noir",
+     "ironie macabre",
+     "absurde noir",
+     "humour grincant",
+     "humour acide",
+     "comedie amere",
+     "cynisme",
+     "cynisme joyeux"
+    ]
+   },
+   {
+    "nom": "évasion",
+    "definition": "envie de partir loin, grand voyage, on oublie son quotidien",
+    "regroupe": [
+     "aventure",
+     "aventure legere",
+     "aventure joyeuse",
+     "aventure classique",
+     "joyeuse aventure",
+     "aventure enjouee",
+     "comedie d'aventure",
+     "aventure fantastique"
+    ]
+   },
+   {
+    "nom": "noirceur",
+    "definition": "monde sans issue, pessimisme, on sait que tout finira mal",
+    "regroupe": [
+     "noirceur",
+     "desolation",
+     "tragedie",
+     "fatalite",
+     "noir",
+     "drame sombre",
+     "noirceur urbaine",
+     "noirceur elegante",
+     "noir glamour",
+     "desespoir",
+     "tragedie sombre",
+     "action sombre",
+     "cruaute stylisee"
+    ]
+   },
+   {
+    "nom": "absurde",
+    "definition": "logique décalée, situations loufoques, drôle parce que rien ne tient",
+    "regroupe": [
+     "absurde",
+     "humour absurde",
+     "rire absurde",
+     "loufoque",
+     "comedie loufoque",
+     "poesie loufoque",
+     "burlesque",
+     "humour burlesque",
+     "excentricite",
+     "folie douce",
+     "tension excentrique"
+    ]
+   },
+   {
+    "nom": "souffle épique",
+    "definition": "grandeur et héroïsme, destins plus grands que soi, frissons garantis",
+    "regroupe": [
+     "epopee",
+     "epique",
+     "souffle epique",
+     "aventure epique",
+     "grandeur",
+     "fresque",
+     "aventure heroique",
+     "noblesse",
+     "grandeur sombre"
+    ]
+   },
+   {
+    "nom": "gravité",
+    "definition": "sujet sérieux traité sans détour, on en sort pensif",
+    "regroupe": [
+     "gravite",
+     "gravite douce",
+     "gravite solennelle",
+     "gravite sombre",
+     "poids moral",
+     "serieux historique",
+     "tendresse grave",
+     "realisme social",
+     "chronique sociale",
+     "realisme",
+     "guerre realiste"
+    ]
+   },
+   {
+    "nom": "nostalgie",
+    "definition": "parfum d'une autre époque, souvenirs d'enfance, charme à l'ancienne",
+    "regroupe": [
+     "nostalgie",
+     "nostalgie legere",
+     "nostalgie ironique",
+     "action retro",
+     "action annees 80",
+     "polar a l'ancienne",
+     "polar d'epoque",
+     "hommage",
+     "passion du cinema"
+    ]
+   },
+   {
+    "nom": "chaleur humaine",
+    "definition": "entraide, amitié, bande soudée, un film qui réchauffe",
+    "regroupe": [
+     "chaleur",
+     "chaleur humaine",
+     "humanite",
+     "camaraderie",
+     "comedie chaleureuse",
+     "chaleur de noel",
+     "chaleur et rire",
+     "energie chaleureuse",
+     "sincerite"
+    ]
+   },
+   {
+    "nom": "émerveillement",
+    "definition": "magie et féerie, on regarde avec des yeux d'enfant",
+    "regroupe": [
+     "emerveillement",
+     "enchantement",
+     "magie",
+     "feerie",
+     "conte feerique",
+     "conte merveilleux",
+     "feerie douce",
+     "fantaisie",
+     "fantaisie joyeuse",
+     "feerie comique",
+     "fascination"
+    ]
+   },
+   {
+    "nom": "second degré",
+    "definition": "ironie, satire ou parodie, le film se moque avec esprit",
+    "regroupe": [
+     "ironie",
+     "ironie mondaine",
+     "satire",
+     "satire douce",
+     "humour satirique",
+     "humour anglais",
+     "humour britannique",
+     "humour malicieux",
+     "parodie",
+     "comedie parodique"
+    ]
+   },
+   {
+    "nom": "gothique",
+    "definition": "macabre romantique, manoirs, brume et contes sombres",
+    "regroupe": [
+     "gothique",
+     "univers gothique",
+     "horreur gothique",
+     "macabre gothique",
+     "peur gothique",
+     "angoisse gothique",
+     "frisson gothique",
+     "feerie sombre",
+     "conte sombre",
+     "merveilleux sombre",
+     "noirceur romantique"
+    ]
+   },
+   {
+    "nom": "chagrin",
+    "definition": "film qui serre le cœur et fait pleurer",
+    "regroupe": [
+     "tristesse",
+     "larmes",
+     "dechirement",
+     "poids du deuil",
+     "tristesse lourde",
+     "emotion forte",
+     "melodrame",
+     "tendresse triste",
+     "larmes et douceur",
+     "romance tragique",
+     "dignite emue",
+     "drame intime",
+     "drame familial"
+    ]
+   },
+   {
+    "nom": "frisson amusé",
+    "definition": "on a peur pour rire, horreur légère ou comique",
+    "regroupe": [
+     "gentil frisson",
+     "frisson",
+     "frisson leger",
+     "frisson ludique",
+     "peur douce",
+     "horreur ludique",
+     "horreur comique",
+     "horreur fantaisiste",
+     "horreur parodique",
+     "horreur satirique",
+     "humour gore",
+     "suspense ludique",
+     "humour gothique"
+    ]
+   },
+   {
+    "nom": "étrangeté",
+    "definition": "monde bizarre, logique de rêve, on ne sait plus où l'on est",
+    "regroupe": [
+     "etrangete",
+     "etrange",
+     "etrangete douce",
+     "horreur etrange",
+     "onirique",
+     "mystere onirique",
+     "angoisse onirique",
+     "brume etrange",
+     "delire psychedelique",
+     "delire sensoriel"
+    ]
+   },
+   {
+    "nom": "contemplation",
+    "definition": "rythme lent, silences et paysages, on prend le temps de regarder",
+    "regroupe": [
+     "contemplation",
+     "calme",
+     "calme contemplatif",
+     "recueillement",
+     "sobriete",
+     "dignite sobre",
+     "pudeur",
+     "austerite fervente",
+     "confidence"
+    ]
+   },
+   {
+    "nom": "plaisir coupable",
+    "definition": "divertissement kitsch ou excessif, savouré sans se prendre au sérieux",
+    "regroupe": [
+     "serie b",
+     "action decomplexee",
+     "comedie d'action",
+     "kitsch",
+     "kitsch fun",
+     "action fun",
+     "action ludique",
+     "action bete",
+     "humour d'action",
+     "rire involontaire"
+    ]
+   },
+   {
+    "nom": "ambiance de fête",
+    "definition": "musique, danse et énergie de groupe, envie de bouger",
+    "regroupe": [
+     "fete",
+     "energie pop",
+     "pop sucree",
+     "energie scenique",
+     "comedie musicale",
+     "ferveur",
+     "melancolie festive",
+     "farce de fete"
+    ]
+   },
+   {
+    "nom": "passion",
+    "definition": "amour fiévreux et tourmenté, désir qui emporte tout",
+    "regroupe": [
+     "fievre",
+     "tourment",
+     "passion et amertume",
+     "passion et chagrin",
+     "romantisme tourmente",
+     "romantisme tragique",
+     "passion contenue",
+     "romantisme"
+    ]
+   },
+   {
+    "nom": "humour tendre",
+    "definition": "on rit et on est ému dans le même film",
+    "regroupe": [
+     "humour tendre",
+     "tendre et drole",
+     "emouvant et drole",
+     "rire et larmes",
+     "comedie et chagrin",
+     "melancolie drole",
+     "gene tendre",
+     "tendresse decalee"
+    ]
+   },
+   {
+    "nom": "étouffement",
+    "definition": "lieu clos, étau qui se resserre, on manque d'air",
+    "regroupe": [
+     "claustrophobie",
+     "oppression",
+     "huis clos",
+     "tension de huis clos",
+     "huis clos tropical"
+    ]
+   },
+   {
+    "nom": "gore",
+    "definition": "sang et chairs à l'écran, pour estomacs bien accrochés",
+    "regroupe": [
+     "gore",
+     "horreur gore",
+     "horreur sanglante",
+     "action sanglante",
+     "slasher"
+    ]
+   },
+   {
+    "nom": "âme d'enfant",
+    "definition": "innocence et candeur, à regarder avec des petits",
+    "regroupe": [
+     "comedie familiale",
+     "aventure enfantine",
+     "film pour enfants",
+     "aventure familiale",
+     "comedie bon enfant",
+     "conte doux"
+    ]
+   },
+   {
+    "nom": "inspirant",
+    "definition": "courage et dépassement de soi, on en sort gonflé à bloc",
+    "regroupe": [
+     "inspirant",
+     "effort tenace",
+     "courage",
+     "fierte",
+     "admiration",
+     "energie sportive",
+     "hommage vibrant"
+    ]
+   },
+   {
+    "nom": "paranoïa",
+    "definition": "on ne peut se fier à personne, tout semble piégé",
+    "regroupe": [
+     "paranoia",
+     "double jeu",
+     "doute",
+     "obsession",
+     "obsession sombre"
+    ]
+   },
+   {
+    "nom": "casse-tête",
+    "definition": "film qui retourne le cerveau, on y repense longtemps",
+    "regroupe": [
+     "vertige",
+     "jeu d'idees",
+     "enigme",
+     "mystere",
+     "curiosite"
+    ]
+   },
+   {
+    "nom": "démesure",
+    "definition": "excès grisant, argent, fête et folie jusqu'à la chute",
+    "regroupe": [
+     "exces",
+     "exces dore",
+     "argent facile",
+     "decadence",
+     "energie folle",
+     "folie ordinaire"
+    ]
+   },
+   {
+    "nom": "sensualité",
+    "definition": "désir et corps filmés de près, atmosphère charnelle",
+    "regroupe": [
+     "sensualite",
+     "moiteur sensuelle",
+     "legerete coquine",
+     "fievre moite"
+    ]
+   },
+   {
+    "nom": "rêverie",
+    "definition": "poésie douce, on flotte, le film se regarde comme un songe",
+    "regroupe": [
+     "reverie",
+     "poesie",
+     "conte poetique",
+     "poesie et vertige"
+    ]
+   },
+   {
+    "nom": "indignation",
+    "definition": "injustice montrée de face, on sort en colère",
+    "regroupe": [
+     "rage",
+     "indignation"
+    ]
+   }
+  ],
+  "ecartees": [
+   "romance",
+   "emotion",
+   "conte moderne"
+  ]
+ },
+ "forme": {
+  "type": "forme",
+  "etiquettes": [
+   {
+    "nom": "film chanté",
+    "definition": "les personnages chantent, les chansons portent l'histoire",
+    "regroupe": [
+     "comedie musicale",
+     "film musical",
+     "comedie musicale animee",
+     "drame musical",
+     "grande comedie musicale",
+     "clips et chansons"
+    ]
+   },
+   {
+    "nom": "huis clos",
+    "definition": "tout se joue dans un seul lieu fermé",
+    "regroupe": [
+     "huis clos",
+     "huis clos theatral",
+     "huis clos filme",
+     "huis clos solaire",
+     "huis clos aerien",
+     "thriller en huis clos",
+     "suspense en huis clos",
+     "huis clos comique",
+     "film de siege"
+    ]
+   },
+   {
+    "nom": "film en costumes",
+    "definition": "époque passée reconstituée avec soin, décors et costumes",
+    "regroupe": [
+     "film d'epoque",
+     "drame en costumes",
+     "drame d'epoque",
+     "film en costumes",
+     "comedie en costumes",
+     "reconstitution",
+     "reconstitution historique"
+    ]
+   },
+   {
+    "nom": "film choral",
+    "definition": "plusieurs personnages d'égale importance, histoires qui se croisent",
+    "regroupe": [
+     "film choral",
+     "comedie chorale",
+     "fresque chorale",
+     "recit choral",
+     "drame choral",
+     "histoires croisees",
+     "recits croises",
+     "recit a plusieurs voix"
+    ]
+   },
+   {
+    "nom": "réalisme brut",
+    "definition": "filmé comme la vraie vie, sans effets ni embellissement",
+    "regroupe": [
+     "realisme",
+     "drame realiste",
+     "realisme brut",
+     "realisme cru",
+     "polar realiste",
+     "cinema naturaliste",
+     "neorealisme",
+     "suspense realiste"
+    ]
+   },
+   {
+    "nom": "parodie",
+    "definition": "détourne et imite d'autres films pour en rire",
+    "regroupe": [
+     "parodie",
+     "comedie parodique",
+     "pastiche",
+     "pastiches de cinema",
+     "pastiche retro",
+     "faux film d'espionnage",
+     "film d'horreur parodique"
+    ]
+   },
+   {
+    "nom": "dessin animé",
+    "definition": "animation dessinée à la main, en deux dimensions",
+    "regroupe": [
+     "dessin anime",
+     "dessin fantastique",
+     "dessin anime adulte"
+    ]
+   },
+   {
+    "nom": "grand spectacle",
+    "definition": "gros moyens, effets et scènes faites pour en mettre plein la vue",
+    "regroupe": [
+     "effets speciaux",
+     "blockbuster",
+     "grand spectacle",
+     "image spectaculaire",
+     "blockbuster classique",
+     "blockbuster colore",
+     "film a effets speciaux",
+     "grande bataille"
+    ]
+   },
+   {
+    "nom": "récit éclaté",
+    "definition": "histoire racontée dans le désordre, en morceaux à recoller",
+    "regroupe": [
+     "recit eclate",
+     "montage eclate",
+     "chronologie eclatee",
+     "recit fragmente",
+     "narration eclatee",
+     "souvenirs fragmentes",
+     "recit a rebours",
+     "recit heurte",
+     "collage de scenes",
+     "montage libre"
+    ]
+   },
+   {
+    "nom": "contemplatif",
+    "definition": "rythme lent, le film prend le temps de regarder",
+    "regroupe": [
+     "contemplatif",
+     "cinema contemplatif",
+     "rythme lent",
+     "recit contemplatif",
+     "image contemplative",
+     "film contemplatif",
+     "regard contemplatif",
+     "fresque contemplative",
+     "space opera contemplatif",
+     "horreur lente"
+    ]
+   },
+   {
+    "nom": "film à sketches",
+    "definition": "plusieurs histoires courtes indépendantes mises bout à bout",
+    "regroupe": [
+     "film a sketchs",
+     "film a sketches",
+     "anthologie",
+     "sketches",
+     "trois sketches",
+     "sketchs enchaines",
+     "comedie a sketches"
+    ]
+   },
+   {
+    "nom": "série b",
+    "definition": "petit budget assumé, efficace et sans prétention",
+    "regroupe": [
+     "serie b",
+     "serie b assumee",
+     "serie b culte",
+     "film d'exploitation",
+     "film d'action fauche"
+    ]
+   },
+   {
+    "nom": "récit intimiste",
+    "definition": "petite échelle, au plus près de quelques personnages",
+    "regroupe": [
+     "drame intimiste",
+     "film intimiste",
+     "cinema intimiste",
+     "drame intime",
+     "recit intime",
+     "science-fiction intimiste",
+     "science-fiction intime",
+     "fantastique intime",
+     "film de guerre intimiste",
+     "documentaire intime",
+     "portrait interieur"
+    ]
+   },
+   {
+    "nom": "style dépouillé",
+    "definition": "mise en scène sobre, sans effet ni musique appuyée",
+    "regroupe": [
+     "drame sobre",
+     "mise en scene sobre",
+     "cinema sobre",
+     "mise en scene seche",
+     "thriller sobre",
+     "fantastique sobre",
+     "film d'horreur sobre",
+     "recit minimaliste",
+     "image clinique",
+     "mise en scene clinique",
+     "drame feutre"
+    ]
+   },
+   {
+    "nom": "combats chorégraphiés",
+    "definition": "affrontements réglés comme une danse, arts martiaux compris",
+    "regroupe": [
+     "film d'arts martiaux",
+     "arts martiaux",
+     "action stylisee",
+     "combats choregraphies",
+     "action choregraphiee",
+     "film d'action stylise"
+    ]
+   },
+   {
+    "nom": "image stylisée",
+    "definition": "chaque plan est composé, l'image se remarque",
+    "regroupe": [
+     "image soignee",
+     "mise en scene baroque",
+     "mise en scene stylisee",
+     "image stylisee",
+     "film tres compose",
+     "virtuosite visuelle"
+    ]
+   },
+   {
+    "nom": "image de synthèse",
+    "definition": "animation entièrement faite par ordinateur, en volume",
+    "regroupe": [
+     "animation numerique",
+     "animation 3d"
+    ]
+   },
+   {
+    "nom": "animation japonaise",
+    "definition": "dessin animé dans le style des studios japonais",
+    "regroupe": [
+     "animation japonaise",
+     "anime sportif"
+    ]
+   },
+   {
+    "nom": "grande fresque",
+    "definition": "récit long et ample, sur des années ou des générations",
+    "regroupe": [
+     "grande fresque",
+     "fresque historique",
+     "fresque",
+     "fresque romanesque",
+     "fresque sur des annees",
+     "recit sur plusieurs decennies",
+     "film epique"
+    ]
+   },
+   {
+    "nom": "humour absurde",
+    "definition": "comique décalé, logique qui déraille, situations sans queue ni tête",
+    "regroupe": [
+     "comedie loufoque",
+     "comedie surrealiste",
+     "comedie absurde",
+     "comedie dejantee",
+     "comedie fantaisiste",
+     "film decale"
+    ]
+   },
+   {
+    "nom": "action réaliste",
+    "definition": "action sèche et crédible, coups qui font mal",
+    "regroupe": [
+     "action realiste",
+     "action brutale"
+    ]
+   },
+   {
+    "nom": "récit en flash-back",
+    "definition": "l'histoire avance par retours réguliers dans le passé",
+    "regroupe": [
+     "recit en flash-back",
+     "flashbacks",
+     "recit en flashback",
+     "flash-back",
+     "recit en va-et-vient",
+     "recit en allers-retours"
+    ]
+   },
+   {
+    "nom": "found footage",
+    "definition": "film présenté comme des images tournées par les personnages",
+    "regroupe": [
+     "found footage",
+     "cameras de surveillance"
+    ]
+   },
+   {
+    "nom": "noir et blanc",
+    "definition": "film tourné en noir et blanc",
+    "regroupe": [
+     "noir et blanc",
+     "noir et blanc austere"
+    ]
+   },
+   {
+    "nom": "presque muet",
+    "definition": "très peu de paroles, tout passe par l'image",
+    "regroupe": [
+     "cinema muet",
+     "film muet",
+     "film sans paroles",
+     "film muet expressionniste",
+     "regard et silence"
+    ]
+   },
+   {
+    "nom": "montage nerveux",
+    "definition": "plans courts, rythme rapide, aucun temps mort",
+    "regroupe": [
+     "montage nerveux",
+     "montage serre",
+     "clip et montage nerveux",
+     "action rapide",
+     "action nerveuse",
+     "polar nerveux"
+    ]
+   },
+   {
+    "nom": "conte",
+    "definition": "raconté comme un conte ou une fable",
+    "regroupe": [
+     "conte",
+     "conte revisite",
+     "conte fantastique",
+     "fable moderne",
+     "fable fantastique",
+     "animation de contes"
+    ]
+   },
+   {
+    "nom": "onirique",
+    "definition": "images et récit qui suivent la logique du rêve",
+    "regroupe": [
+     "recit onirique",
+     "image onirique",
+     "reve filme",
+     "animation surrealiste",
+     "science-fiction psychedelique",
+     "western psychedelique"
+    ]
+   },
+   {
+    "nom": "effets numériques",
+    "definition": "créatures et décors créés par ordinateur dans un film tourné",
+    "regroupe": [
+     "effets numeriques",
+     "creatures numeriques"
+    ]
+   },
+   {
+    "nom": "stop motion",
+    "definition": "figurines ou objets animés image par image",
+    "regroupe": [
+     "animation en volume",
+     "animation image par image"
+    ]
+   },
+   {
+    "nom": "bande-son omniprésente",
+    "definition": "la musique porte le film et reste en tête",
+    "regroupe": [
+     "synthetiseurs",
+     "joutes avec bande son rock",
+     "musique de legende",
+     "blues",
+     "comedie rock"
+    ]
+   },
+   {
+    "nom": "deux époques",
+    "definition": "deux périodes racontées en parallèle, qui se répondent",
+    "regroupe": [
+     "recit en deux temps",
+     "recit a deux epoques",
+     "double epoque"
+    ]
+   },
+   {
+    "nom": "film dans le film",
+    "definition": "histoire dans l'histoire, ou film sur un tournage",
+    "regroupe": [
+     "film dans le film",
+     "recit enchasse",
+     "making-of"
+    ]
+   },
+   {
+    "nom": "comique physique",
+    "definition": "gags visuels, chutes, corps maltraités, burlesque",
+    "regroupe": [
+     "comedie burlesque",
+     "comedie physique",
+     "gags a la chaine",
+     "comedie bouffonne"
+    ]
+   },
+   {
+    "nom": "plans longs",
+    "definition": "longues prises sans coupe, plans-séquences",
+    "regroupe": [
+     "plans longs",
+     "plan-sequence",
+     "plans fixes"
+    ]
+   },
+   {
+    "nom": "cascades spectaculaires",
+    "definition": "cascades réelles, acrobaties et morceaux de bravoure",
+    "regroupe": [
+     "cascades",
+     "acrobaties",
+     "action demesuree",
+     "scenes de bravoure"
+    ]
+   },
+   {
+    "nom": "animation et acteurs",
+    "definition": "personnages animés mêlés à des acteurs réels",
+    "regroupe": [
+     "animation mixte",
+     "film mele d'animation",
+     "animation et prises de vues"
+    ]
+   },
+   {
+    "nom": "effets artisanaux",
+    "definition": "maquettes, maquillages et trucages faits sur le plateau",
+    "regroupe": [
+     "effets artisanaux",
+     "effets en maquette"
+    ]
+   },
+   {
+    "nom": "caméra à l'épaule",
+    "definition": "caméra mobile, collée aux personnages, image qui bouge",
+    "regroupe": [
+     "camera a l'epaule",
+     "camera nerveuse",
+     "camera rapprochee"
+    ]
+   },
+   {
+    "nom": "comique de situation",
+    "definition": "quiproquos, malentendus et déguisements qui s'enchaînent",
+    "regroupe": [
+     "comedie de situation",
+     "humour du deguisement"
+    ]
+   },
+   {
+    "nom": "adresse au spectateur",
+    "definition": "un personnage parle à la caméra, au public",
+    "regroupe": [
+     "adresse camera",
+     "adresse au spectateur",
+     "narration face camera"
+    ]
+   },
+   {
+    "nom": "retournement final",
+    "definition": "une révélation tardive change tout ce qu'on a vu",
+    "regroupe": [
+     "retournement",
+     "recit a twists",
+     "thriller a rebondissements"
+    ]
+   },
+   {
+    "nom": "plusieurs points de vue",
+    "definition": "la même histoire vue par des personnages différents",
+    "regroupe": [
+     "recit a points de vue",
+     "recit en relais",
+     "film a deux voix"
+    ]
+   },
+   {
+    "nom": "dialogues brillants",
+    "definition": "répliques ciselées, le plaisir vient de ce qui se dit",
+    "regroupe": [
+     "film de dialogue",
+     "comedie de dialogues"
+    ]
+   },
+   {
+    "nom": "voix off",
+    "definition": "un narrateur raconte et commente l'histoire",
+    "regroupe": [
+     "voix off",
+     "recit raconte"
+    ]
+   },
+   {
+    "nom": "faux documentaire",
+    "definition": "fiction tournée comme un reportage ou un documentaire",
+    "regroupe": [
+     "faux documentaire",
+     "documentaire parodique"
+    ]
+   },
+   {
+    "nom": "récit en boucle",
+    "definition": "la même journée ou la même scène recommence",
+    "regroupe": [
+     "recit en boucle",
+     "montage repetitif"
+    ]
+   },
+   {
+    "nom": "improvisation",
+    "definition": "jeu en partie improvisé, dialogues qui sonnent pris sur le vif",
+    "regroupe": [
+     "comedie improvisee"
+    ]
+   },
+   {
+    "nom": "temps réel",
+    "definition": "l'histoire dure le temps du film, sans ellipse",
+    "regroupe": []
+   },
+   {
+    "nom": "courses-poursuites",
+    "definition": "longues poursuites, en voiture ou à pied, moteur de l'action",
+    "regroupe": []
+   }
+  ],
+  "ecartees": [
+   "film d'horreur",
+   "film d'action",
+   "film d'animation",
+   "comedie romantique",
+   "comedie dramatique",
+   "thriller",
+   "comedie",
+   "animation",
+   "comedie familiale",
+   "documentaire",
+   "comedie populaire",
+   "film d'aventure",
+   "slasher",
+   "thriller d'action",
+   "film de guerre",
+   "drame historique",
+   "western classique",
+   "film noir",
+   "film catastrophe",
+   "comedie sociale",
+   "film biographique",
+   "road movie",
+   "comedie classique",
+   "film familial",
+   "satire",
+   "horreur surnaturelle",
+   "comedie noire",
+   "film de super-heros",
+   "action classique",
+   "film de gangsters",
+   "comedie d'action",
+   "science-fiction"
+  ]
+ },
+ "theme": {
+  "type": "thème",
+  "etiquettes": [
+   {
+    "nom": "amitié",
+    "definition": "lien d'amitié qui porte le film, entre proches ou inattendu",
+    "regroupe": [
+     "amitie",
+     "amour et amitie",
+     "ecole et amitie",
+     "amitie et mensonges",
+     "amitie et desir",
+     "desir et amitie",
+     "deuil et amitie"
+    ]
+   },
+   {
+    "nom": "instinct de survie",
+    "definition": "ce qu'on devient quand il faut tenir coûte que coûte",
+    "regroupe": [
+     "survie",
+     "survivre",
+     "lutte pour la survie",
+     "survie en prison",
+     "survie par le langage",
+     "survie en spectacle",
+     "survie de l'espece",
+     "resistance mentale",
+     "dernier espoir"
+    ]
+   },
+   {
+    "nom": "loyauté",
+    "definition": "fidélité à une personne, un camp, un devoir ou un honneur",
+    "regroupe": [
+     "loyaute",
+     "fidelite",
+     "honneur",
+     "devoir",
+     "responsabilite",
+     "loyaute et fatalite",
+     "loyaute et trahison",
+     "secret et loyaute",
+     "amour et devoir",
+     "derniere mission",
+     "guerre et responsabilite",
+     "dignite"
+    ]
+   },
+   {
+    "nom": "identité",
+    "definition": "chercher qui l'on est, se perdre ou se trouver",
+    "regroupe": [
+     "identite",
+     "quete de soi",
+     "devenir soi-meme",
+     "perte de soi",
+     "double identite",
+     "talent et identite",
+     "violence et identite",
+     "identite et sentiments",
+     "etre soi sans l'autre",
+     "trouver sa voie",
+     "authenticite"
+    ]
+   },
+   {
+    "nom": "destin",
+    "definition": "fatalité, hasard, ce qui semble écrit d'avance",
+    "regroupe": [
+     "destin",
+     "fatalite",
+     "hasard",
+     "hasard et destin",
+     "destin tragique",
+     "liberte et destin",
+     "destin et liberte",
+     "destin et pouvoir",
+     "destin et magie",
+     "malchance",
+     "coup du sort",
+     "malediction",
+     "damnation"
+    ]
+   },
+   {
+    "nom": "deuil",
+    "definition": "vivre après la perte de quelqu'un",
+    "regroupe": [
+     "deuil",
+     "deuil et solitude",
+     "deuil et dependance",
+     "deuil et famille",
+     "foi et deuil",
+     "passion contre deuil",
+     "deuil et desir",
+     "ambition et deuil",
+     "perte",
+     "amour et perte"
+    ]
+   },
+   {
+    "nom": "liens familiaux",
+    "definition": "ce qui soude ou déchire une famille, fratrie comprise",
+    "regroupe": [
+     "famille",
+     "liens familiaux",
+     "lien familial",
+     "liens du sang",
+     "vie de famille",
+     "famille et harmonie",
+     "famille eclatee",
+     "famille recomposee",
+     "famille excentrique",
+     "fraternite",
+     "sœurs",
+     "guerre fratricide",
+     "amour et familles",
+     "famille et pouvoir",
+     "pouvoir et famille"
+    ]
+   },
+   {
+    "nom": "pouvoir",
+    "definition": "conquérir le pouvoir, l'exercer, en abuser",
+    "regroupe": [
+     "pouvoir",
+     "abus de pouvoir",
+     "pouvoir et trahison",
+     "pouvoir absurde",
+     "pouvoir et dissimulation",
+     "autorite",
+     "autorite ridicule",
+     "hubris",
+     "loi du plus fort",
+     "politique",
+     "satire politique",
+     "pouvoir et religion",
+     "absurdite administrative"
+    ]
+   },
+   {
+    "nom": "grand amour",
+    "definition": "l'amour comme sujet du film, sa force et sa sincérité",
+    "regroupe": [
+     "amour",
+     "amour vrai",
+     "amour sincere",
+     "nature de l'amour",
+     "amour improbable",
+     "affection improbable",
+     "amour retrouve",
+     "retrouvailles amoureuses",
+     "liberte et amour"
+    ]
+   },
+   {
+    "nom": "justice personnelle",
+    "definition": "se faire justice soi-même, la vengeance et ce qu'elle coûte",
+    "regroupe": [
+     "vengeance",
+     "justice personnelle",
+     "justice et vengeance",
+     "revanche",
+     "vengeance et paix",
+     "culpabilite et vengeance",
+     "vengeance d'outre-tombe"
+    ]
+   },
+   {
+    "nom": "lien parent-enfant",
+    "definition": "amour, manque ou conflit entre un parent et son enfant",
+    "regroupe": [
+     "amour maternel",
+     "amour paternel",
+     "filiation",
+     "parentalite",
+     "paternite",
+     "maternite",
+     "relation mere fille",
+     "lien pere fils",
+     "lien maternel",
+     "amour parental"
+    ]
+   },
+   {
+    "nom": "solitude",
+    "definition": "être seul, isolé ou en manque d'affection",
+    "regroupe": [
+     "solitude",
+     "solitude urbaine",
+     "solitude des vieux",
+     "chute et solitude",
+     "internet et solitude",
+     "vide affectif",
+     "besoin d'affection",
+     "affection manquante",
+     "anonymat",
+     "indifference"
+    ]
+   },
+   {
+    "nom": "emprise",
+    "definition": "relation toxique, manipulation, harcèlement, violence dans le couple",
+    "regroupe": [
+     "emprise",
+     "manipulation",
+     "relation toxique",
+     "emprise et solidarite",
+     "controle",
+     "harcelement",
+     "harcelement et pouvoir",
+     "violence conjugale",
+     "abus",
+     "consentement"
+    ]
+   },
+   {
+    "nom": "justice et injustice",
+    "definition": "la justice, ses erreurs, ceux qu'elle broie ou répare",
+    "regroupe": [
+     "justice",
+     "injustice",
+     "erreur judiciaire",
+     "justice et verite",
+     "justice contre pouvoir",
+     "pouvoir et justice",
+     "injustice mediatique",
+     "peine de mort"
+    ]
+   },
+   {
+    "nom": "foi",
+    "definition": "croire, douter, chercher un sens spirituel",
+    "regroupe": [
+     "foi",
+     "foi et doute",
+     "quete spirituelle",
+     "croyance et culpabilite",
+     "foi et hypocrisie",
+     "traumatisme et foi",
+     "cinema et foi",
+     "doute",
+     "superstition et raison",
+     "foi et desir",
+     "foi et couple"
+    ]
+   },
+   {
+    "nom": "transmission",
+    "definition": "ce qu'on lègue, apprend ou reçoit d'une génération à l'autre",
+    "regroupe": [
+     "transmission",
+     "heritage",
+     "heritage familial",
+     "histoire et heritage",
+     "respect des aines",
+     "sagesse",
+     "ecole",
+     "systeme educatif"
+    ]
+   },
+   {
+    "nom": "secrets et mensonges",
+    "definition": "ce qu'on cache, double vie, vérité qui finit par sortir",
+    "regroupe": [
+     "mensonge",
+     "double vie",
+     "secrets de famille",
+     "secrets familiaux",
+     "secret",
+     "secrets",
+     "secret collectif",
+     "secret d'eleves",
+     "verite cachee",
+     "honnetete",
+     "sincerite"
+    ]
+   },
+   {
+    "nom": "devenir adulte",
+    "definition": "quitter l'enfance ou l'adolescence, grandir d'un coup",
+    "regroupe": [
+     "passage a l'age adulte",
+     "devenir adulte",
+     "fin de l'enfance",
+     "fin de jeunesse",
+     "adolescence",
+     "initiation",
+     "apprentissage de la vie",
+     "innocence perdue",
+     "jeunesse"
+    ]
+   },
+   {
+    "nom": "liberté et émancipation",
+    "definition": "se libérer d'un carcan, d'un milieu, d'une vie imposée",
+    "regroupe": [
+     "liberte",
+     "emancipation",
+     "liberation",
+     "amour et independance",
+     "liberte et convenances"
+    ]
+   },
+   {
+    "nom": "rédemption",
+    "definition": "se racheter, saisir une seconde chance",
+    "regroupe": [
+     "redemption",
+     "seconde chance",
+     "deuxieme chance",
+     "derniere chance",
+     "reparation"
+    ]
+   },
+   {
+    "nom": "création artistique",
+    "definition": "créer, ce que l'art exige et ce qu'il coûte",
+    "regroupe": [
+     "creation",
+     "obsession creatrice",
+     "folie et creation",
+     "demesure creative",
+     "art et autodestruction",
+     "creation et guerre",
+     "ego d'artiste",
+     "genie et exces",
+     "paresse creative",
+     "passion du cinema"
+    ]
+   },
+   {
+    "nom": "appât du gain",
+    "definition": "l'argent qui tente, corrompt et détruit",
+    "regroupe": [
+     "cupidite",
+     "avarice",
+     "argent",
+     "argent facile",
+     "argent et morale",
+     "argent et desir",
+     "objet convoite",
+     "crise financiere"
+    ]
+   },
+   {
+    "nom": "célébrité",
+    "definition": "la gloire, son attrait et son envers",
+    "regroupe": [
+     "celebrite",
+     "amour et celebrite",
+     "quete de gloire",
+     "quete de popularite",
+     "risque et gloire",
+     "lien avec les fans",
+     "monde du spectacle",
+     "ego d'hollywood",
+     "rock et exces",
+     "reconnaissance"
+    ]
+   },
+   {
+    "nom": "désir et séduction",
+    "definition": "le désir, la tentation, le jeu de la séduction",
+    "regroupe": [
+     "desir",
+     "seduction",
+     "desir reprime",
+     "sexe",
+     "jeu de seduction",
+     "fausse seduction",
+     "tentation",
+     "desir et pouvoir",
+     "voyeurisme"
+    ]
+   },
+   {
+    "nom": "sacrifice",
+    "definition": "tout donner pour protéger les siens ou une cause",
+    "regroupe": [
+     "sacrifice",
+     "sacrifice patriotique",
+     "proteger les siens",
+     "protection",
+     "protection familiale",
+     "protection d'un enfant",
+     "protection des enfants",
+     "culte et sacrifice"
+    ]
+   },
+   {
+    "nom": "dépassement de soi",
+    "definition": "aller au bout de ses forces, persévérer malgré l'échec",
+    "regroupe": [
+     "depassement de soi",
+     "depassement",
+     "perseverance",
+     "endurance",
+     "echec et resilience",
+     "passion du sport",
+     "racisme et depassement",
+     "merite"
+    ]
+   },
+   {
+    "nom": "différence et rejet",
+    "definition": "être différent, subir les préjugés ou les faire tomber",
+    "regroupe": [
+     "difference",
+     "differences",
+     "prejuges",
+     "intolerance",
+     "marginalite",
+     "peur de l'autre",
+     "normalite"
+    ]
+   },
+   {
+    "nom": "classes sociales",
+    "definition": "inégalités, mépris de classe, exploitation au travail",
+    "regroupe": [
+     "exploitation",
+     "inegalites",
+     "inegalites sociales",
+     "fracture sociale",
+     "injustice sociale",
+     "justice sociale",
+     "violence sociale",
+     "cruaute sociale",
+     "satire sociale",
+     "humiliation au travail",
+     "precarite des diplomes"
+    ]
+   },
+   {
+    "nom": "trahison",
+    "definition": "être trahi par un proche, ne plus savoir à qui se fier",
+    "regroupe": [
+     "trahison",
+     "confiance trahie",
+     "ambition et trahison",
+     "confiance",
+     "mefiance",
+     "soupcon"
+    ]
+   },
+   {
+    "nom": "courage",
+    "definition": "trouver le courage d'agir, héros ordinaires compris",
+    "regroupe": [
+     "courage",
+     "courage ordinaire",
+     "courage force",
+     "savoir et courage"
+    ]
+   },
+   {
+    "nom": "nature du mal",
+    "definition": "d'où vient le mal, la cruauté et la violence des hommes",
+    "regroupe": [
+     "mal",
+     "banalite du mal",
+     "cruaute",
+     "cruaute humaine",
+     "nature humaine",
+     "origines du mal",
+     "mal qui se propage",
+     "betise humaine",
+     "violence"
+    ]
+   },
+   {
+    "nom": "temps qui passe",
+    "definition": "vieillir, voir une époque finir, mesurer ce qui a changé",
+    "regroupe": [
+     "passage du temps",
+     "temps qui passe",
+     "temps",
+     "vieillesse",
+     "fin d'un monde",
+     "fin d'une epoque",
+     "obsession du temps",
+     "modernite"
+    ]
+   },
+   {
+    "nom": "amour impossible",
+    "definition": "un amour que tout empêche : famille, société, devoir",
+    "regroupe": [
+     "amour impossible",
+     "amour interdit",
+     "amour cache",
+     "amour et societe",
+     "amour fatal",
+     "difference d'age",
+     "choix entre pouvoir et amour",
+     "amour et mafia"
+    ]
+   },
+   {
+    "nom": "quête de sens",
+    "definition": "à quoi bon, le vide, l'absurde, ce qui compte vraiment",
+    "regroupe": [
+     "sens de la vie",
+     "quete de sens",
+     "vide existentiel",
+     "vacuite",
+     "absurde",
+     "desoeuvrement",
+     "peur du banal",
+     "rapport au monde"
+    ]
+   },
+   {
+    "nom": "culpabilité",
+    "definition": "porter une faute, un regret, un mauvais choix",
+    "regroupe": [
+     "culpabilite",
+     "culpabilite et pardon",
+     "regret",
+     "mauvais choix"
+    ]
+   },
+   {
+    "nom": "résistance",
+    "definition": "tenir tête à l'oppresseur, se soulever",
+    "regroupe": [
+     "resistance",
+     "resistance a l'occupant",
+     "guerre contre les occupants",
+     "soulevement",
+     "rebellion",
+     "lutte pour l'egalite"
+    ]
+   },
+   {
+    "nom": "ambition",
+    "definition": "vouloir réussir à tout prix, et ce que cela coûte",
+    "regroupe": [
+     "ambition",
+     "ambition criminelle",
+     "ambition sans scrupule",
+     "ambition scientifique",
+     "reve de reussite",
+     "quete de succes",
+     "pression de reussite"
+    ]
+   },
+   {
+    "nom": "se reconstruire",
+    "definition": "se relever après un drame, guérir, repartir de zéro",
+    "regroupe": [
+     "reconstruction",
+     "guerison",
+     "renaissance",
+     "nouvelle vie",
+     "renouveau",
+     "traumatisme"
+    ]
+   },
+   {
+    "nom": "apparences et illusions",
+    "definition": "ce qui semble vrai et ne l'est pas, rêve ou réalité",
+    "regroupe": [
+     "apparences",
+     "fausses apparences",
+     "apparences trompeuses",
+     "realite et illusion",
+     "realite",
+     "reve",
+     "temps et illusions",
+     "memoire trompeuse",
+     "limites de l'esprit"
+    ]
+   },
+   {
+    "nom": "guerre absurde",
+    "definition": "ce que la guerre fait aux hommes, son prix, son non-sens",
+    "regroupe": [
+     "absurdite de la guerre",
+     "prix de la guerre",
+     "crime de guerre",
+     "fin des guerres",
+     "guerre moderne",
+     "guerre",
+     "paix et diplomatie",
+     "science et paix"
+    ]
+   },
+   {
+    "nom": "acceptation de soi",
+    "definition": "s'accepter, son corps, son image, le regard des autres",
+    "regroupe": [
+     "estime de soi",
+     "acceptation de soi",
+     "image de soi",
+     "rapport au corps",
+     "beaute et pression",
+     "regard des autres",
+     "timidite",
+     "comparaison sociale"
+    ]
+   },
+   {
+    "nom": "solidarité",
+    "definition": "s'entraider, faire bloc, la force du collectif",
+    "regroupe": [
+     "entraide",
+     "solidarite",
+     "esprit d'equipe",
+     "generosite",
+     "humanisme",
+     "humanite"
+    ]
+   },
+   {
+    "nom": "état oppresseur",
+    "definition": "surveillance, répression, mensonge d'un État contre ses citoyens",
+    "regroupe": [
+     "violence institutionnelle",
+     "controle de l'etat",
+     "police et violence",
+     "mensonge d'etat",
+     "regime et mensonge",
+     "vie privee",
+     "reaction d'un etat",
+     "montee du nazisme"
+    ]
+   },
+   {
+    "nom": "mémoire et oubli",
+    "definition": "se souvenir, oublier, ce que la mémoire garde ou efface",
+    "regroupe": [
+     "memoire",
+     "memoire de la guerre",
+     "memoire et famille",
+     "amour face a l'oubli"
+    ]
+   },
+   {
+    "nom": "folie",
+    "definition": "basculer dans la folie, la paranoïa, perdre pied",
+    "regroupe": [
+     "folie",
+     "folie criminelle",
+     "paranoia",
+     "psychopathie",
+     "descente aux enfers"
+    ]
+   },
+   {
+    "nom": "nature et écologie",
+    "definition": "l'homme face à la nature, qu'il abîme ou qui se venge",
+    "regroupe": [
+     "ecologie",
+     "menace ecologique",
+     "catastrophe ecologique",
+     "combat ecologique",
+     "nature qui se venge",
+     "nature menacante",
+     "humains contre nature",
+     "nature"
+    ]
+   },
+   {
+    "nom": "enfance",
+    "definition": "le monde à hauteur d'enfant, enfance heureuse ou abîmée",
+    "regroupe": [
+     "enfance",
+     "enfance abimee",
+     "trauma d'enfance",
+     "education violente",
+     "peur du noir",
+     "peur et imagination"
+    ]
+   },
+   {
+    "nom": "vie de couple",
+    "definition": "le couple dans la durée, mariage, usure, infidélité",
+    "regroupe": [
+     "mariage",
+     "vie de couple",
+     "infidelite",
+     "union"
+    ]
+   },
+   {
+    "nom": "obsession",
+    "definition": "une idée fixe qui dévore tout le reste",
+    "regroupe": [
+     "obsession",
+     "perfectionnisme",
+     "addiction au danger",
+     "curiosite fatale"
+    ]
+   },
+   {
+    "nom": "dérives scientifiques",
+    "definition": "technologie ou science qui échappe à ceux qui l'ont créée",
+    "regroupe": [
+     "technologie",
+     "danger scientifique",
+     "humanite des machines",
+     "nucleaire",
+     "cybercriminalite",
+     "mutation"
+    ]
+   },
+   {
+    "nom": "amour éprouvé",
+    "definition": "un amour mis à l'épreuve par la maladie, la guerre, l'absence",
+    "regroupe": [
+     "amour et maladie",
+     "amour fragile",
+     "amour et addiction",
+     "amour en temps de guerre",
+     "amour et guerre",
+     "amour au-dela de la mort"
+    ]
+   },
+   {
+    "nom": "déracinement",
+    "definition": "partir, arriver ailleurs, vivre entre deux mondes",
+    "regroupe": [
+     "deracinement",
+     "immigration",
+     "etrangere parmi nous",
+     "choc des mondes",
+     "decouverte de l'autre",
+     "coexistence"
+    ]
+   },
+   {
+    "nom": "passé qui rattrape",
+    "definition": "une faute ou une histoire ancienne qui revient",
+    "regroupe": [
+     "passe qui rattrape",
+     "passe qui revient",
+     "passe cache",
+     "talent et passe",
+     "faute ancestrale",
+     "heritage maudit",
+     "malediction familiale"
+    ]
+   },
+   {
+    "nom": "peur de mourir",
+    "definition": "savoir qu'on va mourir, la peur et le sens que cela donne",
+    "regroupe": [
+     "mort",
+     "peur de la mort",
+     "mort et sens",
+     "immortalite",
+     "peur de la maladie"
+    ]
+   },
+   {
+    "nom": "fanatisme",
+    "definition": "croyance poussée jusqu'à la violence, sectes, terrorisme",
+    "regroupe": [
+     "fanatisme",
+     "fanatisme religieux",
+     "terrorisme",
+     "guerre contre le terrorisme"
+    ]
+   },
+   {
+    "nom": "famille choisie",
+    "definition": "se trouver une famille hors des liens du sang",
+    "regroupe": [
+     "famille choisie",
+     "appartenance",
+     "cohabitation"
+    ]
+   },
+   {
+    "nom": "corruption",
+    "definition": "un système pourri par l'argent, les passe-droits, le mensonge",
+    "regroupe": [
+     "corruption",
+     "corruption par l'argent"
+    ]
+   },
+   {
+    "nom": "pouvoir des médias",
+    "definition": "ce que les médias et les écrans font de nous",
+    "regroupe": [
+     "medias",
+     "medias voyeurs",
+     "haine mediatique",
+     "guerre et media",
+     "realite et ecran"
+    ]
+   },
+   {
+    "nom": "jalousie et rivalité",
+    "definition": "envier l'autre, se mesurer à lui jusqu'à l'excès",
+    "regroupe": [
+     "jalousie",
+     "rivalite",
+     "rivalite sportive"
+    ]
+   },
+   {
+    "nom": "santé mentale",
+    "definition": "dépression, fragilité psychique, vivre avec un trouble",
+    "regroupe": [
+     "sante mentale",
+     "depression",
+     "fragilite",
+     "vulnerabilite"
+    ]
+   },
+   {
+    "nom": "désillusion",
+    "definition": "rêves brisés, idéaux perdus, lendemains qui déchantent",
+    "regroupe": [
+     "desillusion",
+     "jeunesse perdue"
+    ]
+   },
+   {
+    "nom": "pardon et réconciliation",
+    "definition": "pardonner, renouer après la rupture ou la faute",
+    "regroupe": [
+     "reconciliation",
+     "pardon",
+     "retrouvailles"
+    ]
+   },
+   {
+    "nom": "premier amour",
+    "definition": "premiers émois, première fois, amour d'adolescence",
+    "regroupe": [
+     "premier amour",
+     "desir adolescent",
+     "premiere fois"
+    ]
+   },
+   {
+    "nom": "dilemme moral",
+    "definition": "un choix où aucune issue n'est propre",
+    "regroupe": [
+     "dilemme moral",
+     "choix moral"
+    ]
+   },
+   {
+    "nom": "lien homme-animal",
+    "definition": "attachement entre un humain et un animal",
+    "regroupe": [
+     "amitie animale",
+     "amitie homme animal",
+     "protection des animaux"
+    ]
+   },
+   {
+    "nom": "passion du métier",
+    "definition": "un métier ou une vocation qui prend toute la vie",
+    "regroupe": [
+     "passion du metier",
+     "vocation",
+     "amour du jeu"
+    ]
+   },
+   {
+    "nom": "racisme",
+    "definition": "racisme subi, combattu ou regardé en face",
+    "regroupe": [
+     "racisme",
+     "haine raciale"
+    ]
+   },
+   {
+    "nom": "condition des femmes",
+    "definition": "ce que la société impose aux femmes, et leurs combats",
+    "regroupe": [
+     "droit des femmes",
+     "domination des femmes"
+    ]
+   },
+   {
+    "nom": "homosexualité",
+    "definition": "aimer quelqu'un du même sexe, se dire, être accepté",
+    "regroupe": [
+     "homosexualite",
+     "homosexualite persecutee"
+    ]
+   },
+   {
+    "nom": "addiction",
+    "definition": "dépendance à une substance ou à un excès, et la chute",
+    "regroupe": [
+     "addiction"
+    ]
+   }
+  ],
+  "ecartees": [
+   "fin du monde"
+  ]
+ }
+}

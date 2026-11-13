@@ -1,0 +1,306 @@
+{
+ "vocabulaire": "1",
+ "consigne": "3",
+ "lots": {
+  "lot-0001": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 3,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0010": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0005": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 7,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0003": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 1,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0002": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0006": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 8,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0004": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 4,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0007": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 3,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0008": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 3,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0009": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 3,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0013": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0014": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 7,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0012": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 4,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0015": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 1,
+    "1": 0,
+    "2": 49
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0011": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 4,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0020": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 5,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0016": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 3,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0018": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 4,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0017": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  },
+  "lot-0019": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-13"
+  }
+ }
+}

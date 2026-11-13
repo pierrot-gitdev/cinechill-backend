@@ -1,0 +1,168 @@
+# Les fiches de films : plan de travail
+
+Chaque film du catalogue reçoit une fiche écrite par Claude Fable 5.2 : ce qu'on
+peut vouloir en retrouver (des étiquettes choisies dans une liste fermée, et une
+formule propre au film), et la soirée qu'il fait passer (dix mesures, la fin).
+Les fiches servent à poser la question « Tu veux retrouver quoi de Heat ? » et à
+trouver les films qui portent la même chose.
+
+Le travail se fait une seule fois. Tout ce qui suit sert à cela.
+
+## Ce qui est figé
+
+| Fichier | Rôle | Règle |
+|---|---|---|
+| `vocabulaire.json` | La liste fermée : 388 étiquettes en 7 types | On n'y retire et on n'y renomme jamais rien une fois des fiches écrites. On peut seulement ajouter, en montant la version. |
+| `consigne.md` | Ce qu'on demande au modèle (version 3) | Toute modification monte la version. Les fiches gardent la version qui les a produites. |
+| `lots/` | 354 lots de 50 films, du plus voté au moins voté (17 655 films, catalogue du 13 novembre 2026) | Jamais modifiés. `lots/index.json` donne les votes de chaque lot. |
+| `fiches/` | Un fichier de fiches par lot | Écrit par l'agent, jamais retouché à la main. |
+| `etat.json` | L'état de chaque lot | Tenu par `outils/valider.mjs`, jamais à la main. |
+
+## Les étapes
+
+On avance étape par étape. Chaque étape se termine par un point avec Pierre, et
+la suivante ne part qu'avec son accord.
+
+**Étape 0, le terrain.** Fait le 13 novembre 2026 : vocabulaire, consigne, lots,
+validateur, bilan.
+
+**Étape 1, le pilote : le lot 0001** (les 50 films les plus votés). Pierre relit
+les fiches. C'est le seul moment où la consigne et la forme de la fiche peuvent
+encore changer sans rien refaire d'autre que ce lot.
+
+**Étape 2, les 500 premiers films : lots 0001 à 0010.** On lit le bilan : quelles
+étiquettes servent, lesquelles ne servent jamais, lesquelles le modèle réclame
+(champ `manque`). On ajoute au vocabulaire ce qui manque vraiment, puis on le
+gèle. Si une étiquette est ajoutée, on refait ces dix lots : c'est le dernier
+moment où refaire coûte peu.
+
+**Étape 3, le catalogue, par tranches de 20 lots** (1 000 films). À chaque
+tranche : validation de chaque lot, bilan, contrôle croisé (voir plus bas), un
+commit. On s'arrête entre deux tranches.
+
+**Étape 4, le rangement.** `node outils/bilan.mjs --assembler` écrit
+`fiches/toutes.jsonl`. Un script d'import, à écrire à cette étape, pose chaque
+fiche dans Firestore, collection `filmFiches`, un document par film. Il ne se
+lance qu'avec l'accord de Pierre. Le dépôt reste la source : Firestore se
+reconstruit depuis lui.
+
+**Étape 5, le branchement.** La carte lit les étiquettes comme des traits, et
+CinéMatch pose la question des facettes. C'est le lot 2 de la refonte.
+
+## Un lot, pas à pas
+
+1. Lire le prochain lot à faire : `node outils/bilan.mjs`.
+2. Lancer un agent Fable par lot, avec exactement cette consigne (remplacer le
+   numéro) :
+
+   > Dossier de travail : `/Users/pierre/cinechill-backend/fiches/`. Lis
+   > `consigne.md` en entier, puis `vocabulaire.json` en entier, puis le lot
+   > `lots/lot-0001.json`. N'ouvre aucun autre fichier, ne fais aucune recherche
+   > web. Applique la consigne à tous les films du lot, de mémoire. Écris le
+   > tableau JSON obtenu dans `fiches/lot-0001.json`. Puis lance
+   > `node outils/valider.mjs lot-0001`. S'il signale des erreurs, corrige ton
+   > fichier et relance le contrôle, jusqu'à ce qu'il affiche « validé ». Ne
+   > modifie aucun autre fichier. Réponds en une ligne : la dernière ligne du
+   > contrôle, et le nombre de corrections.
+
+3. Vérifier soi-même : `node outils/valider.mjs lot-0001`. Un lot n'est fait que
+   s'il affiche « validé ».
+4. Jamais deux agents sur le même lot. Vingt lots au plus en même temps.
+5. Quand tous les agents ont rendu, repasser `valider.mjs` sur chaque lot, l'un
+   après l'autre : des contrôles lancés en même temps peuvent s'écraser dans
+   `etat.json`.
+
+## Ce que le validateur contrôle
+
+- Autant de fiches que de films, mêmes identifiants, même ordre.
+- `connu` vaut 0, 1 ou 2 ; un film inconnu a une fiche vide.
+- Dix mesures entières de 0 à 4, une fin parmi quatre.
+- Chaque étiquette existe dans la liste de son type, sans doublon.
+- Le bon nombre de facettes par type : une époque exactement, une ou deux pour
+  la situation, les personnages, le lieu, l'ambiance et le thème, zéro à deux
+  pour la forme.
+- Des formules de 2 à 8 mots, sans tiret long. La consigne en demande six ou moins de préférence ; la limite stricte à six coûtait une repasse de correction par lot pour un gain nul.
+
+Il ne contrôle pas la justesse. C'est le rôle du contrôle croisé.
+
+## Le contrôle croisé
+
+À chaque tranche, 20 films tirés au hasard dans la tranche sont fichés une
+seconde fois par un autre agent, sans voir la première fiche. On compare : part
+des mesures à un point près, part des étiquettes communes. Les deux essais du
+13 novembre donnent le repère : 99 % des mesures à un point près entre deux
+modèles. Une tranche nettement en dessous se relit avant de continuer.
+
+## Les films que le modèle ne connaît pas
+
+Fable connaît bien 87 films sur 100 tirés dans tout le catalogue, et aucun ne lui
+est inconnu ; il en situe 13 vaguement. En bas du classement, la part des
+« vaguement » monte.
+
+- `connu: 2` : la fiche sert en entier.
+- `connu: 1` : les mesures et les étiquettes servent, les formules ne s'affichent
+  pas.
+- `connu: 0` : pas de fiche. Le film garde ses labels TMDB.
+
+Les films `0` et `1` forment la file de la seconde passe, où Fable lit le résumé TMDB.
+
+## Les nouveaux films
+
+Un film entre au catalogue quand il a 150 votes, dure 70 minutes ou plus, et
+qu'il est sorti. La carte se recalcule chaque lundi à 4 h (`rebuildCarte`) et
+connaît donc la liste.
+
+La méthode :
+
+1. **La file.** À chaque recalcul, la tâche compare le catalogue aux fiches et
+   écrit la liste des films sans fiche qui sont sur une plateforme française,
+   donc sortis de salle. Un film encore au cinéma attend.
+2. **Le fichage.** Sur demande de Pierre, un agent Fable prend la file, par lots
+   de 50, avec le même vocabulaire et le même validateur.
+3. **Le rangement.** Les fiches validées rejoignent `filmFiches`, estampillées
+   comme les autres.
+
+**Le point dur : un film récent est inconnu du modèle.** Fable a été entraîné
+avant sa sortie. De mémoire, il rendra une fiche vide. Pour ces films, il faut
+lui donner de quoi lire : le résumé, les mots-clés et l'équipe que TMDB fournit.
+La fiche porte alors `source: "tmdb"` au lieu de `"memoire"`, et elle est moins
+sûre sur l'ambiance et les mesures. Elle se refait de mémoire quand un modèle
+plus récent connaît le film : une repasse par an sur les fiches `source: "tmdb"`.
+
+## Décidé par Pierre le 13 novembre 2026
+
+1. **Le pilote est accepté.** La consigne version 3 et la forme de la fiche ne
+   changent plus.
+2. **Fable lit le résumé TMDB** quand il ne connaît pas un film de mémoire : les
+   nouveaux films, et la seconde passe des films `connu: 0` ou `1`. Ces fiches
+   portent `source: "tmdb"`. La consigne de cette seconde passe reste à écrire
+   (étape 3 bis), sur le même vocabulaire et le même validateur.
+3. **Le fichage des nouveaux films se lance à la main**, sur demande de Pierre.
+   Aucune tâche planifiée. La file des films à ficher reste produite chaque
+   lundi par le recalcul de la carte.
+
+## À décider
+
+- **Le catalogue entier sur l'abonnement ou par l'API.** 354 lots, environ
+  4 minutes 40 chacun. Par l'API en différé : de l'ordre de 90 $.
+
+## Les essais qui ont mené ici
+
+Dans `functions/scripts/carte/fiches-essai/` : la passe libre de Sonnet sur
+1 000 films, le vocabulaire brut qui en sort, la comparaison de Fable sur 100
+films, et la première version de la liste fermée avec les regroupements.
+
+## Journal
+
+**13 novembre 2026, tranche 1 (lots 0001 à 0020, les 1 000 films les plus votés).**
+20 lots validés. Fable connaît bien 994 films, en situe 5, en ignore 1
+(Spider-Man: Brand New Day, sorti après son entraînement). Contrôle croisé sur
+20 films refichés à l'aveugle : mesures identiques à 90 %, à un point près à
+100 % ; fin identique 17 fois sur 20 ; 76 % d'étiquettes communes ; au moins une
+étiquette commune dans chaque type pour presque tous les films. Aucune étiquette
+du vocabulaire n'est restée sans emploi. Les étiquettes réclamées (champ
+`manque`) sont presque toutes isolées ; reviennent deux fois ou plus : la Grèce
+(lieu) et la chasse aux fantômes (situation). Vocabulaire laissé en version 1.
+Limite des formules portée de 6 à 8 mots en cours de tranche. Les agents lancés
+à neuf en même temps ont heurté la limite d'usage de l'abonnement : on travaille
+par vagues de cinq lots.
