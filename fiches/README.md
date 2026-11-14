@@ -181,3 +181,7 @@ fenêtre d'usage de l'abonnement tient environ treize lots.
 **14 novembre 2026, tranche 3 (lots 0041 à 0060, films de 2 942 à 2 000 votes environ).**
 20 lots validés, 3 000 films fichés au total. Les films inconnus sont tous des
 sorties de 2026. Contrôle croisé : voir la sortie de `node outils/controle.mjs 03`.
+
+**14 novembre 2026, tranche 4 (lots 0061 à 0080, films de 1 888 à 1 500 votes environ).**
+20 lots validés, 4 000 films fichés au total. Contrôle croisé : voir la sortie de
+`node outils/controle.mjs 04`.
