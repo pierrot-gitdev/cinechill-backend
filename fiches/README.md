@@ -177,3 +177,7 @@ mesures identiques à 87 %, à un point près à 100 % ; fin identique 18 fois s
 situation, l'aéroport et l'Asie centrale (3). Candidates à une version 1.1 du
 vocabulaire, à ajouter en fin de chantier aux films qui les réclamaient. Une
 fenêtre d'usage de l'abonnement tient environ treize lots.
+
+**14 novembre 2026, tranche 3 (lots 0041 à 0060, films de 2 942 à 2 000 votes environ).**
+20 lots validés, 3 000 films fichés au total. Les films inconnus sont tous des
+sorties de 2026. Contrôle croisé : voir la sortie de `node outils/controle.mjs 03`.
