@@ -166,3 +166,14 @@ du vocabulaire n'est restée sans emploi. Les étiquettes réclamées (champ
 Limite des formules portée de 6 à 8 mots en cours de tranche. Les agents lancés
 à neuf en même temps ont heurté la limite d'usage de l'abonnement : on travaille
 par vagues de cinq lots.
+
+**14 novembre 2026, tranche 2 (lots 0021 à 0040, films de 5 351 à 2 950 votes).**
+20 lots validés, 2 000 films fichés au total : 1 980 bien connus, 16 situés
+vaguement, 4 inconnus (tous sortis en 2026). Contrôle croisé sur 20 films :
+mesures identiques à 87 %, à un point près à 100 % ; fin identique 18 fois sur
+20 ; 74 % d'étiquettes communes. Toutes les étiquettes du vocabulaire ont servi.
+141 étiquettes réclamées, dont peu reviennent : Washington (7 films) et la Grèce
+(6) pour le lieu, les fêtes de Noël (4) et la chasse aux fantômes (3) pour la
+situation, l'aéroport et l'Asie centrale (3). Candidates à une version 1.1 du
+vocabulaire, à ajouter en fin de chantier aux films qui les réclamaient. Une
+fenêtre d'usage de l'abonnement tient environ treize lots.
