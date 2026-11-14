@@ -185,3 +185,17 @@ sorties de 2026. Contrôle croisé : voir la sortie de `node outils/controle.mjs
 **14 novembre 2026, tranche 4 (lots 0061 à 0080, films de 1 888 à 1 500 votes environ).**
 20 lots validés, 4 000 films fichés au total. Contrôle croisé : voir la sortie de
 `node outils/controle.mjs 04`.
+
+**15 novembre 2026, tranche 5 (lots 0081 à 0100, films de 1 347 à 1 001 votes).**
+20 lots validés, 5 000 films fichés au total : 4 849 bien connus, 119 situés
+vaguement, 32 inconnus. La part des films bien connus baisse lentement d'une
+tranche à l'autre : 994, 986, 964, 959, 946 sur 1 000. Contrôle croisé sur 19
+films : mesures identiques à 86 %, à un point près à 100 % ; fin identique 18
+fois sur 19 ; 76 % d'étiquettes communes. Étiquettes réclamées qui reviennent :
+documentaire (23, écartée : c'est un genre), Washington (20), les fêtes de Noël
+(12), la Grèce (10). Pause décidée par Pierre après le lot 0100, pour juger si
+la suite du catalogue vaut le travail. Mesure faite pour ce point sur la carte
+locale et des galeries simulées : les 5 000 premiers films font 43 % des films
+proposables (sur une plateforme française, accueil de 5,8 ou plus) et 80 à 89 %
+des cinq films proposés à une galerie grand public ou cinéphile, 60 % pour une
+galerie pointue.
