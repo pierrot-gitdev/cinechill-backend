@@ -77,6 +77,17 @@ export function staleAfterDays(id: number): number {
 }
 
 /**
+ * Au bout de combien de jours revérifier les plateformes d'un film qui n'en a
+ * gagné aucune : entre 49 et 62, selon son identifiant, pour que chaque lundi
+ * en relise environ un huitième.
+ * @param {number} id Identifiant TMDB.
+ * @return {number} Jours.
+ */
+export function offersStaleAfterDays(id: number): number {
+  return 49 + (id % 14);
+}
+
+/**
  * Le jour d'une date, compté depuis le 1er janvier 1970.
  * @param {number} millis Date en millisecondes.
  * @return {number} Jour.
@@ -101,11 +112,12 @@ export async function gatherFilms(
   const providerIds = appProviderIds(await source.providers());
   const byProvider = await listProviderFilms(
       discover, providerIds, options.lastYear, options.concurrency);
-  const offers = await checkOffers(source, byProvider, listed, providerIds,
-      options.concurrency);
-
   const previous = new Map<number, CarteFilm>();
   for (const film of options.previous?.films ?? []) previous.set(film.id, film);
+  const {counts: offers, checkedDay, rejected} = await checkOffers(source,
+      byProvider, listed, providerIds, previous, options.today,
+      options.concurrency);
+
   const ids = [...listed.keys()].sort((a, b) => a - b);
   const lastRead = (id: number) => previous.get(id)?.fetchedDay || -1;
   const toFetch = ids.filter((id) =>
@@ -159,6 +171,8 @@ export async function gatherFilms(
       voteCount: row.voteCount || film.voteCount,
       voteAverage: row.voteAverage || film.voteAverage,
       providers: byProvider.get(id) ?? [],
+      offersDay: checkedDay.get(id) ?? -1,
+      offersRejected: rejected.get(id) ?? [],
     });
   }
   // Une lecture échouée qui n'avait pas de fiche précédente compte aussi
@@ -180,8 +194,20 @@ export async function gatherFilms(
 }
 
 /**
- * Relit, film par film, où chaque film listé sur une plateforme y est
- * vraiment inclus (voir `includedProviders`), et corrige la liste sur place.
+ * Vérifie où chaque film listé sur une plateforme y est vraiment inclus
+ * (voir `includedProviders`), et corrige la liste sur place.
+ *
+ * Retirer un film d'une plateforme ne demande aucune lecture : s'il la
+ * quitte, il sort de sa liste. Le défaut de TMDB ne porte que sur les ajouts.
+ * On ne relit donc que :
+ *  - les films jamais vérifiés (toute la carte, la première semaine) ;
+ *  - ceux que la liste met sur une plateforme nouvelle pour eux : ni celles
+ *    où ils étaient inclus, ni celles déjà rejetées (à louer seulement) ;
+ *  - les autres par roulement, tous les 49 à 62 jours, pour rattraper un
+ *    film passé de l'abonnement à la location sans quitter la liste.
+ * Environ 6 500 lectures la première semaine, un millier ensuite.
+ *
+ * Un film non relu garde sa liste, restreinte aux plateformes vérifiées.
  * Une lecture échouée garde ce que disait la liste : mieux vaut un film en
  * trop sur une plateforme qu'un film qui en disparaît pour une erreur réseau.
  * Sans `watchProviders` (anciens bancs), rien n'est relu.
@@ -189,35 +215,73 @@ export async function gatherFilms(
  * @param {Map<number, number[]>} byProvider Film → plateformes, corrigé.
  * @param {Map<number, unknown>} listed Les films du catalogue.
  * @param {number[]} providerIds Les plateformes de l'app.
+ * @param {Map<number, CarteFilm>} previous La carte précédente, par film.
+ * @param {number} today Le jour.
  * @param {number} concurrency Appels en même temps.
- * @return {Promise<Object>} Les comptes du journal.
+ * @return {Promise<Object>} Les comptes du journal, le jour de
+ *   vérification de chaque film et ses plateformes rejetées.
  */
 async function checkOffers(
     source: CarteSource, byProvider: Map<number, number[]>,
-    listed: Map<number, unknown>, providerIds: number[], concurrency: number,
-): Promise<{offersChecked: number; offersRemoved: number;
-  offersFailed: number}> {
+    listed: Map<number, unknown>, providerIds: number[],
+    previous: Map<number, CarteFilm>, today: number, concurrency: number,
+): Promise<{
+  counts: {offersChecked: number; offersRemoved: number;
+    offersFailed: number};
+  checkedDay: Map<number, number>;
+  rejected: Map<number, number[]>;
+}> {
   const counts = {offersChecked: 0, offersRemoved: 0, offersFailed: 0};
+  const checkedDay = new Map<number, number>();
+  const rejected = new Map<number, number[]>();
   const read = source.watchProviders?.bind(source);
-  if (!read) return counts;
-  const ids = [...byProvider.keys()].filter((id) => listed.has(id));
+  if (!read) return {counts, checkedDay, rejected};
+  const toRead: number[] = [];
+  for (const id of byProvider.keys()) {
+    if (!listed.has(id)) continue;
+    const before = previous.get(id);
+    const day = before?.offersDay ?? -1;
+    const listedOn = byProvider.get(id) ?? [];
+    const known = new Set([...(before?.providers ?? []),
+      ...(before?.offersRejected ?? [])]);
+    const gained = listedOn.some((p) => !known.has(p));
+    if (day < 0 || gained || today - day >= offersStaleAfterDays(id)) {
+      toRead.push(id);
+    } else {
+      // Rien de neuf : les plateformes rejetées le restent jusqu'au
+      // roulement.
+      const refused = before?.offersRejected ?? [];
+      const kept = listedOn.filter((p) => !refused.includes(p));
+      const still = listedOn.filter((p) => refused.includes(p));
+      if (kept.length > 0) byProvider.set(id, kept);
+      else byProvider.delete(id);
+      if (still.length > 0) rejected.set(id, still);
+      checkedDay.set(id, day);
+    }
+  }
   let next = 0;
   const worker = async () => {
-    while (next < ids.length) {
-      const id = ids[next++];
+    while (next < toRead.length) {
+      const id = toRead[next++];
       try {
         const included = includedProviders(await read(id), providerIds);
         const before = byProvider.get(id) ?? [];
         const kept = before.filter((p) => included.includes(p));
-        counts.offersRemoved += before.length - kept.length;
+        const refused = before.filter((p) => !included.includes(p));
+        counts.offersRemoved += refused.length;
         if (kept.length > 0) byProvider.set(id, kept);
         else byProvider.delete(id);
+        if (refused.length > 0) rejected.set(id, refused);
+        checkedDay.set(id, today);
         counts.offersChecked++;
       } catch {
+        // La liste est gardée ; la vérification précédente aussi, s'il y en a.
+        const day = previous.get(id)?.offersDay ?? -1;
+        if (day >= 0) checkedDay.set(id, day);
         counts.offersFailed++;
       }
     }
   };
   await Promise.all(Array.from({length: concurrency}, worker));
-  return counts;
+  return {counts, checkedDay, rejected};
 }

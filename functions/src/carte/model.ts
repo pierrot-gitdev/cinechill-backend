@@ -56,6 +56,18 @@ export interface CarteFilm {
    * conservation six mois, la tâche hebdomadaire les relit avant.
    */
   fetchedDay?: number;
+  /**
+   * Le jour où ses plateformes ont été vérifiées sur sa fiche d'offres
+   * (`includedProviders`). Absent ou négatif : jamais vérifiées.
+   */
+  offersDay?: number;
+  /**
+   * Les plateformes où TMDB le liste mais où sa fiche d'offres ne le dit
+   * qu'à louer ou à acheter, à la dernière vérification. Elles ne comptent
+   * pas comme un ajout la semaine suivante : sans elles, un film mal listé
+   * serait relu chaque lundi.
+   */
+  offersRejected?: number[];
 }
 
 /** Les familles de traits d'une fiche. */
@@ -566,6 +578,8 @@ export function encodeCarte(carte: Carte): EncodedCarte {
     providers: f.map((x) => x.providers),
     related: f.map((x) => x.related ?? []),
     fetchedDay: f.map((x) => x.fetchedDay ?? 0),
+    offersDay: f.map((x) => x.offersDay ?? -1),
+    offersRejected: f.map((x) => x.offersRejected ?? []),
     support: Array.from(carte.support),
     vectors: Buffer.from(carte.vectors.buffer, carte.vectors.byteOffset,
         carte.vectors.byteLength).toString('base64'),
@@ -613,6 +627,9 @@ export function decodeCarte(encoded: EncodedCarte): Carte {
       providers: (c.providers as number[][])[i],
       related: (c.related as number[][] | undefined)?.[i] ?? [],
       fetchedDay: (c.fetchedDay as number[] | undefined)?.[i] ?? 0,
+      offersDay: (c.offersDay as number[] | undefined)?.[i] ?? -1,
+      offersRejected:
+        (c.offersRejected as number[][] | undefined)?.[i] ?? [],
     });
   }
   const bytes = Buffer.from(c.vectors, 'base64');
