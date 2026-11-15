@@ -1965,10 +1965,17 @@ function discoverRowToJSON(row: DiscoverRow) {
  * qu'on n'aime pas. L'étape compte les films passés en revue, pas les
  * déceptions : « je les ai tous aimés » est une réponse.
  */
-const DOOR_MEMOIRE_TARGET = 100;
+/*
+ * Les seuils ont baissé le 16 novembre 2026, décision de Pierre du 13 : cent
+ * films avant la première proposition, c'était l'abandon assuré. Mesuré sur
+ * le moteur réel : à 50 films, six envies pleines et 88 % des films de départ
+ * ont assez de voisins pour la troisième question (40 % à 20 films). Une seule
+ * planche de déceptions suffit à ce stade.
+ */
+const DOOR_MEMOIRE_TARGET = 50;
 const DOOR_EVENTAIL_TARGET = 6;
-const DOOR_COEUR_TARGET = 12;
-const DOOR_DECEPTIONS_TARGET = 24;
+const DOOR_COEUR_TARGET = 6;
+const DOOR_DECEPTIONS_TARGET = 12;
 /** Films d'une planche des déceptions. */
 const DECEPTIONS_GRID_SIZE = 12;
 
@@ -9895,6 +9902,78 @@ function yearOf(date: string | null | undefined): number | null {
   return Number.isInteger(year) && year > 1800 ? year : null;
 }
 
+/** L'index des étiquettes de tout le paquet, calculé une fois par paquet. */
+const reasonIndexes = new WeakMap<Map<number, facettes.FilmFiche>,
+  facettes.FacetIndex>();
+
+/**
+ * La ligne de raison de chacun des cinq (voir `facettes.reasonsFor`). Sans
+ * paquet de fiches, ou si la lecture échoue, aucun film n'a de raison : la
+ * proposition part quand même.
+ * @param {Firestore} db Firestore.
+ * @param {number[]} ids Les films servis, dans l'ordre.
+ * @param {Object} context La soirée.
+ * @param {?number} context.anchorId Le film de départ.
+ * @param {?string} context.facet La facette retenue.
+ * @param {CineMatchGalleryEntry[]} context.entries La galerie.
+ * @param {string} context.language La langue de l'app.
+ * @return {Promise<Map<number, facettes.FilmReason>>} Les raisons trouvées.
+ */
+async function fiveReasons(
+    db: Firestore, ids: number[],
+    context: {anchorId: number | null; facet: string | null;
+      entries: CineMatchGalleryEntry[]; language: string},
+): Promise<Map<number, facettes.FilmReason>> {
+  const out = new Map<number, facettes.FilmReason>();
+  try {
+    const pack = await loadFichePack(db);
+    if (!pack || ids.length === 0) return out;
+    let index = reasonIndexes.get(pack);
+    if (!index) {
+      index = new facettes.FacetIndex([...pack.values()]);
+      reasonIndexes.set(pack, index);
+    }
+    const snaps = await db.getAll(...ids.map((id) =>
+      db.collection('filmFiches').doc(String(id))));
+    const full = snaps.map((snap) =>
+      snap.exists ? facettes.filmFicheOf(snap.data()) : null);
+    const loved = context.entries
+        .filter((entry) => entry.lovedAtMillis !== null && entry.title)
+        .map((entry) => ({id: entry.film.id, title: entry.title as string,
+          fiche: pack.get(entry.film.id)}))
+        .filter((film): film is {id: number; title: string;
+          fiche: facettes.FilmFiche} => film.fiche !== undefined);
+    const reasons = facettes.reasonsFor(full, {
+      anchor: context.anchorId !== null ?
+        pack.get(context.anchorId) ?? null : null,
+      facet: context.facet,
+      loved,
+      index,
+      formulas: context.language === 'fr-FR',
+    });
+    ids.forEach((id, i) => {
+      const reason = reasons[i];
+      if (reason) out.set(id, reason);
+    });
+  } catch (error) {
+    logger.error('fiveReasons failed', {error});
+  }
+  return out;
+}
+
+/**
+ * Un des cinq, et sa raison s'il en a une.
+ * @param {EnrichedCandidate} c Le film.
+ * @param {Map<number, facettes.FilmReason>} reasons Les raisons des cinq.
+ * @return {Object} Le film, au format de l'app.
+ */
+function cineMatchFiveFilmWithReason(
+    c: EnrichedCandidate, reasons: Map<number, facettes.FilmReason>,
+) {
+  const reason = reasons.get(c.id);
+  return {...cineMatchFiveFilmJSON(c), ...(reason ? {reason} : {})};
+}
+
 /**
  * La forme JSON d'un film proposé.
  * @param {EnrichedCandidate} c Fiche enrichie.
@@ -11838,9 +11917,12 @@ export const getCineMatchPicks = onRequest(
                 propensity: fromCarte.propensity.get(id) ?? null,
               })),
             } : undefined;
+          const reasons = await fiveReasons(db,
+              mixed.drafted.map((entry) => entry.id), {anchorId, facet,
+                entries: setup.gallery.entries, language: ctx.language});
           res.status(200).json({
-            films: mixed.drafted.map((entry) => cineMatchFiveFilmJSON(
-                mixed.enrichedOf(entry.id) as EnrichedCandidate)),
+            films: mixed.drafted.map((entry) => cineMatchFiveFilmWithReason(
+                mixed.enrichedOf(entry.id) as EnrichedCandidate, reasons)),
             widened: mixed.widened,
             sessionId,
             ...(debug ? {debug} : {}),
@@ -11873,9 +11955,13 @@ export const getCineMatchPicks = onRequest(
           body.debug === true ?
           picksHistoryFilms(result.ranked.slice(0, 25), result.sources,
               (id) => result.enriched.get(id)?.title ?? null) : undefined;
+        const reasons = await fiveReasons(db,
+            picks.map((pick) => pick.fiche.id), {anchorId, facet,
+              entries: setup.gallery.entries, language: ctx.language});
         res.status(200).json({
-          films: picks.map((pick) => cineMatchFiveFilmJSON(
-              result.enriched.get(pick.fiche.id) as EnrichedCandidate)),
+          films: picks.map((pick) => cineMatchFiveFilmWithReason(
+              result.enriched.get(pick.fiche.id) as EnrichedCandidate,
+              reasons)),
           widened: result.widened,
           sessionId,
           ...(debug ? {debug} : {}),
@@ -12721,7 +12807,12 @@ async function carteNear(
         CARTE_EVENING).slice(0, -1);
     change = carteEvening.expectedChange(base, answers, probabilities);
   }
-  const asked = !facetsAsked && change >= CARTE_SCREEN_MIN_CHANGE;
+  // Quatre questions fixes, annoncées (décision de Pierre du 13 novembre
+  // 2026) : l'écran du second film est toujours posé quand il a de quoi
+  // l'être, même si le moteur prévoit qu'il change peu les cinq. Une question
+  // qui apparaît un soir sur trois, la personne ne sait pas à quoi elle sert.
+  // L'effet prévu reste au journal.
+  const asked = !facetsAsked && nearRows.length >= 2;
 
   // Une retouche n'est proposée que si elle change au moins trois films.
   const tweaks = fiche.availableTweaks(anchor, new Date().getFullYear())

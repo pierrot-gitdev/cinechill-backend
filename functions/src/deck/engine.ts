@@ -605,16 +605,18 @@ export type DeckMode = 'normal' | 'recentrage';
 
 /**
  * La phase. Le repérage dure les vingt premières décisions ; les finitions
- * commencent à 70 films, quand les artéfacts en retard prennent le pas et
+ * commencent à 35 films, quand les artéfacts en retard prennent le pas et
  * que les genres de CinéMatch encore jamais sondés passent, même quand le
- * rendement est bas.
+ * rendement est bas. Les paliers suivent la Porte : 70 et 30 films quand
+ * elle en demandait cent, 35 et 15 depuis qu'elle en demande cinquante
+ * (16 novembre 2026).
  * @param {DeckModel} model Modèle.
  * @param {number} gallerySize Films en galerie.
  * @return {DeckPhase} Phase.
  */
 export function phaseOf(model: DeckModel, gallerySize: number): DeckPhase {
-  if (gallerySize >= 70) return 'finitions';
-  if (model.n < 20 && gallerySize < 30) return 'reperage';
+  if (gallerySize >= 35) return 'finitions';
+  if (model.n < 20 && gallerySize < 15) return 'reperage';
   return 'recolte';
 }
 
@@ -896,13 +898,13 @@ export function composeLot(scored: ScoredCandidate[], ctx: LotContext): Lot {
 
   if (!recentrage) {
     // La couverture des genres de CinéMatch, trois sondes par genre puis
-    // plus rien ; et l'Éventail s'il manque encore des genres à 50 films.
-    // Sous un rendement d'un film sur deux, la sonde attend : elle coûterait
-    // une carte à qui en perd déjà beaucoup. Mais pas au-delà de 70 films :
-    // un genre jamais sondé à l'arrivée aux cent films est un genre dont
-    // CinéMatch ne sait rien, pas même qu'il est absent. Les finitions sont
-    // le moment de le demander, à une carte par lot.
-    const eventailShort = ctx.gallerySize >= 50 &&
+    // plus rien ; et l'Éventail s'il manque encore des genres à 25 films (la
+    // moitié de la Porte). Sous un rendement d'un film sur deux, la sonde
+    // attend : elle coûterait une carte à qui en perd déjà beaucoup. Mais pas
+    // au-delà de 35 films : un genre jamais sondé à l'ouverture de CinéMatch
+    // est un genre dont il ne sait rien, pas même qu'il est absent. Les
+    // finitions sont le moment de le demander, à une carte par lot.
+    const eventailShort = ctx.gallerySize >= 25 &&
       ctx.galleryGenreCount < EVENTAIL_TARGET;
     if (eventailShort || ctx.phase === 'finitions' ||
       ctx.rolling === null || ctx.rolling >= 0.5) {

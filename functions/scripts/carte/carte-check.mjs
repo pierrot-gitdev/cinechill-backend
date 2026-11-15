@@ -413,7 +413,7 @@ function fakeTmdb(count, {gone = new Set(), failing = new Set(), delayMs = 0} = 
   check('les films changés se pondèrent par la probabilité de la réponse',
       Math.abs(E.expectedChange([1, 2, 3, 4, 5], [[1, 2, 3, 9, 8], [6, 7, 8, 9, 10]], [0.75, 0.25]) - 2.75) < 1e-12);
 
-  // La cible du soir : 60 % du chemin vers la position du film choisi.
+  // La cible du soir : une part w du chemin vers la position du film choisi.
   const filmPoint = shown[3];
   const declared = E.declareTargets(carte, prior, [filmPoint], params);
   const ratio = E.spreadOf(carte, prior.mean) / E.spreadOf(carte, filmPoint);
@@ -422,8 +422,9 @@ function fakeTmdb(count, {gone = new Set(), failing = new Set(), delayMs = 0} = 
   const direct = (() => { const v = films.map((f, i) => L.dot(carte.vectors, prior.mean, k, i * k, 0)); const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); })();
   check('l\'étalement des notes, calculé par la covariance', Math.abs(E.spreadOf(carte, prior.mean) - direct) < 1e-6 * Math.max(1, direct), `${E.spreadOf(carte, prior.mean)} / ${direct}`);
   let gap = 0;
-  for (let d = 0; d < k; d++) gap = Math.max(gap, Math.abs(declared.mean[d] - (0.4 * prior.mean[d] + 0.6 * scaled[d])));
-  check('la cible du soir pèse 60 %', gap < 1e-12, gap);
+  const w = params.targetWeight;
+  for (let d = 0; d < k; d++) gap = Math.max(gap, Math.abs(declared.mean[d] - ((1 - w) * prior.mean[d] + w * scaled[d])));
+  check(`la cible du soir pèse ${Math.round(w * 100)} %`, gap < 1e-12, gap);
   check('et resserre le nuage', trace(declared) < trace(prior));
   const vecFor = (id) => { const r = carte.index.get(id); return r === undefined ? null : E.vectorOf(carte, r); };
   const fromTouches = E.eveningFromTouches(carte, prior,

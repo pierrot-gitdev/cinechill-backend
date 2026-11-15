@@ -109,9 +109,11 @@ export interface FacetParams {
   maxShare: number;
   /**
    * Ce que vaut une facette retenue, en écarts types de la note du moteur.
-   * Mesuré le 15 novembre (`scripts/carte/facettes-check.mjs`) : à 2, une
-   * réponse ne change que 1,7 film sur 5 ; à 4, 3,5, et 4,1 des cinq portent
-   * la facette ; à 6, les cinq la portent tous et le goût ne compte plus.
+   * Mesuré le 15 novembre (`scripts/carte/facettes-check.mjs`), quand 43 %
+   * des candidats avaient une fiche : à 2, une réponse ne change que 1,7 film
+   * sur 5 ; à 4, 3,5 ; à 6, les cinq portent la facette et le goût ne compte
+   * plus. Remesuré le 16, toutes les fiches faites (99 % des candidats) :
+   * à 4, 4,5 des cinq portent la facette ; à 3, 3,9 ; d'où 3,5.
    */
   weight: number;
   /** Ce que vaut une soirée semblable (les dix mesures), dans la même unité. */
@@ -129,7 +131,7 @@ export const DEFAULT_FACET_PARAMS: FacetParams = {
   options: 5,
   minCarriers: 8,
   maxShare: 0.25,
-  weight: 4,
+  weight: 3.5,
   measureWeight: 0.5,
   ficheScale: 0.35,
 };
@@ -430,4 +432,122 @@ export function singleFacetBonus(
   const evening =
     Math.max(0, eveningCloseness(candidate, anchor) - 0.75) / 0.25;
   return params.weight * (carries ? 1 : 0) + params.measureWeight * evening;
+}
+
+/* --------------------------------------------------------------------- *
+ *  La ligne de raison sous chacun des cinq films
+ *
+ *  Décidée par Pierre le 13 novembre 2026 : sous chaque film, une ligne dit
+ *  pourquoi il est là. Le serveur rend une raison structurée ; l'app la met
+ *  en phrase dans la langue choisie. Pas de raison solide, pas de ligne : une
+ *  raison creuse (« Un film d'action ») coûte plus qu'elle n'apporte.
+ * --------------------------------------------------------------------- */
+
+/** Une raison, par ordre de priorité. */
+export type FilmReason =
+  /** Le film porte la facette retenue ; `formule` est la sienne. */
+  {kind: 'facet'; formule: string} |
+  /** Le film partage une étiquette rare avec le film de départ. */
+  {kind: 'shared'; formule: string} |
+  /** Le film ressemble surtout à ce coup de cœur. */
+  {kind: 'loved'; id: number; title: string};
+
+/** Au-delà de cette part des films fichés, une étiquette ne dit rien. */
+const REASON_MAX_SHARE = 0.03;
+/**
+ * La ressemblance minimale à un coup de cœur : la somme des raretés des
+ * étiquettes communes (ln(total / porteurs)). Deux étiquettes peu courantes
+ * passent, trois étiquettes banales non.
+ */
+const REASON_MIN_LOVED = 6;
+
+/**
+ * La raison d'un film.
+ * @param {Object} input Le film et la soirée.
+ * @param {?FilmFiche} input.candidate Sa fiche entière (formules comprises).
+ * @param {?FilmFiche} input.anchor La fiche du film de départ, s'il y en a un.
+ * @param {?string} input.facet La facette retenue.
+ * @param {Array<{id: number, title: string, fiche: FilmFiche}>} input.loved
+ *   Les coups de cœur qui ont une fiche.
+ * @param {FacetIndex} input.index Les porteurs parmi tous les films fichés.
+ * @param {boolean} input.formulas Vrai si les formules (en français)
+ *   peuvent s'afficher.
+ * @param {Set<string>} input.used Les étiquettes déjà données en raison à
+ *   un autre des cinq : on en prend une autre s'il y en a.
+ * @return {?FilmReason} La raison, ou null.
+ */
+export function reasonFor(input: {
+  candidate: FilmFiche | null;
+  anchor: FilmFiche | null;
+  facet: string | null;
+  loved: {id: number; title: string; fiche: FilmFiche}[];
+  index: FacetIndex;
+  formulas: boolean;
+  used?: Set<string>;
+}): FilmReason | null {
+  const {candidate, anchor, facet, loved, index, formulas} = input;
+  const used = input.used ?? new Set<string>();
+  if (candidate === null) return null;
+  const formuleOf = (key: string): string | null => {
+    const found = candidate.facettes.find((f) => facetKey(f) === key);
+    const text = found?.formule.trim() ?? '';
+    return candidate.connu === 2 && text !== '' ? text : null;
+  };
+  if (formulas && facet !== null) {
+    const formule = formuleOf(facet);
+    if (formule) return {kind: 'facet', formule};
+  }
+  if (formulas && anchor !== null) {
+    const anchorKeys = new Set(anchor.facettes.map(facetKey));
+    const shared = [...new Set(candidate.facettes.map(facetKey))]
+        .filter((key) => anchorKeys.has(key) && key !== facet &&
+          index.count(key) > 0 &&
+          index.count(key) <= REASON_MAX_SHARE * index.total)
+        .sort((a, b) => Number(used.has(a)) - Number(used.has(b)) ||
+          index.count(a) - index.count(b));
+    for (const key of shared) {
+      const formule = formuleOf(key);
+      if (formule) {
+        used.add(key);
+        return {kind: 'shared', formule};
+      }
+    }
+  }
+  const keys = new Set(candidate.facettes.map(facetKey));
+  let best: {id: number; title: string; score: number} | null = null;
+  for (const film of loved) {
+    // Le film de départ n'est pas une raison : l'écran dit déjà qu'on part
+    // de lui.
+    if (film.id === candidate.id || film.id === anchor?.id) continue;
+    let score = 0;
+    for (const key of new Set(film.fiche.facettes.map(facetKey))) {
+      if (keys.has(key)) score += index.rarity(key);
+    }
+    if (score >= REASON_MIN_LOVED && (best === null || score > best.score)) {
+      best = {id: film.id, title: film.title, score};
+    }
+  }
+  return best ? {kind: 'loved', id: best.id, title: best.title} : null;
+}
+
+/**
+ * Les raisons des cinq, dans l'ordre : deux films ne reçoivent la même
+ * étiquette que faute d'autre.
+ * @param {Array<?FilmFiche>} candidates Les fiches entières des cinq.
+ * @param {Object} context La soirée (voir `reasonFor`).
+ * @return {Array<?FilmReason>} Les raisons, dans le même ordre.
+ */
+export function reasonsFor(
+    candidates: (FilmFiche | null)[],
+    context: {
+      anchor: FilmFiche | null;
+      facet: string | null;
+      loved: {id: number; title: string; fiche: FilmFiche}[];
+      index: FacetIndex;
+      formulas: boolean;
+    },
+): (FilmReason | null)[] {
+  const used = new Set<string>();
+  return candidates.map((candidate) =>
+    reasonFor({...context, candidate, used}));
 }

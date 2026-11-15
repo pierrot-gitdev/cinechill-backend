@@ -10,8 +10,9 @@
  *
  *  Le film de départ (« Un film proche de Heat ») et le second film disent
  *  la cible du soir. Le point saute vers leur position, pour une part w
- *  (60 %, la part que le moteur d'aujourd'hui donne au film choisi), et le
- *  nuage se resserre d'autant.
+ *  (45 % depuis le 16 novembre 2026, 60 % avant), et le nuage se resserre
+ *  d'autant. Le second film n'est qu'une cible ; le film de départ est aussi
+ *  un choix parmi les films montrés.
  *  Un modèle de choix seul ne le ferait pas : prendre le film que le moteur
  *  préférait déjà ne lui apprend presque rien, et le point ne bougeait pas
  *  (mesuré le 18 octobre, `scripts/carte/evening-check.mjs`).
@@ -94,13 +95,16 @@ export interface EveningParams {
 }
 
 /**
- * Les réglages de départ, choisis pour que le film choisi compte pour
- * environ 60 % des cinq, comme le moteur d'aujourd'hui (voir
- * `scripts/carte/evening-check.mjs`, qui le mesure).
+ * Les réglages de départ. La part du film choisi (w) est passée de 0,6 à
+ * 0,45 le 16 novembre 2026 : à film de départ égal, deux galeries opposées
+ * obtenaient 2,6 films différents sur 5 ; à 0,45, 3,0, sans perte de
+ * proximité au film choisi (`scripts/carte/questionnaire-check.mjs`). Le
+ * moteur de la fiche garde sa part de 60 % : au-delà de 20 % de goût, les
+ * coups de cœur l'éloignaient du film choisi (voir `SHARES_WITH_ANCHOR`).
  */
 export const DEFAULT_EVENING_PARAMS: EveningParams = {
   sigma2: 1,
-  targetWeight: 0.6,
+  targetWeight: 0.45,
   explore: 0.15,
   gamma: 0.35,
   tau: 0.05,
@@ -657,8 +661,11 @@ export function eveningFromTouches(
     }
   }
   point = declareTargets(carte, point, targets, params);
+  // Le second film n'est qu'une cible : le compter aussi comme un choix
+  // parmi les voisins du premier tirait le point loin des deux (Heat puis
+  // The Town donnaient Three Billboards et Capote, vu le 13 novembre 2026).
   for (const t of touches) {
-    if (t.kind === 'anchor' || t.kind === 'second' || t.kind === 'same') {
+    if (t.kind === 'anchor' || t.kind === 'same') {
       point = choose(point, t);
     }
   }
