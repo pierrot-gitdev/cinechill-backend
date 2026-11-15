@@ -2386,6 +2386,216 @@
    "vocabulaire": "1",
    "consigne": "3",
    "date": "2026-11-15"
+  },
+  "plat-0060": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 22,
+    "2": 28
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0063": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 1,
+    "1": 13,
+    "2": 36
+   },
+   "manques": 9,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0062": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 2,
+    "1": 26,
+    "2": 22
+   },
+   "manques": 7,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0064": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 2,
+    "1": 9,
+    "2": 39
+   },
+   "manques": 8,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0061": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 23,
+    "2": 27
+   },
+   "manques": 8,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0065": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 2,
+    "1": 20,
+    "2": 28
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0066": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 3,
+    "1": 16,
+    "2": 31
+   },
+   "manques": 9,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0067": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 2,
+    "1": 17,
+    "2": 31
+   },
+   "manques": 10,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0068": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 1,
+    "1": 25,
+    "2": 24
+   },
+   "manques": 7,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0069": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 3,
+    "1": 33,
+    "2": 14
+   },
+   "manques": 2,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0071": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 1,
+    "1": 19,
+    "2": 30
+   },
+   "manques": 9,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0070": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 2,
+    "1": 12,
+    "2": 36
+   },
+   "manques": 10,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0073": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 40,
+   "connus": {
+    "0": 3,
+    "1": 14,
+    "2": 23
+   },
+   "manques": 1,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
+  },
+  "plat-0072": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 2,
+    "1": 17,
+    "2": 31
+   },
+   "manques": 10,
+   "modele": "claude-fable-5-2",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-11-15"
   }
  }
 }

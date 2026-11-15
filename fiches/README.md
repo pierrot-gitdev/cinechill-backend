@@ -233,3 +233,19 @@ après plat-0059 ; restent plat-0060 à plat-0073. Contrôle croisé de la tranc
 à faire à la reprise. Deux contrôles simultanés avaient laissé une accolade en
 trop dans `etat.json` : réparé, et le validateur écrit désormais l'état d'un
 seul coup (fichier temporaire puis renommage).
+
+**16 novembre 2026, plateformes, tranche 3 (plat-0041 à plat-0060).** 1 000
+films : 717 bien connus, 262 situés vaguement, 21 inconnus. Contrôle croisé sur
+20 films : mesures identiques à 87 %, à un point près à 100 % ; fin identique
+18 fois sur 20 ; 72 % d'étiquettes communes (les écarts portent sur les films
+que la seconde fiche ne situe que vaguement).
+
+**16 novembre 2026, plateformes, tranche 4 (plat-0061 à plat-0073) : série
+terminée.** 640 films : 372 bien connus, 244 situés vaguement, 24 inconnus ;
+jusqu'à deux films sur trois situés vaguement dans un lot (téléfilms, petits
+films de genre, sorties récentes). Contrôle croisé sur 19 films : mesures
+identiques à 88 %, à un point près à 100 % ; fin identique 19 fois sur 19 ; 73 %
+d'étiquettes communes. Série entière : 3 640 films, 2 805 bien connus, 765
+situés vaguement, 70 inconnus. Avec le catalogue, 8 640 films fichés. Les 835
+films situés vaguement ou inconnus de la série forment l'essentiel de la file
+de la seconde passe avec le résumé TMDB.
