@@ -229,11 +229,12 @@ export function ficheOfCarteFilm(film: CarteFilm): fiche.Fiche {
 /**
  * Les plateformes que l'app propose, par nom TMDB. Ce sont les règles de
  * `StreamingPlatform.curated` côté app ; les identifiants se lisent dans la
- * liste française de TMDB, qui les change parfois.
+ * liste française de TMDB, qui les change parfois. Pathé Home en est sorti le
+ * 15 novembre 2026 : il ne fait que louer et vendre.
  */
 export const APP_PLATFORM_ALIASES: string[][] = [
   ['netflix'], ['primevideo', 'amazonprimevideo'], ['disneyplus', 'disney+'],
-  ['pathehome', 'pathéhome'], ['canal+', 'canalplus'],
+  ['canal+', 'canalplus'],
   ['appletv', 'appletvplus'], ['hbomax', 'max'],
   ['paramount+', 'paramountplus'], ['arte'], ['tf1plus', 'tf1+'],
   ['molotovtv', 'molotov'],

@@ -25,6 +25,8 @@ import {
 } from 'firebase-admin/firestore';
 import * as engine from './cinematch/engine';
 import * as fiche from './cinematch/fiche';
+import * as facettes from './cinematch/facettes';
+import {loadFichePack, readFilmFiche} from './cinematch/facettes-store';
 import * as series from './series';
 import * as deck from './deck/engine';
 import {
@@ -9458,6 +9460,15 @@ async function writeFiveHistory(
 }
 
 /**
+ * Les plateformes retirées de l'app (`StreamingPlatform.retiredProviderIDs`
+ * côté app) : une sélection enregistrée avant leur retrait, ou envoyée par
+ * une ancienne version de l'app, les perd ici. Pathé Home (2601) ne fait que
+ * louer et vendre ; le garder ramenait des films à louer comme s'ils étaient
+ * inclus.
+ */
+const RETIRED_PROVIDER_IDS = new Set(['2601']);
+
+/**
  * Relit la situation de la soirée, avec des défauts sûrs.
  * @param {unknown} raw Bloc `situation` du corps de requête.
  * @return {CineMatchSituationPayload} Situation normalisée.
@@ -9468,7 +9479,8 @@ function parseCineMatchSituation(raw: unknown): CineMatchSituationPayload {
   const platformIds = (Array.isArray(record.platformIds) ?
     record.platformIds : [])
       .map((value) => String(value).trim())
-      .filter((value) => /^\d+$/.test(value));
+      .filter((value) => /^\d+$/.test(value) &&
+        !RETIRED_PROVIDER_IDS.has(value));
   const region = typeof record.watchRegion === 'string' &&
     /^[A-Za-z]{2}$/.test(record.watchRegion) ?
     record.watchRegion.toUpperCase() : DEFAULT_REGION;
@@ -10935,6 +10947,11 @@ interface PicksRequest {
   style: fiche.StyleKey | null;
   /** Nombre de films voulus : cinq, ou un par film à remplacer. */
   count: number;
+  /**
+   * « Tu veux retrouver quoi de Heat ? » : ce que la facette retenue ajoute
+   * à la note d'un film, à l'échelle de la carte. Null sans facette.
+   */
+  facetBonus?: ((id: number) => number) | null;
 }
 
 /** Les candidats d'une soirée, prêts à classer. */
@@ -11346,6 +11363,8 @@ async function buildSeriesPickPool(
  * @param {fiche.Fiche[]} reference La galerie, où se mesure la rareté.
  * @param {number} count Nombre de films voulus.
  * @param {fiche.RefineOptions} refine Second film et retouche.
+ * @param {?function(number): number} facetBonus Ce que la facette retenue
+ *   ajoute à la note d'un film, à l'échelle de la carte.
  * @return {Object} Les films retenus et ce qui a été élargi.
  */
 function rankPickPool<E>(
@@ -11356,6 +11375,7 @@ function rankPickPool<E>(
     reference: fiche.Fiche[],
     count: number,
     refine: fiche.RefineOptions,
+    facetBonus: ((id: number) => number) | null = null,
 ): {
   picks: fiche.RankedPick[];
   ranked: fiche.RankedPick[];
@@ -11393,6 +11413,9 @@ function rankPickPool<E>(
     if (isSeries) {
       shift += engine.engagementFit(film, engagement) +
         engine.statusTerm(film, engagement);
+    }
+    if (facetBonus) {
+      shift += facettes.DEFAULT_FACET_PARAMS.ficheScale * facetBonus(film.id);
     }
     candidates.push({fiche: sheet, listed: film.listed, shift});
   }
@@ -11478,13 +11501,14 @@ async function runFilmPicks(
     setup.situation.platformIds.length > 0;
   let pool = await buildFilmPickPool(
       setup, anchor, second, request.style, false, ctx);
-  let ranked = rankPickPool(
-      pool, setup, anchor, loved, reference, request.count, refine);
+  const facetBonus = request.facetBonus ?? null;
+  let ranked = rankPickPool(pool, setup, anchor, loved, reference,
+      request.count, refine, facetBonus);
   if (ranked.picks.length < Math.min(3, request.count) && constrained) {
     pool = await buildFilmPickPool(
         setup, anchor, second, request.style, true, ctx);
-    ranked = rankPickPool(
-        pool, setup, anchor, loved, reference, request.count, refine);
+    ranked = rankPickPool(pool, setup, anchor, loved, reference,
+        request.count, refine, facetBonus);
   }
   return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched};
 }
@@ -11622,6 +11646,10 @@ export const getCineMatchPicks = onRequest(
         const secondId = anchorId !== null && Number.isInteger(secondRaw) &&
           secondRaw > 0 && secondRaw !== anchorId ? secondRaw : null;
         const tweak = anchorId !== null ? fiche.tweakKeyOf(body.tweak) : null;
+        // La facette (« Tu veux retrouver quoi de Heat ? »), avec un film
+        // choisi et sans second film : elle remplace son écran.
+        const facet = anchorId !== null && secondId === null ?
+          facettes.facetKeyOf(body.facet) : null;
         const situation = parseCineMatchSituation(body.situation);
         const replace = parsePicksReplace(body.replace);
         const request: PicksRequest = {
@@ -11643,7 +11671,7 @@ export const getCineMatchPicks = onRequest(
             ],
           } : setup;
         const answers = {
-          situation, anchorId, secondId, tweak, style, engine: 'fiche',
+          situation, anchorId, secondId, tweak, style, facet, engine: 'fiche',
         };
         const eveningId = eveningIdOf(body.eveningId);
         const picksEvent = (
@@ -11701,6 +11729,19 @@ export const getCineMatchPicks = onRequest(
 
         const setup = withReplace(
             await loadCineMatchSetup(db, uid, situation));
+        // La facette pèse dans les deux moteurs. Sans paquet de fiches, ou
+        // sans fiche pour le film choisi, la soirée se classe comme avant.
+        if (facet !== null && anchorId !== null) {
+          const pack = await loadFichePack(db).catch((error) => {
+            logger.error('loadFichePack failed', {error});
+            return null;
+          });
+          const anchorFiche = pack?.get(anchorId) ?? null;
+          if (pack && anchorFiche) {
+            request.facetBonus = (id) => facettes.singleFacetBonus(
+                pack.get(id) ?? null, anchorFiche, facet);
+          }
+        }
         // Les deux moteurs tournent ensemble ; une erreur de la carte laisse
         // la fiche servir seule.
         const rt = carteServes(situation) ?
@@ -12209,11 +12250,14 @@ function axisTweakFor(
  * @param {fiche.Fiche[]} chosen Le film de départ et le second, s'il y en a.
  * @param {?fiche.TweakKey} tweak La retouche, qui déplace la note quand
  *   l'axe « léger ou sombre » est appris.
+ * @param {?function(number): number} facetBonus Ce que la facette retenue
+ *   ajoute à la note d'un film, s'il y en a une.
  * @return {carteEvening.Candidates} Les candidats.
  */
 function carteCandidates(
     rt: CarteRuntime, filtered: CarteFiltered, chosen: fiche.Fiche[],
     tweak: fiche.TweakKey | null = null,
+    facetBonus: ((id: number) => number) | null = null,
 ): carteEvening.Candidates {
   const {carte} = rt;
   const axis = chosen.length > 0 ? axisTweakFor(rt, chosen[0].id, tweak) :
@@ -12230,7 +12274,9 @@ function carteCandidates(
       chosen.length > 0 ? (row) => chosen.reduce((sum, sheet) =>
         sum + rt.comparer.similarity(sheet, rt.fiches[row]), 0) /
         chosen.length : null,
-      filtered.widened || axis ? (row) => conforming(row) + along(row) : null,
+      filtered.widened || axis || facetBonus ? (row) => conforming(row) +
+        along(row) + (facetBonus ? facetBonus(carte.films[row].id) : 0) :
+        null,
       CARTE_EVENING);
 }
 
@@ -12360,7 +12406,8 @@ async function runCartePicks(
     seenMakers: carteSeenMakers(rt, gallery),
     count: request.count,
   });
-  const candidates = carteCandidates(rt, filtered, chosen, request.tweak);
+  const candidates = carteCandidates(rt, filtered, chosen, request.tweak,
+      request.facetBonus ?? null);
   const random = engine.seededRandom(
       `${uid}:${eveningId ?? setup.now}:${refusedNow.join('.')}:` +
       `${(setup.extraExcludedIds ?? []).length}`);
@@ -12582,8 +12629,26 @@ async function carteNear(
   const candidates = carteCandidates(rt, filtered, [anchor]);
   const base = carteEvening.expectedSlate(carte, candidates, point, 5,
       CARTE_EVENING);
+
+  // « Tu veux retrouver quoi de Heat ? » remplace « Plutôt du côté de… ? »
+  // dès que le film a une fiche et au moins deux facettes qui départagent
+  // les candidats de la soirée. Sinon, l'écran du second film reste.
+  const pack = await loadFichePack(db).catch((error) => {
+    logger.error('loadFichePack failed', {error});
+    return null;
+  });
+  // Les formules sont écrites en français : en anglais, l'écran du second
+  // film reste, jusqu'à ce que les fiches aient leurs formules anglaises.
+  const anchorFiche = ctx.language === 'fr-FR' && pack?.has(nearId) ?
+    await readFilmFiche(db, nearId).catch(() => null) : null;
+  const facetOptions = pack && anchorFiche ?
+    facettes.facetOptions(anchorFiche, new facettes.FacetIndex(filtered.rows
+        .map((row) => pack.get(carte.films[row].id))
+        .filter((f): f is facettes.FilmFiche => f !== undefined))) : [];
+  const facetsAsked = facetOptions.length >= 2;
+
   let change = 0;
-  if (nearRows.length >= 2) {
+  if (!facetsAsked && nearRows.length >= 2) {
     const shown = [...nearIds, nearId];
     const answers = shown.map((id) => {
       const touch: carteSession.Touch = id === nearId ?
@@ -12602,7 +12667,7 @@ async function carteNear(
         CARTE_EVENING).slice(0, -1);
     change = carteEvening.expectedChange(base, answers, probabilities);
   }
-  const asked = change >= CARTE_SCREEN_MIN_CHANGE;
+  const asked = !facetsAsked && change >= CARTE_SCREEN_MIN_CHANGE;
 
   // Une retouche n'est proposée que si elle change au moins trois films.
   const tweaks = fiche.availableTweaks(anchor, new Date().getFullYear())
@@ -12633,17 +12698,23 @@ async function carteNear(
     response: {
       near: nearId,
       films: films.map((film) => starterFilmJSON(film)),
+      facets: facetOptions.map((option) => ({
+        key: option.key, label: option.label,
+      })),
       tweaks,
     },
     journal: {
       type: 'near',
       anchorId: nearId,
       served: films.map((film) => film.id),
+      facets: facetOptions.map((option) => ({
+        key: option.key, carriers: option.carriers,
+      })),
       tweaks,
       engine: 'carte',
-      drawn: nearIds,
+      drawn: facetsAsked ? [] : nearIds,
       expectedChange: Math.round(change * 100) / 100,
-      skipped: !asked,
+      skipped: !asked && !facetsAsked,
     },
   };
 }
