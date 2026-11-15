@@ -217,3 +217,10 @@ Contrôle croisé sur 20 films : mesures identiques à 85 %, à un point près �
 100 % ; fin identique 20 fois sur 20 ; 79 % d'étiquettes communes. Cas à revoir
 avec le résumé TMDB : homonymes de la même année laissés inconnus (Alone 2020,
 Swan Song 2021), Good Boy fiché comme le film d'horreur vu par un chien.
+
+**15 novembre 2026, plateformes, tranche 2 (plat-0021 à plat-0040).** 20 lots
+validés, 1 000 films : 830 bien connus, 161 situés vaguement, 9 inconnus. La
+part des films situés vaguement double par rapport à la tranche 1 (16 % contre
+10 %), jusqu'à un tiers dans certains lots : ces films ont moins de votes.
+Contrôle croisé sur 20 films : mesures identiques à 87 %, à un point près à
+100 % ; fin identique 18 fois sur 20 ; 82 % d'étiquettes communes.
