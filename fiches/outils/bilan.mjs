@@ -11,11 +11,16 @@ import {fileURLToPath} from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const index = JSON.parse(readFileSync(join(root, 'lots', 'index.json'), 'utf8'));
+// La série des plateformes (`preparer-plateformes.mjs`) s'ajoute au catalogue.
+const platFile = join(root, 'lots', 'plateformes.json');
+const plat = existsSync(platFile) ? JSON.parse(readFileSync(platFile, 'utf8')) : null;
+const allLots = [...index.lots, ...(plat?.lots ?? [])];
 const state = existsSync(join(root, 'etat.json')) ? JSON.parse(readFileSync(join(root, 'etat.json'), 'utf8')) : {lots: {}};
 const vocab = JSON.parse(readFileSync(join(root, 'vocabulaire.json'), 'utf8'));
-const done = index.lots.filter((l) => state.lots[l.lot]?.valide);
-const failed = index.lots.filter((l) => state.lots[l.lot] && !state.lots[l.lot].valide).map((l) => l.lot);
+const done = allLots.filter((l) => state.lots[l.lot]?.valide);
+const failed = allLots.filter((l) => state.lots[l.lot] && !state.lots[l.lot].valide).map((l) => l.lot);
 const next = index.lots.find((l) => !state.lots[l.lot]?.valide);
+const nextPlat = plat?.lots.find((l) => !state.lots[l.lot]?.valide);
 const connus = {2: 0, 1: 0, 0: 0};
 const use = {}; const manque = new Map(); const lines = [];
 for (const l of done) {
@@ -28,9 +33,14 @@ for (const l of done) {
   }
 }
 const films = done.reduce((s, l) => s + l.films, 0);
-console.log(`${done.length} lots validés sur ${index.lots.length} · ${films} films sur ${index.films}`);
+console.log(`${done.length} lots validés sur ${allLots.length} · ${films} films`);
+if (plat) {
+  const platDone = plat.lots.filter((l) => state.lots[l.lot]?.valide);
+  console.log(`série des plateformes : ${platDone.length} lots sur ${plat.lots.length}` +
+    (nextPlat ? ` · prochain : ${nextPlat.lot}` : ' · terminée'));
+}
 if (failed.length) console.log(`lots à corriger : ${failed.join(', ')}`);
-if (next) console.log(`prochain lot : ${next.lot} (de ${next.votes_max} à ${next.votes_min} votes)`);
+if (next && !plat) console.log(`prochain lot : ${next.lot} (de ${next.votes_max} à ${next.votes_min} votes)`);
 console.log(`bien connus ${connus[2]}, vaguement ${connus[1]}, inconnus ${connus[0]}`);
 for (const [t, list] of Object.entries(vocab.types)) {
   const unused = list.filter((e) => !use[`${t}|${e.nom}`]).length;

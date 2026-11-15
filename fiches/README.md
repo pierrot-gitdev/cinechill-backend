@@ -201,3 +201,19 @@ locale et des galeries simulées : les 5 000 premiers films font 43 % des films
 proposables (sur une plateforme française, accueil de 5,8 ou plus) et 80 à 89 %
 des cinq films proposés à une galerie grand public ou cinéphile, 60 % pour une
 galerie pointue.
+
+**15 novembre 2026, la série des plateformes.** Après le lot 0100, Pierre a
+décidé de ne plus ficher tout le catalogue, seulement les films qu'on peut
+proposer : ceux qui sont vraiment inclus sur une plateforme de l'app (offres
+relues film par film, Pathé Home retiré des plateformes). 3 640 films, découpés
+par `outils/preparer-plateformes.mjs` en 73 lots `plat-0001` à `plat-0073`
+(`lots/plateformes.json`), du plus voté au moins voté. Même consigne, même
+vocabulaire, même validateur.
+
+**15 novembre 2026, plateformes, tranche 1 (plat-0001 à plat-0020).** 20 lots
+validés, 1 000 films : 886 bien connus, 98 situés vaguement, 16 inconnus. Les
+films sont moins connus que dans le catalogue (39 à 48 bien connus par lot).
+Contrôle croisé sur 20 films : mesures identiques à 85 %, à un point près à
+100 % ; fin identique 20 fois sur 20 ; 79 % d'étiquettes communes. Cas à revoir
+avec le résumé TMDB : homonymes de la même année laissés inconnus (Alone 2020,
+Swan Song 2021), Good Boy fiché comme le film d'horreur vu par un chien.

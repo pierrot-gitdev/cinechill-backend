@@ -1,0 +1,766 @@
+{
+ "date": "2026-11-15",
+ "films": 3640,
+ "source": "films inclus sur une plateforme de l'app, sans fiche, offres relues film par film",
+ "lots": [
+  {
+   "lot": "plat-0001",
+   "films": 50,
+   "depuis": [
+    "lot-0101",
+    "lot-0102",
+    "lot-0103"
+   ]
+  },
+  {
+   "lot": "plat-0002",
+   "films": 50,
+   "depuis": [
+    "lot-0103",
+    "lot-0104",
+    "lot-0105"
+   ]
+  },
+  {
+   "lot": "plat-0003",
+   "films": 50,
+   "depuis": [
+    "lot-0105",
+    "lot-0106",
+    "lot-0107",
+    "lot-0108"
+   ]
+  },
+  {
+   "lot": "plat-0004",
+   "films": 50,
+   "depuis": [
+    "lot-0108",
+    "lot-0109",
+    "lot-0110"
+   ]
+  },
+  {
+   "lot": "plat-0005",
+   "films": 50,
+   "depuis": [
+    "lot-0110",
+    "lot-0111",
+    "lot-0112",
+    "lot-0113"
+   ]
+  },
+  {
+   "lot": "plat-0006",
+   "films": 50,
+   "depuis": [
+    "lot-0113",
+    "lot-0114",
+    "lot-0115"
+   ]
+  },
+  {
+   "lot": "plat-0007",
+   "films": 50,
+   "depuis": [
+    "lot-0115",
+    "lot-0116",
+    "lot-0117",
+    "lot-0118"
+   ]
+  },
+  {
+   "lot": "plat-0008",
+   "films": 50,
+   "depuis": [
+    "lot-0118",
+    "lot-0119",
+    "lot-0120"
+   ]
+  },
+  {
+   "lot": "plat-0009",
+   "films": 50,
+   "depuis": [
+    "lot-0121",
+    "lot-0122",
+    "lot-0123",
+    "lot-0124"
+   ]
+  },
+  {
+   "lot": "plat-0010",
+   "films": 50,
+   "depuis": [
+    "lot-0124",
+    "lot-0125",
+    "lot-0126"
+   ]
+  },
+  {
+   "lot": "plat-0011",
+   "films": 50,
+   "depuis": [
+    "lot-0126",
+    "lot-0127",
+    "lot-0128",
+    "lot-0129",
+    "lot-0130"
+   ]
+  },
+  {
+   "lot": "plat-0012",
+   "films": 50,
+   "depuis": [
+    "lot-0130",
+    "lot-0131",
+    "lot-0132",
+    "lot-0133"
+   ]
+  },
+  {
+   "lot": "plat-0013",
+   "films": 50,
+   "depuis": [
+    "lot-0133",
+    "lot-0134",
+    "lot-0135",
+    "lot-0136"
+   ]
+  },
+  {
+   "lot": "plat-0014",
+   "films": 50,
+   "depuis": [
+    "lot-0136",
+    "lot-0137",
+    "lot-0138"
+   ]
+  },
+  {
+   "lot": "plat-0015",
+   "films": 50,
+   "depuis": [
+    "lot-0138",
+    "lot-0139",
+    "lot-0140",
+    "lot-0141"
+   ]
+  },
+  {
+   "lot": "plat-0016",
+   "films": 50,
+   "depuis": [
+    "lot-0141",
+    "lot-0142",
+    "lot-0143",
+    "lot-0144"
+   ]
+  },
+  {
+   "lot": "plat-0017",
+   "films": 50,
+   "depuis": [
+    "lot-0144",
+    "lot-0145",
+    "lot-0146",
+    "lot-0147"
+   ]
+  },
+  {
+   "lot": "plat-0018",
+   "films": 50,
+   "depuis": [
+    "lot-0147",
+    "lot-0148",
+    "lot-0149"
+   ]
+  },
+  {
+   "lot": "plat-0019",
+   "films": 50,
+   "depuis": [
+    "lot-0149",
+    "lot-0150",
+    "lot-0151",
+    "lot-0152"
+   ]
+  },
+  {
+   "lot": "plat-0020",
+   "films": 50,
+   "depuis": [
+    "lot-0152",
+    "lot-0153",
+    "lot-0154",
+    "lot-0155"
+   ]
+  },
+  {
+   "lot": "plat-0021",
+   "films": 50,
+   "depuis": [
+    "lot-0155",
+    "lot-0156",
+    "lot-0157",
+    "lot-0158"
+   ]
+  },
+  {
+   "lot": "plat-0022",
+   "films": 50,
+   "depuis": [
+    "lot-0159",
+    "lot-0160",
+    "lot-0161"
+   ]
+  },
+  {
+   "lot": "plat-0023",
+   "films": 50,
+   "depuis": [
+    "lot-0161",
+    "lot-0162",
+    "lot-0163",
+    "lot-0164"
+   ]
+  },
+  {
+   "lot": "plat-0024",
+   "films": 50,
+   "depuis": [
+    "lot-0164",
+    "lot-0165",
+    "lot-0166",
+    "lot-0167",
+    "lot-0168"
+   ]
+  },
+  {
+   "lot": "plat-0025",
+   "films": 50,
+   "depuis": [
+    "lot-0168",
+    "lot-0169",
+    "lot-0170",
+    "lot-0171"
+   ]
+  },
+  {
+   "lot": "plat-0026",
+   "films": 50,
+   "depuis": [
+    "lot-0171",
+    "lot-0172",
+    "lot-0173",
+    "lot-0174"
+   ]
+  },
+  {
+   "lot": "plat-0027",
+   "films": 50,
+   "depuis": [
+    "lot-0174",
+    "lot-0175",
+    "lot-0176",
+    "lot-0177",
+    "lot-0178"
+   ]
+  },
+  {
+   "lot": "plat-0028",
+   "films": 50,
+   "depuis": [
+    "lot-0178",
+    "lot-0179",
+    "lot-0180",
+    "lot-0181",
+    "lot-0182"
+   ]
+  },
+  {
+   "lot": "plat-0029",
+   "films": 50,
+   "depuis": [
+    "lot-0183",
+    "lot-0184",
+    "lot-0185",
+    "lot-0186"
+   ]
+  },
+  {
+   "lot": "plat-0030",
+   "films": 50,
+   "depuis": [
+    "lot-0186",
+    "lot-0187",
+    "lot-0188",
+    "lot-0189"
+   ]
+  },
+  {
+   "lot": "plat-0031",
+   "films": 50,
+   "depuis": [
+    "lot-0189",
+    "lot-0190",
+    "lot-0191",
+    "lot-0192",
+    "lot-0193"
+   ]
+  },
+  {
+   "lot": "plat-0032",
+   "films": 50,
+   "depuis": [
+    "lot-0193",
+    "lot-0194",
+    "lot-0195",
+    "lot-0196"
+   ]
+  },
+  {
+   "lot": "plat-0033",
+   "films": 50,
+   "depuis": [
+    "lot-0196",
+    "lot-0197",
+    "lot-0198",
+    "lot-0199"
+   ]
+  },
+  {
+   "lot": "plat-0034",
+   "films": 50,
+   "depuis": [
+    "lot-0199",
+    "lot-0200",
+    "lot-0201",
+    "lot-0202"
+   ]
+  },
+  {
+   "lot": "plat-0035",
+   "films": 50,
+   "depuis": [
+    "lot-0202",
+    "lot-0203",
+    "lot-0204",
+    "lot-0205",
+    "lot-0206"
+   ]
+  },
+  {
+   "lot": "plat-0036",
+   "films": 50,
+   "depuis": [
+    "lot-0206",
+    "lot-0207",
+    "lot-0208",
+    "lot-0209"
+   ]
+  },
+  {
+   "lot": "plat-0037",
+   "films": 50,
+   "depuis": [
+    "lot-0209",
+    "lot-0210",
+    "lot-0211",
+    "lot-0212"
+   ]
+  },
+  {
+   "lot": "plat-0038",
+   "films": 50,
+   "depuis": [
+    "lot-0212",
+    "lot-0213",
+    "lot-0214",
+    "lot-0215",
+    "lot-0216"
+   ]
+  },
+  {
+   "lot": "plat-0039",
+   "films": 50,
+   "depuis": [
+    "lot-0216",
+    "lot-0217",
+    "lot-0218",
+    "lot-0219"
+   ]
+  },
+  {
+   "lot": "plat-0040",
+   "films": 50,
+   "depuis": [
+    "lot-0219",
+    "lot-0220",
+    "lot-0221",
+    "lot-0222",
+    "lot-0223"
+   ]
+  },
+  {
+   "lot": "plat-0041",
+   "films": 50,
+   "depuis": [
+    "lot-0223",
+    "lot-0224",
+    "lot-0225",
+    "lot-0226",
+    "lot-0227"
+   ]
+  },
+  {
+   "lot": "plat-0042",
+   "films": 50,
+   "depuis": [
+    "lot-0227",
+    "lot-0228",
+    "lot-0229",
+    "lot-0230",
+    "lot-0231"
+   ]
+  },
+  {
+   "lot": "plat-0043",
+   "films": 50,
+   "depuis": [
+    "lot-0231",
+    "lot-0232",
+    "lot-0233",
+    "lot-0234"
+   ]
+  },
+  {
+   "lot": "plat-0044",
+   "films": 50,
+   "depuis": [
+    "lot-0234",
+    "lot-0235",
+    "lot-0236",
+    "lot-0237"
+   ]
+  },
+  {
+   "lot": "plat-0045",
+   "films": 50,
+   "depuis": [
+    "lot-0238",
+    "lot-0239",
+    "lot-0240",
+    "lot-0241"
+   ]
+  },
+  {
+   "lot": "plat-0046",
+   "films": 50,
+   "depuis": [
+    "lot-0241",
+    "lot-0242",
+    "lot-0243",
+    "lot-0244"
+   ]
+  },
+  {
+   "lot": "plat-0047",
+   "films": 50,
+   "depuis": [
+    "lot-0244",
+    "lot-0245",
+    "lot-0246",
+    "lot-0247",
+    "lot-0248",
+    "lot-0249"
+   ]
+  },
+  {
+   "lot": "plat-0048",
+   "films": 50,
+   "depuis": [
+    "lot-0249",
+    "lot-0250",
+    "lot-0251",
+    "lot-0252",
+    "lot-0253"
+   ]
+  },
+  {
+   "lot": "plat-0049",
+   "films": 50,
+   "depuis": [
+    "lot-0253",
+    "lot-0254",
+    "lot-0255",
+    "lot-0256"
+   ]
+  },
+  {
+   "lot": "plat-0050",
+   "films": 50,
+   "depuis": [
+    "lot-0256",
+    "lot-0257",
+    "lot-0258",
+    "lot-0259"
+   ]
+  },
+  {
+   "lot": "plat-0051",
+   "films": 50,
+   "depuis": [
+    "lot-0259",
+    "lot-0260",
+    "lot-0261",
+    "lot-0262",
+    "lot-0263"
+   ]
+  },
+  {
+   "lot": "plat-0052",
+   "films": 50,
+   "depuis": [
+    "lot-0263",
+    "lot-0264",
+    "lot-0265",
+    "lot-0266",
+    "lot-0267"
+   ]
+  },
+  {
+   "lot": "plat-0053",
+   "films": 50,
+   "depuis": [
+    "lot-0267",
+    "lot-0268",
+    "lot-0269",
+    "lot-0270",
+    "lot-0271"
+   ]
+  },
+  {
+   "lot": "plat-0054",
+   "films": 50,
+   "depuis": [
+    "lot-0271",
+    "lot-0272",
+    "lot-0273",
+    "lot-0274",
+    "lot-0275"
+   ]
+  },
+  {
+   "lot": "plat-0055",
+   "films": 50,
+   "depuis": [
+    "lot-0275",
+    "lot-0276",
+    "lot-0277",
+    "lot-0278",
+    "lot-0279"
+   ]
+  },
+  {
+   "lot": "plat-0056",
+   "films": 50,
+   "depuis": [
+    "lot-0279",
+    "lot-0280",
+    "lot-0281",
+    "lot-0282",
+    "lot-0283"
+   ]
+  },
+  {
+   "lot": "plat-0057",
+   "films": 50,
+   "depuis": [
+    "lot-0283",
+    "lot-0284",
+    "lot-0285",
+    "lot-0286",
+    "lot-0287",
+    "lot-0288"
+   ]
+  },
+  {
+   "lot": "plat-0058",
+   "films": 50,
+   "depuis": [
+    "lot-0288",
+    "lot-0289",
+    "lot-0290",
+    "lot-0291",
+    "lot-0292"
+   ]
+  },
+  {
+   "lot": "plat-0059",
+   "films": 50,
+   "depuis": [
+    "lot-0292",
+    "lot-0293",
+    "lot-0294",
+    "lot-0295"
+   ]
+  },
+  {
+   "lot": "plat-0060",
+   "films": 50,
+   "depuis": [
+    "lot-0295",
+    "lot-0296",
+    "lot-0297",
+    "lot-0298",
+    "lot-0299"
+   ]
+  },
+  {
+   "lot": "plat-0061",
+   "films": 50,
+   "depuis": [
+    "lot-0299",
+    "lot-0300",
+    "lot-0301",
+    "lot-0302"
+   ]
+  },
+  {
+   "lot": "plat-0062",
+   "films": 50,
+   "depuis": [
+    "lot-0302",
+    "lot-0303",
+    "lot-0304",
+    "lot-0305",
+    "lot-0306"
+   ]
+  },
+  {
+   "lot": "plat-0063",
+   "films": 50,
+   "depuis": [
+    "lot-0306",
+    "lot-0307",
+    "lot-0308",
+    "lot-0309",
+    "lot-0310"
+   ]
+  },
+  {
+   "lot": "plat-0064",
+   "films": 50,
+   "depuis": [
+    "lot-0310",
+    "lot-0311",
+    "lot-0312",
+    "lot-0313",
+    "lot-0314",
+    "lot-0315"
+   ]
+  },
+  {
+   "lot": "plat-0065",
+   "films": 50,
+   "depuis": [
+    "lot-0315",
+    "lot-0316",
+    "lot-0317",
+    "lot-0318",
+    "lot-0319",
+    "lot-0320"
+   ]
+  },
+  {
+   "lot": "plat-0066",
+   "films": 50,
+   "depuis": [
+    "lot-0320",
+    "lot-0321",
+    "lot-0322",
+    "lot-0323",
+    "lot-0324"
+   ]
+  },
+  {
+   "lot": "plat-0067",
+   "films": 50,
+   "depuis": [
+    "lot-0324",
+    "lot-0325",
+    "lot-0326",
+    "lot-0327",
+    "lot-0328"
+   ]
+  },
+  {
+   "lot": "plat-0068",
+   "films": 50,
+   "depuis": [
+    "lot-0328",
+    "lot-0329",
+    "lot-0330",
+    "lot-0331",
+    "lot-0332",
+    "lot-0333"
+   ]
+  },
+  {
+   "lot": "plat-0069",
+   "films": 50,
+   "depuis": [
+    "lot-0333",
+    "lot-0334",
+    "lot-0335",
+    "lot-0336",
+    "lot-0337"
+   ]
+  },
+  {
+   "lot": "plat-0070",
+   "films": 50,
+   "depuis": [
+    "lot-0337",
+    "lot-0338",
+    "lot-0339",
+    "lot-0340",
+    "lot-0341",
+    "lot-0342"
+   ]
+  },
+  {
+   "lot": "plat-0071",
+   "films": 50,
+   "depuis": [
+    "lot-0342",
+    "lot-0343",
+    "lot-0344",
+    "lot-0345",
+    "lot-0346"
+   ]
+  },
+  {
+   "lot": "plat-0072",
+   "films": 50,
+   "depuis": [
+    "lot-0346",
+    "lot-0347",
+    "lot-0348",
+    "lot-0349",
+    "lot-0350"
+   ]
+  },
+  {
+   "lot": "plat-0073",
+   "films": 40,
+   "depuis": [
+    "lot-0351",
+    "lot-0352",
+    "lot-0353",
+    "lot-0354"
+   ]
+  }
+ ]
+}

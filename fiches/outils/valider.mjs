@@ -1,6 +1,7 @@
 // Contrôle un lot de fiches et tient l'état du chantier à jour.
 //
 //   node outils/valider.mjs lot-0001 [--modele claude-fable-5-2]
+//   node outils/valider.mjs plat-0001     (série des plateformes)
 //
 // Un lot n'est « validé » que sans aucune erreur. Les erreurs s'affichent
 // film par film : on les rend à l'agent, qui corrige son fichier.
@@ -12,8 +13,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const name = process.argv[2];
 const at = process.argv.indexOf('--modele');
 const modele = at > 0 ? process.argv[at + 1] : 'claude-fable-5-2';
-if (!/^lot-\d{4}$/.test(name ?? '')) {
-  console.error('Usage : node outils/valider.mjs lot-0001');
+if (!/^(lot|plat)-\d{4}$/.test(name ?? '')) {
+  console.error('Usage : node outils/valider.mjs lot-0001 (ou plat-0001)');
   process.exit(2);
 }
 const vocab = JSON.parse(readFileSync(join(root, 'vocabulaire.json'), 'utf8'));
