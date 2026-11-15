@@ -161,6 +161,42 @@ export async function listProviderFilms(
   return out;
 }
 
+/** Les façons de voir un film comprises dans un abonnement, ou gratuites. */
+const INCLUDED_OFFERS = ['flatrate', 'free', 'ads'] as const;
+
+/**
+ * Les plateformes où un film est vraiment inclus, d'après sa fiche d'offres
+ * en France (`/movie/{id}/watch/providers`).
+ *
+ * La liste de `listProviderFilms` ne suffit pas : TMDB n'y relie pas les deux
+ * filtres, et un film à louer sur une plateforme mais inclus sur une autre
+ * sort comme inclus sur la première. Relu film par film le 15 novembre 2026 :
+ * Pathé Home avait 2 365 films « inclus » et n'en a aucun, TF1+ en avait 367
+ * et n'en a que 190.
+ * @param {unknown} raw La réponse de `/movie/{id}/watch/providers`, ou le
+ *   champ `watch/providers` d'une fiche.
+ * @param {number[]} providerIds Les plateformes retenues.
+ * @param {string} region Le pays des offres.
+ * @return {number[]} Celles où le film est inclus, dans l'ordre donné.
+ */
+export function includedProviders(
+    raw: unknown, providerIds: number[], region = 'FR',
+): number[] {
+  const fr = (raw as {results?: Record<string, unknown>} | null)
+      ?.results?.[region] as Record<string, unknown> | undefined;
+  if (!fr) return [];
+  const included = new Set<number>();
+  for (const offer of INCLUDED_OFFERS) {
+    const list = fr[offer];
+    if (!Array.isArray(list)) continue;
+    for (const entry of list) {
+      const id = Number((entry as {provider_id?: unknown}).provider_id);
+      if (Number.isInteger(id)) included.add(id);
+    }
+  }
+  return providerIds.filter((id) => included.has(id));
+}
+
 /** Ce que la tâche ajoute à chaque fiche TMDB. */
 export const CARTE_DETAIL_APPEND = 'keywords,credits,recommendations';
 

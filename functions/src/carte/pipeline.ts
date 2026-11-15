@@ -15,7 +15,7 @@
 
 import {
   CATALOGUE_MIN_RUNTIME, DiscoverPage, appProviderIds, carteFilmFromDetail,
-  listCatalogue, listProviderFilms,
+  includedProviders, listCatalogue, listProviderFilms,
 } from './catalog';
 import {Carte, CarteFilm} from './model';
 
@@ -27,6 +27,8 @@ export interface CarteSource {
   /** La fiche d'un film avec `CARTE_DETAIL_APPEND`, ou null s'il a
    *  disparu de TMDB. */
   movie(id: number): Promise<Record<string, unknown> | null>;
+  /** Les offres d'un film en France (`/movie/{id}/watch/providers`). */
+  watchProviders?(id: number): Promise<unknown>;
 }
 
 export interface GatherOptions {
@@ -56,6 +58,12 @@ export interface GatherReport {
   deferred: number;
   providers: number[];
   onPlatforms: number;
+  /** Films dont les offres ont été relues une à une. */
+  offersChecked: number;
+  /** Plateformes retirées à un film qui n'y est qu'à louer ou à acheter. */
+  offersRemoved: number;
+  /** Lectures d'offres échouées : la liste de TMDB est gardée telle quelle. */
+  offersFailed: number;
 }
 
 /**
@@ -93,6 +101,8 @@ export async function gatherFilms(
   const providerIds = appProviderIds(await source.providers());
   const byProvider = await listProviderFilms(
       discover, providerIds, options.lastYear, options.concurrency);
+  const offers = await checkOffers(source, byProvider, listed, providerIds,
+      options.concurrency);
 
   const previous = new Map<number, CarteFilm>();
   for (const film of options.previous?.films ?? []) previous.set(film.id, film);
@@ -164,6 +174,50 @@ export async function gatherFilms(
       deferred,
       providers: providerIds,
       onPlatforms: films.filter((f) => f.providers.length > 0).length,
+      ...offers,
     },
   };
+}
+
+/**
+ * Relit, film par film, où chaque film listé sur une plateforme y est
+ * vraiment inclus (voir `includedProviders`), et corrige la liste sur place.
+ * Une lecture échouée garde ce que disait la liste : mieux vaut un film en
+ * trop sur une plateforme qu'un film qui en disparaît pour une erreur réseau.
+ * Sans `watchProviders` (anciens bancs), rien n'est relu.
+ * @param {CarteSource} source TMDB.
+ * @param {Map<number, number[]>} byProvider Film → plateformes, corrigé.
+ * @param {Map<number, unknown>} listed Les films du catalogue.
+ * @param {number[]} providerIds Les plateformes de l'app.
+ * @param {number} concurrency Appels en même temps.
+ * @return {Promise<Object>} Les comptes du journal.
+ */
+async function checkOffers(
+    source: CarteSource, byProvider: Map<number, number[]>,
+    listed: Map<number, unknown>, providerIds: number[], concurrency: number,
+): Promise<{offersChecked: number; offersRemoved: number;
+  offersFailed: number}> {
+  const counts = {offersChecked: 0, offersRemoved: 0, offersFailed: 0};
+  const read = source.watchProviders?.bind(source);
+  if (!read) return counts;
+  const ids = [...byProvider.keys()].filter((id) => listed.has(id));
+  let next = 0;
+  const worker = async () => {
+    while (next < ids.length) {
+      const id = ids[next++];
+      try {
+        const included = includedProviders(await read(id), providerIds);
+        const before = byProvider.get(id) ?? [];
+        const kept = before.filter((p) => included.includes(p));
+        counts.offersRemoved += before.length - kept.length;
+        if (kept.length > 0) byProvider.set(id, kept);
+        else byProvider.delete(id);
+        counts.offersChecked++;
+      } catch {
+        counts.offersFailed++;
+      }
+    }
+  };
+  await Promise.all(Array.from({length: concurrency}, worker));
+  return counts;
 }

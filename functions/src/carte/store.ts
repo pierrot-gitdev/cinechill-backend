@@ -13,14 +13,16 @@
  *  Firestore ne donnent accès à ces collections qu'au serveur.
  * ===================================================================== */
 
-import {Firestore, Timestamp} from 'firebase-admin/firestore';
+import {FieldValue, Firestore, Timestamp} from 'firebase-admin/firestore';
 import {
-  CARTE_VERSION, Carte, DEFAULT_CARTE_PARAMS, EncodedCarte, GalleryMark,
+  CARTE_VERSION, Carte, CarteFilm, DEFAULT_CARTE_PARAMS, EncodedCarte,
+  GalleryMark,
   buildCarte, decodeCarte, encodeCarte,
 } from './model';
 import {AxisAnswer, buildAxis} from './axes';
 import {rng} from './linalg';
 import {CarteSource, GatherReport, dayOf, gatherFilms} from './pipeline';
+import {loadFichePack} from '../cinematch/facettes-store';
 
 const POINTER = 'carte/current';
 const BUILDS = 'carteBuilds';
@@ -194,6 +196,42 @@ export interface CarteBuildResult {
   dark: Record<string, unknown>;
   /** Le temps de chaque partie, en millisecondes. */
   timings: {gather: number; galleries: number; factorize: number; save: number};
+  /** Films inclus sur une plateforme de l'app et encore sans fiche. */
+  fichesQueue: number | null;
+}
+
+/**
+ * La liste des films à ficher (`fiches/README.md`, « Les nouveaux films »).
+ * Personne ne la voit dans l'app : elle dit, quand on relance le fichage,
+ * combien de films attendent et lesquels, du plus voté au moins voté.
+ */
+const FICHES_QUEUE = 'filmFichesQueue/current';
+
+/**
+ * Écrit la liste des films à ficher : ceux qui sont inclus sur une
+ * plateforme de l'app et n'ont pas de fiche utilisable (jamais fichés, ou
+ * inconnus du modèle de mémoire, à refaire avec le résumé TMDB). Sans paquet
+ * de fiches, rien n'est écrit : on ne saurait pas lesquels manquent.
+ * @param {Firestore} db Firestore.
+ * @param {CarteFilm[]} films Les films de la carte neuve.
+ * @param {string} buildId La carte.
+ * @return {Promise<?number>} Le nombre de films à ficher, ou null.
+ */
+async function writeFichesQueue(
+    db: Firestore, films: CarteFilm[], buildId: string,
+): Promise<number | null> {
+  const pack = await loadFichePack(db);
+  if (!pack) return null;
+  const waiting = films
+      .filter((film) => film.providers.length > 0 && !pack.has(film.id))
+      .sort((a, b) => b.voteCount - a.voteCount || a.id - b.id);
+  await db.doc(FICHES_QUEUE).set({
+    builtAt: FieldValue.serverTimestamp(),
+    carteBuildId: buildId,
+    count: waiting.length,
+    ids: waiting.map((film) => film.id),
+  });
+  return waiting.length;
 }
 
 /**
@@ -245,6 +283,9 @@ export async function runCarteBuild(
   const factorized = Date.now();
   const buildId = await saveCarte(db, carte, previous?.buildId ?? null);
   memory = null;
+  // La carte est rangée : une erreur ici ne la défait pas.
+  const fichesQueue = await writeFichesQueue(db, films, buildId)
+      .catch(() => null);
   return {
     buildId,
     films: films.length,
@@ -257,5 +298,6 @@ export async function runCarteBuild(
       factorize: factorized - read,
       save: Date.now() - factorized,
     },
+    fichesQueue,
   };
 }

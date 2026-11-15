@@ -115,8 +115,10 @@ connaît donc la liste.
 La méthode :
 
 1. **La file.** À chaque recalcul, la tâche compare le catalogue aux fiches et
-   écrit la liste des films sans fiche qui sont sur une plateforme française,
-   donc sortis de salle. Un film encore au cinéma attend.
+   écrit dans `filmFichesQueue/current` la liste des films vraiment inclus
+   sur une plateforme de l'app (offres relues film par film) et sans fiche
+   utilisable, du plus voté au moins voté. Un film encore au cinéma n'est sur
+   aucune plateforme : il attend. En place depuis le 15 novembre 2026.
 2. **Le fichage.** Sur demande de Pierre, un agent Fable prend la file, par lots
    de 50, avec le même vocabulaire et le même validateur.
 3. **Le rangement.** Les fiches validées rejoignent `filmFiches`, estampillées

@@ -39,6 +39,7 @@ if (!out) {
 const cacheDir = arg('cache', join(homedir(), '.cache', 'cinechill-carte'));
 mkdirSync(join(cacheDir, 'movie'), {recursive: true});
 mkdirSync(join(cacheDir, 'list'), {recursive: true});
+mkdirSync(join(cacheDir, 'offers'), {recursive: true});
 
 const keyFile = join(homedir(), '.cinechill_tmdb_key');
 const key = (process.env.TMDB_API_KEY ||
@@ -131,6 +132,17 @@ const source = {
     const detail = await tmdb(`/movie/${id}`, {append_to_response: C.CARTE_DETAIL_APPEND});
     writeFileSync(file, JSON.stringify(detail ? slim(detail) : {gone: true}));
     return detail ? slim(detail) : null;
+  },
+  // Les offres d'un film, comme la tâche du lundi : gardées un jour.
+  async watchProviders(id) {
+    const file = join(cacheDir, 'offers', `${id}.json`);
+    if (existsSync(file) && Date.now() - statSync(file).mtimeMs < DAY) {
+      return JSON.parse(readFileSync(file, 'utf8'));
+    }
+    const offers = await tmdb(`/movie/${id}/watch/providers`, {});
+    if (!offers) throw new Error(`offres introuvables pour ${id}`);
+    writeFileSync(file, JSON.stringify(offers));
+    return offers;
   },
 };
 

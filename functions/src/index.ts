@@ -30,7 +30,7 @@ import {loadFichePack, readFilmFiche} from './cinematch/facettes-store';
 import * as series from './series';
 import * as deck from './deck/engine';
 import {
-  CARTE_DETAIL_APPEND, DiscoverPage, ficheOfCarteFilm,
+  CARTE_DETAIL_APPEND, DiscoverPage, ficheOfCarteFilm, includedProviders,
 } from './carte/catalog';
 import * as carteAxes from './carte/axes';
 import * as carteEvening from './carte/evening';
@@ -515,12 +515,17 @@ export const getPopularMovies = onRequest(
           }
         }
 
-        const data = await tmdbGET(path, query, tmdb(req, res));
+        const ctx = tmdb(req, res);
+        const data = await tmdbGET(path, query, ctx);
+        const rows = Array.isArray(data.results) ?
+          data.results as DiscoverRow[] : [];
 
         res.status(200).json({
           page: data.page ?? page,
           total_pages: data.total_pages ?? 1,
-          results: data.results ?? [],
+          results: providerIDs.length > 0 ?
+            await keepIncludedOn(rows, providerIDs, watchRegion,
+                ctx) : rows,
         });
       } catch (error) {
         if (sendTMDBError(error, res)) {
@@ -531,6 +536,31 @@ export const getPopularMovies = onRequest(
       }
     },
 );
+
+/**
+ * Les films d'une liste TMDB vraiment inclus sur l'une des plateformes. La
+ * recherche de TMDB ne relie pas « sur cette plateforme » à « inclus dans
+ * un abonnement » : un film à louer sur l'une et inclus sur une autre y
+ * passait (voir `includedProviders`). Chaque film est relu ; une lecture
+ * échouée le garde, comme avant.
+ * @param {DiscoverRow[]} rows Les films de la liste.
+ * @param {number[]} providerIds Les plateformes demandées.
+ * @param {string} region Le pays des offres.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<DiscoverRow[]>} Les films gardés, dans l'ordre.
+ */
+async function keepIncludedOn(
+    rows: DiscoverRow[], providerIds: number[], region: string,
+    ctx: TMDBContext,
+): Promise<DiscoverRow[]> {
+  const offers = await Promise.allSettled(rows.map((row) =>
+    tmdbGET(`/movie/${row.id}/watch/providers`, {}, ctx)));
+  return rows.filter((row, i) => {
+    const read = offers[i];
+    return read.status !== 'fulfilled' ||
+      includedProviders(read.value, providerIds, region).length > 0;
+  });
+}
 
 export const getMovieDetails = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public'},
@@ -709,6 +739,28 @@ function trailerKeyFrom(videos: unknown): string | null {
     rows.find((v) => v.type === 'Trailer' && v.site === 'YouTube') ??
     rows.find((v) => v.site === 'YouTube');
   return typeof trailer?.key === 'string' ? trailer.key : null;
+}
+
+/**
+ * Toutes les plateformes où un film est inclus en France : abonnement,
+ * gratuit ou avec publicité.
+ * @param {unknown} providers Champ `watch/providers` de la fiche.
+ * @return {number[]} Identifiants des plateformes.
+ */
+function includedOffersOf(providers: unknown): number[] {
+  const fr = (providers as {results?: {FR?: Record<string, unknown>}})
+      ?.results?.FR;
+  if (!fr) return [];
+  const out: number[] = [];
+  for (const offer of ['flatrate', 'free', 'ads']) {
+    const list = fr[offer];
+    if (!Array.isArray(list)) continue;
+    for (const entry of list) {
+      const id = Number((entry as {provider_id?: unknown}).provider_id);
+      if (Number.isInteger(id) && !out.includes(id)) out.push(id);
+    }
+  }
+  return out;
 }
 
 /**
@@ -1767,12 +1819,9 @@ async function enrichCandidate(
         .map((member) => member.popularity)
         .filter((p): p is number => typeof p === 'number');
 
-    const frProviders = (detail['watch/providers'] as {
-      results?: {FR?: {flatrate?: {provider_id?: number}[]}}
-    } | undefined)?.results?.FR?.flatrate ?? [];
-    const providerIds = frProviders
-        .map((p) => p.provider_id)
-        .filter((id): id is number => typeof id === 'number');
+    // Abonnement, gratuit ou avec publicité : Arte et TF1+ ne sont pas des
+    // abonnements, et leurs films étaient écartés des plateformes choisies.
+    const providerIds = includedOffersOf(detail['watch/providers']);
 
     const certification = certificationFrom(detail);
 
@@ -11896,6 +11945,11 @@ function carteSource(token: string): CarteSource {
     },
     movie: (id) =>
       get(`/movie/${id}`, {append_to_response: CARTE_DETAIL_APPEND}),
+    watchProviders: async (id) => {
+      const offers = await get(`/movie/${id}/watch/providers`, {});
+      if (!offers) throw new TMDBRequestError(404, '/watch/providers');
+      return offers;
+    },
   };
 }
 
