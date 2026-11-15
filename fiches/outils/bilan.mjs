@@ -14,7 +14,11 @@ const index = JSON.parse(readFileSync(join(root, 'lots', 'index.json'), 'utf8'))
 // La série des plateformes (`preparer-plateformes.mjs`) s'ajoute au catalogue.
 const platFile = join(root, 'lots', 'plateformes.json');
 const plat = existsSync(platFile) ? JSON.parse(readFileSync(platFile, 'utf8')) : null;
-const allLots = [...index.lots, ...(plat?.lots ?? [])];
+// La seconde passe (`preparer-resumes.mjs`) refait des films déjà fichés : sa
+// fiche remplace l'ancienne à l'assemblage.
+const resFile = join(root, 'lots', 'resumes.json');
+const res = existsSync(resFile) ? JSON.parse(readFileSync(resFile, 'utf8')) : null;
+const allLots = [...index.lots, ...(plat?.lots ?? []), ...(res?.lots ?? [])];
 const state = existsSync(join(root, 'etat.json')) ? JSON.parse(readFileSync(join(root, 'etat.json'), 'utf8')) : {lots: {}};
 const vocab = JSON.parse(readFileSync(join(root, 'vocabulaire.json'), 'utf8'));
 const done = allLots.filter((l) => state.lots[l.lot]?.valide);
@@ -22,22 +26,36 @@ const failed = allLots.filter((l) => state.lots[l.lot] && !state.lots[l.lot].val
 const next = index.lots.find((l) => !state.lots[l.lot]?.valide);
 const nextPlat = plat?.lots.find((l) => !state.lots[l.lot]?.valide);
 const connus = {2: 0, 1: 0, 0: 0};
-const use = {}; const manque = new Map(); const lines = [];
+const use = {}; const manque = new Map();
+// Une fiche par film : celle du dernier lot validé qui le contient (la
+// seconde passe vient après le catalogue et les plateformes).
+const latest = new Map();
 for (const l of done) {
   const meta = state.lots[l.lot];
   for (const f of JSON.parse(readFileSync(join(root, 'fiches', `${l.lot}.json`), 'utf8'))) {
-    connus[f.connu]++;
-    for (const x of f.facettes ?? []) use[`${x.type}|${x.etiquette}`] = (use[`${x.type}|${x.etiquette}`] ?? 0) + 1;
-    for (const m of f.manque ?? []) manque.set(`${m.type}|${String(m.proposition).toLowerCase()}`, (manque.get(`${m.type}|${String(m.proposition).toLowerCase()}`) ?? 0) + 1);
-    lines.push(JSON.stringify({...f, _: {lot: l.lot, modele: meta.modele, vocabulaire: meta.vocabulaire, consigne: meta.consigne, date: meta.date}}));
+    latest.set(f.id, {...f, _: {lot: l.lot, modele: meta.modele, vocabulaire: meta.vocabulaire,
+      consigne: l.lot.startsWith('res-') ? `${meta.consigne}+resume-1` : meta.consigne, date: meta.date}});
   }
 }
-const films = done.reduce((s, l) => s + l.films, 0);
+const lines = [];
+for (const f of latest.values()) {
+  connus[f.connu]++;
+  for (const x of f.facettes ?? []) use[`${x.type}|${x.etiquette}`] = (use[`${x.type}|${x.etiquette}`] ?? 0) + 1;
+  for (const m of f.manque ?? []) manque.set(`${m.type}|${String(m.proposition).toLowerCase()}`, (manque.get(`${m.type}|${String(m.proposition).toLowerCase()}`) ?? 0) + 1);
+  lines.push(JSON.stringify(f));
+}
+const films = latest.size;
 console.log(`${done.length} lots validés sur ${allLots.length} · ${films} films`);
 if (plat) {
   const platDone = plat.lots.filter((l) => state.lots[l.lot]?.valide);
   console.log(`série des plateformes : ${platDone.length} lots sur ${plat.lots.length}` +
     (nextPlat ? ` · prochain : ${nextPlat.lot}` : ' · terminée'));
+}
+if (res) {
+  const resDone = res.lots.filter((l) => state.lots[l.lot]?.valide);
+  const nextRes = res.lots.find((l) => !state.lots[l.lot]?.valide);
+  console.log(`seconde passe (résumé TMDB) : ${resDone.length} lots sur ${res.lots.length}` +
+    (nextRes ? ` · prochain : ${nextRes.lot}` : ' · terminée'));
 }
 if (failed.length) console.log(`lots à corriger : ${failed.join(', ')}`);
 if (next && !plat) console.log(`prochain lot : ${next.lot} (de ${next.votes_max} à ${next.votes_min} votes)`);

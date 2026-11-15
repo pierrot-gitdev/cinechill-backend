@@ -249,3 +249,32 @@ d'étiquettes communes. Série entière : 3 640 films, 2 805 bien connus, 765
 situés vaguement, 70 inconnus. Avec le catalogue, 8 640 films fichés. Les 835
 films situés vaguement ou inconnus de la série forment l'essentiel de la file
 de la seconde passe avec le résumé TMDB.
+
+## La seconde passe (résumé TMDB)
+
+Décidée par Pierre le 13 novembre 2026, lancée le 16. Les films à `connu` 0 ou 1
+des séries `lot` et `plat` (986 films) sont refichés avec ce que TMDB dit d'eux.
+
+- `outils/preparer-resumes.mjs` écrit les lots `lots/res-0001…0020.json` (figés)
+  et leur contexte `contexte/res-NNNN.json` : résumé français, slogan, genres,
+  mots-clés, réalisation, acteurs, pays, durée. Le contexte n'est pas versionné
+  (TMDB n'en permet la conservation que six mois) ; `--contexte` le régénère.
+- `consigne-resume.md` (version 1) s'ajoute à la consigne version 3 : le contexte
+  d'abord, la mémoire ensuite ; `connu` dit si le contexte suffit ; `"source":
+  "tmdb"` sur chaque fiche.
+- Même vocabulaire, même validateur (`node outils/valider.mjs res-0001`).
+- À l'assemblage, la fiche de la seconde passe remplace l'ancienne.
+- Témoin : 20 films bien connus de mémoire, refichés avec leur résumé
+  (`controle/tranche-r00-*`), pour mesurer ce que le résumé change.
+
+Le même circuit sert aux nouveaux films de la liste du lundi
+(`filmFichesQueue/current`), presque tous trop récents pour la mémoire du modèle.
+
+**16 novembre 2026, seconde passe terminée.** 20 lots `res-0001` à `res-0020`,
+986 films refichés avec le résumé TMDB : 873 remplis avec assurance, 113 en
+partie devinés, aucun inconnu. Témoin (20 films bien connus refichés avec leur
+résumé) : mesures identiques à 84 %, à un point près à 100 % ; fin identique 20
+fois sur 20 ; 79 % d'étiquettes communes, autant qu'entre deux passes de
+mémoire : la fiche faite d'après le résumé vaut la fiche faite de mémoire. Bilan
+de tout le chantier : 8 640 films, 8 527 bien remplis, 113 en partie devinés,
+aucun sans fiche.
