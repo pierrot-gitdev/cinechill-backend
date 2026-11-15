@@ -5,7 +5,7 @@
 //
 // Un lot n'est « validé » que sans aucune erreur. Les erreurs s'affichent
 // film par film : on les rend à l'agent, qui corrige son fichier.
-import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -78,7 +78,13 @@ const statePath = join(root, 'etat.json');
 const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : {vocabulaire: vocab.version, consigne: '3', lots: {}};
 state.lots[name] = {valide: errors.length === 0, erreurs: errors.length, films: lot.length, connus,
   manques: manques.length, modele, vocabulaire: vocab.version, consigne: '3', date: new Date().toISOString().slice(0, 10)};
-writeFileSync(statePath, JSON.stringify(state, null, 1));
+// Écrit à côté puis remplace d'un coup : deux contrôles lancés en même temps
+// ne laissent plus un fichier à moitié écrit (15 novembre 2026). Ils peuvent
+// encore perdre l'entrée de l'autre : on repasse le contrôle lot par lot en
+// fin de vague.
+const tmp = `${statePath}.${process.pid}.tmp`;
+writeFileSync(tmp, JSON.stringify(state, null, 1));
+renameSync(tmp, statePath);
 if (errors.length > 0) {
   console.log(`${name} : ${errors.length} erreur(s)`);
   for (const e of errors.slice(0, 60)) console.log('  ' + e);

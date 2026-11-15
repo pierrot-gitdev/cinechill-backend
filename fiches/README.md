@@ -224,3 +224,12 @@ part des films situés vaguement double par rapport à la tranche 1 (16 % contre
 10 %), jusqu'à un tiers dans certains lots : ces films ont moins de votes.
 Contrôle croisé sur 20 films : mesures identiques à 87 %, à un point près à
 100 % ; fin identique 18 fois sur 20 ; 82 % d'étiquettes communes.
+
+**15 novembre 2026, plateformes, lots plat-0041 à plat-0059.** 19 lots validés,
+7 950 films fichés au total. Fable ne connaît plus bien qu'un film sur trois à
+quatre sur cinq dans ces lots (29 à 41 bien connus sur 50) : la file de la
+seconde passe avec le résumé TMDB grossit d'autant. Pause demandée par Pierre
+après plat-0059 ; restent plat-0060 à plat-0073. Contrôle croisé de la tranche
+à faire à la reprise. Deux contrôles simultanés avaient laissé une accolade en
+trop dans `etat.json` : réparé, et le validateur écrit désormais l'état d'un
+seul coup (fichier temporaire puis renommage).
