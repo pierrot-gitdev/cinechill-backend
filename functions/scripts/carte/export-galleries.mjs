@@ -71,12 +71,14 @@ function eveningRow(doc) {
 const users = await db.collection('users').listDocuments();
 const rows = [];
 for (const userRef of users) {
-  const [gallery, watchlist, evenings] = await Promise.all([
+  // Les soirées de séries ont leur propre journal depuis octobre 2026.
+  const [gallery, watchlist, evenings, seriesEvenings] = await Promise.all([
     userRef.collection('gallery').get(),
     userRef.collection('watchlist').get(),
     userRef.collection('cinematchEvenings').get(),
+    userRef.collection('seriesEvenings').get(),
   ]);
-  if (gallery.empty && evenings.empty) continue;
+  if (gallery.empty && evenings.empty && seriesEvenings.empty) continue;
   rows.push({
     u: anon(userRef.id),
     gallery: gallery.docs.map(galleryRow).filter((r) => Number.isInteger(r.id)),
@@ -84,7 +86,10 @@ for (const userRef of users) {
         .map((doc) => ({id: Number(doc.get('tmdbId')),
           type: doc.get('mediaType') === 'tv' ? 'tv' : 'movie'}))
         .filter((r) => Number.isInteger(r.id)),
-    evenings: evenings.docs.map(eveningRow),
+    evenings: [
+      ...evenings.docs.map(eveningRow),
+      ...seriesEvenings.docs.map((doc) => ({...eveningRow(doc), format: 'series'})),
+    ],
   });
 }
 

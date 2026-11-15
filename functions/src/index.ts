@@ -12058,8 +12058,9 @@ export const getCineMatchPicks = onRequest(
           }
         }
         // Les deux moteurs tournent ensemble ; une erreur de la carte laisse
-        // la fiche servir seule.
-        const rt = carteServes(situation) ?
+        // la fiche servir seule. `config/cinematch` peut n'en garder qu'un.
+        const engines = await cineMatchEngines(db);
+        const rt = engines !== 'fiche' && carteServes(situation) ?
           await loadCarteRuntime(db).catch((error) => {
             logger.error('loadCarteRuntime failed', {error});
             return null;
@@ -12094,7 +12095,11 @@ export const getCineMatchPicks = onRequest(
           }) : Promise.resolve(null),
         ]);
         if (rt && fromCarte && fromCarte.ordered.length > 0) {
-          const mixed = interleavePicks(result, fromCarte, rt, request.count,
+          // La carte seule : le tirage par équipes ne reçoit rien de la
+          // fiche, et tous les films viennent de la carte.
+          const ficheSide = engines === 'carte' ?
+            {...result, picks: [], ranked: []} : result;
+          const mixed = interleavePicks(ficheSide, fromCarte, rt, request.count,
               engine.seededRandom(`${uid}:${eveningId ?? setup.now}:draft:` +
                 `${(setup.extraExcludedIds ?? []).length}`));
           if (mixed.drafted.length === 0) {
@@ -12784,6 +12789,37 @@ async function runCartePicks(
     propensity,
     widened: filtered.widened,
   };
+}
+
+/**
+ * Les moteurs des cinq, réglés sans déploiement dans `config/cinematch`
+ * (champ `engines`) : `interleaved` (les deux, entrelacés : la mesure B),
+ * `carte` ou `fiche` (un seul). Le rapport du journal (`scripts/carte/
+ * journal-report.mjs`) dit quand l'entrelacement peut finir : à partir de 300
+ * soirées lancées, quand un moteur gagne avec une significativité de 5 %
+ * (lot 3, 16 novembre 2026). Sans document, l'entrelacement continue.
+ */
+type CineMatchEngines = 'interleaved' | 'carte' | 'fiche';
+let enginesCache: {value: CineMatchEngines; at: number} | null = null;
+
+/**
+ * Les moteurs en service, relus au plus toutes les dix minutes.
+ * @param {Firestore} db Firestore.
+ * @return {Promise<CineMatchEngines>} Les moteurs.
+ */
+async function cineMatchEngines(db: Firestore): Promise<CineMatchEngines> {
+  if (enginesCache && Date.now() - enginesCache.at < 10 * 60 * 1000) {
+    return enginesCache.value;
+  }
+  let value: CineMatchEngines = 'interleaved';
+  try {
+    const raw = (await db.doc('config/cinematch').get()).get('engines');
+    if (raw === 'carte' || raw === 'fiche') value = raw;
+  } catch (error) {
+    logger.warn('cineMatchEngines failed', {error});
+  }
+  enginesCache = {value, at: Date.now()};
+  return value;
 }
 
 /**
