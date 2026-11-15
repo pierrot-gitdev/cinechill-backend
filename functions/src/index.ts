@@ -1576,14 +1576,21 @@ export const setFilmVerdict = onRequest(
           res.status(400).json({error: 'invalid_item'});
           return;
         }
-        // La notification du lendemain ne part que pour un film : une saison
-        // se range épisode par épisode, par un autre chemin.
+        const db = getAdmin().firestore();
+        const userRef = db.collection('users').doc(uid);
+        // Une série lancée depuis CinéMatch a aussi son avis du lendemain
+        // (lot 1, 16 novembre 2026). Il va au journal des soirées de séries,
+        // qui apprend ainsi lesquelles ont tenu ; la galerie, elle, se range
+        // saison par saison, par un autre chemin, et n'est pas touchée.
+        if (item.mediaType === 'tv') {
+          await journalFilmVerdict(userRef, item.tmdbId, verdict, 'series');
+          res.status(200).json({ok: true});
+          return;
+        }
         if (item.mediaType !== 'movie') {
           res.status(400).json({error: 'invalid_media_type'});
           return;
         }
-        const db = getAdmin().firestore();
-        const userRef = db.collection('users').doc(uid);
         // « Pas regardé » ne touche pas la galerie, mais il dit quelque chose
         // de la soirée : le film lancé n'a pas tenu jusqu'au soir.
         await journalFilmVerdict(userRef, item.tmdbId, verdict);
@@ -2411,18 +2418,37 @@ export const recordSessionOutcome = onRequest(
         if (!uid) return;
 
         const body = (req.body ?? {}) as Record<string, unknown>;
-        const tmdbId = Number(body.tmdbId);
-        if (!Number.isFinite(tmdbId)) {
-          res.status(400).json({error: 'invalid_tmdb_id'});
-          return;
-        }
-
         // Les séances de séries ont leur propre historique : un identifiant
         // de série retrouverait sinon la séance d'un film homonyme.
         const format = cineMatchFormatOf(body.format);
         const store = cineMatchStoreFor(format);
         const userRef = getAdmin().firestore().collection('users').doc(uid);
         const eveningId = eveningIdOf(body.eveningId);
+
+        // Le début et la fin d'une soirée, sans film : le journal sait
+        // désormais combien de soirées commencent, où elles s'arrêtent, et
+        // lesquelles finissent sur « Rien ne me tente » (lot 1, 16 novembre
+        // 2026). C'est le dénominateur des soirées réussies.
+        if (body.kind === 'start' || body.kind === 'abandon' ||
+            body.kind === 'nothing') {
+          if (!eveningId) {
+            res.status(400).json({error: 'missing_evening'});
+            return;
+          }
+          const step = typeof body.step === 'string' &&
+            /^[a-z]{2,20}$/.test(body.step) ? body.step : null;
+          await journalEvening(userRef, format, eveningId, {
+            type: body.kind, ...(step ? {step} : {}),
+          });
+          res.status(200).json({ok: true});
+          return;
+        }
+
+        const tmdbId = Number(body.tmdbId);
+        if (!Number.isFinite(tmdbId)) {
+          res.status(400).json({error: 'invalid_tmdb_id'});
+          return;
+        }
         const historySnap = await userRef.collection(store.history)
             .orderBy('createdAt', 'desc').limit(20).get();
 
@@ -2467,6 +2493,19 @@ export const recordSessionOutcome = onRequest(
           return;
         }
 
+        // « Je le garde, en fait » : le refus est retiré. Son filtre ne vaut
+        // plus pour la soirée, et un « Il ne me dit rien » est oublié.
+        if (body.kind === 'unpass') {
+          await Promise.all([
+            journalEvening(userRef, format, eveningId,
+                {type: 'unpass', id: tmdbId}),
+            userRef.collection(REFUSED_FOREVER).doc(`${format}_${tmdbId}`)
+                .delete(),
+          ]);
+          res.status(200).json({ok: true});
+          return;
+        }
+
         if (body.kind === 'pass') {
           // « Ce n'est pas lui » — le refus à la granularité du film, daté.
           // Le trait s'en servira comme preuve contre la position du refusé.
@@ -2478,15 +2517,24 @@ export const recordSessionOutcome = onRequest(
             res.status(404).json({error: 'session_not_found'});
             return;
           }
+          // La raison du refus, en un toucher (voir `REFUSAL_REASONS`).
+          // « Il ne me dit rien » l'écarte pour toujours ; les autres ne
+          // valent que pour la soirée, que le journal relit.
+          const reason = refusalReasonOf(body.reason);
           await Promise.all([
             doc.ref.set({
               passes: FieldValue.arrayUnion({
                 tmdbId,
                 at: Timestamp.now(),
+                ...(reason ? {reason} : {}),
               }),
             }, {merge: true}),
             journalEvening(userRef, format, eveningId,
-                {type: 'pass', id: tmdbId}),
+                {type: 'pass', id: tmdbId, ...(reason ? {reason} : {})}),
+            reason === 'taste' ?
+              userRef.collection(REFUSED_FOREVER).doc(`${format}_${tmdbId}`)
+                  .set({tmdbId, format, at: Timestamp.now()}) :
+              Promise.resolve(),
           ]);
           res.status(200).json({ok: true});
           return;
@@ -9369,15 +9417,17 @@ async function journalEvening(
  * @param {DocumentReference} userRef Le compte.
  * @param {number} tmdbId Le film.
  * @param {string} verdict L'avis (`loved`, `liked`, `disliked`, `notWatched`).
+ * @param {CineMatchFormat} format Films ou séries.
  * @return {Promise<void>}
  */
 async function journalFilmVerdict(
     userRef: DocumentReference,
     tmdbId: number,
     verdict: string,
+    format: CineMatchFormat = 'film',
 ): Promise<void> {
   try {
-    const store = cineMatchStoreFor('film');
+    const store = cineMatchStoreFor(format);
     const [evenings, history] = await Promise.all([
       userRef.collection(store.evenings)
           .where('launchedIds', 'array-contains', tmdbId).get(),
@@ -9839,6 +9889,122 @@ interface CineMatchSetup {
   now: number;
   /** Séries : les séries abandonnées, jamais reproposées. */
   extraExcludedIds?: number[];
+  /** Ce que les refus motivés de la soirée écartent (voir `eveningAvoid`). */
+  avoid?: ((film: engine.EngineFilm) => boolean) | null;
+}
+
+/**
+ * Les raisons d'un « Pas celui-là », en un toucher (décision de Pierre du 13
+ * novembre 2026, d'après le prototype) :
+ *  - `genre` : « Pas ce genre ce soir », son genre principal est écarté de
+ *    la soirée ;
+ *  - `lighter` : « Trop sombre », la soirée écarte les films aussi sombres ;
+ *  - `darker` : « Trop léger », elle écarte les films aussi légers ;
+ *  - `shorter` : « Trop long », elle écarte les films aussi longs ;
+ *  - `taste` : « Il ne me dit rien », il ne sera plus jamais proposé.
+ */
+const REFUSAL_REASONS = ['genre', 'lighter', 'darker', 'shorter', 'taste'];
+type RefusalReason = 'genre' | 'lighter' | 'darker' | 'shorter' | 'taste';
+
+/**
+ * Lit la raison d'un refus.
+ * @param {unknown} raw La valeur reçue.
+ * @return {?RefusalReason} La raison, ou null.
+ */
+function refusalReasonOf(raw: unknown): RefusalReason | null {
+  return typeof raw === 'string' && REFUSAL_REASONS.includes(raw) ?
+    raw as RefusalReason : null;
+}
+
+/** Les films écartés pour toujours (« Il ne me dit rien »). */
+const REFUSED_FOREVER = 'cinematchRefused';
+
+/**
+ * Les films ou séries écartés pour toujours.
+ * @param {DocumentReference} userRef Le compte.
+ * @param {CineMatchFormat} format Films ou séries.
+ * @return {Promise<number[]>} Leurs identifiants.
+ */
+async function loadRefusedForever(
+    userRef: DocumentReference, format: CineMatchFormat,
+): Promise<number[]> {
+  const snap = await userRef.collection(REFUSED_FOREVER)
+      .where('format', '==', format).get();
+  return snap.docs.map((doc) => Number(doc.get('tmdbId')))
+      .filter((id) => Number.isInteger(id) && id > 0);
+}
+
+/**
+ * La noirceur d'un film d'après sa fiche : noirceur, tension et violence,
+ * de 0 à 12.
+ * @param {facettes.FilmFiche} fiche La fiche.
+ * @return {number} La noirceur.
+ */
+function darknessOf(fiche: facettes.FilmFiche): number {
+  return fiche.mesures.noirceur + fiche.mesures.tension +
+    fiche.mesures.violence;
+}
+
+/**
+ * Ce que les refus motivés de la soirée écartent, lus dans son journal : un
+ * genre, une durée, un ton. Les raisons ne valent que pour la soirée : demain,
+ * l'envie aura changé. Un film refusé hors de la carte ne dit ni son genre ni
+ * sa durée, et seul son ton compte.
+ * @param {Array<Object>} events Les événements de la soirée.
+ * @param {?CarteRuntime} rt La carte.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches.
+ * @return {?function(engine.EngineFilm): boolean} Le filtre, ou null.
+ */
+function eveningAvoid(
+    events: Record<string, unknown>[], rt: CarteRuntime | null,
+    pack: Map<number, facettes.FilmFiche> | null,
+): ((film: engine.EngineFilm) => boolean) | null {
+  const genres = new Set<number>();
+  let maxRuntime = Infinity;
+  let maxDarkness = Infinity;
+  let minDarkness = -Infinity;
+  // Le dernier mot compte : un refus retiré (« Je le garde, en fait ») ne
+  // filtre plus rien.
+  const latest = new Map<number, Record<string, unknown>>();
+  for (const event of events) {
+    const id = Number(event.id);
+    if ((event.type === 'pass' || event.type === 'unpass') &&
+        Number.isInteger(id)) {
+      latest.set(id, event);
+    }
+  }
+  for (const event of latest.values()) {
+    if (event.type !== 'pass') continue;
+    const reason = refusalReasonOf(event.reason);
+    const id = Number(event.id);
+    if (!reason || reason === 'taste' || !Number.isInteger(id)) continue;
+    const row = rt?.carte.index.get(id);
+    const film = row !== undefined ? rt?.carte.films[row] : undefined;
+    const sheet = pack?.get(id);
+    if (reason === 'genre' && film && film.genres.length > 0) {
+      genres.add(film.genres[0]);
+    } else if (reason === 'shorter' && film?.runtime) {
+      maxRuntime = Math.min(maxRuntime, film.runtime - 10);
+    } else if (reason === 'lighter' && sheet) {
+      maxDarkness = Math.min(maxDarkness, darknessOf(sheet) - 1);
+    } else if (reason === 'darker' && sheet) {
+      minDarkness = Math.max(minDarkness, darknessOf(sheet) + 1);
+    }
+  }
+  if (genres.size === 0 && maxRuntime === Infinity &&
+      maxDarkness === Infinity && minDarkness === -Infinity) {
+    return null;
+  }
+  return (film) => {
+    if (film.genreIds.length > 0 && genres.has(film.genreIds[0])) return true;
+    if (film.runtime !== null && film.runtime > maxRuntime) return true;
+    const sheet = pack?.get(film.id);
+    if (sheet) {
+      const dark = darknessOf(sheet);
+      if (dark > maxDarkness || dark < minDarkness) return true;
+    }
+    return false;
+  };
 }
 
 /**
@@ -9859,11 +10025,12 @@ async function loadCineMatchSetup(
   const cutoff = Timestamp.fromMillis(
       now - engine.EXPOSURE_MEMORY_DAYS * 24 * 3600 * 1000,
   );
-  const [gallery, watchlistSnap, exposureSnap] = await Promise.all([
+  const [gallery, watchlistSnap, exposureSnap, refusedIds] = await Promise.all([
     loadCineMatchGallery(userRef),
     filmsIn(userRef.collection('watchlist')).get(),
     userRef.collection('cinematchExposure')
         .where('lastShownAt', '>=', cutoff).get(),
+    loadRefusedForever(userRef, 'film'),
   ]);
 
   const watchlistRows: DiscoverRow[] = [];
@@ -9889,6 +10056,7 @@ async function loadCineMatchSetup(
     watchlistIds: new Set(watchlistRows.map((row) => row.id)),
     exposure,
     now,
+    extraExcludedIds: refusedIds,
   };
 }
 
@@ -9901,6 +10069,15 @@ function yearOf(date: string | null | undefined): number | null {
   const year = Number((date ?? '').slice(0, 4));
   return Number.isInteger(year) && year > 1800 ? year : null;
 }
+
+/**
+ * Le ton d'un film, pour proposer « Trop sombre » ou « Trop léger » quand on
+ * l'écarte : sombre à partir d'une noirceur de 6 sur 12 (noirceur, tension et
+ * violence réunies). Gardé par film, la fiche ne change pas d'une soirée à
+ * l'autre.
+ */
+const DARK_FROM = 6;
+const fiveTones = new Map<number, 'dark' | 'light'>();
 
 /** L'index des étiquettes de tout le paquet, calculé une fois par paquet. */
 const reasonIndexes = new WeakMap<Map<number, facettes.FilmFiche>,
@@ -9928,6 +10105,12 @@ async function fiveReasons(
   try {
     const pack = await loadFichePack(db);
     if (!pack || ids.length === 0) return out;
+    for (const id of ids) {
+      const sheet = pack.get(id);
+      if (sheet) {
+        fiveTones.set(id, darknessOf(sheet) >= DARK_FROM ? 'dark' : 'light');
+      }
+    }
     let index = reasonIndexes.get(pack);
     if (!index) {
       index = new facettes.FacetIndex([...pack.values()]);
@@ -9971,7 +10154,9 @@ function cineMatchFiveFilmWithReason(
     c: EnrichedCandidate, reasons: Map<number, facettes.FilmReason>,
 ) {
   const reason = reasons.get(c.id);
-  return {...cineMatchFiveFilmJSON(c), ...(reason ? {reason} : {})};
+  const tone = fiveTones.get(c.id);
+  return {...cineMatchFiveFilmJSON(c), ...(reason ? {reason} : {}),
+    ...(tone ? {tone} : {})};
 }
 
 /**
@@ -10029,13 +10214,14 @@ async function loadSeriesSetup(
   const cutoff = Timestamp.fromMillis(
       now - engine.EXPOSURE_MEMORY_DAYS * 24 * 3600 * 1000,
   );
-  const [gallery, watchlistSnap, exposureSnap, abandons] =
+  const [gallery, watchlistSnap, exposureSnap, abandons, refusedIds] =
     await Promise.all([
       loadSeriesGallery(db, userRef, ctx),
       userRef.collection('watchlist').where('mediaType', '==', 'tv').get(),
       userRef.collection(store.exposure)
           .where('lastShownAt', '>=', cutoff).get(),
       loadSeriesAbandons(userRef),
+      loadRefusedForever(userRef, 'series'),
     ]);
 
   const exposure = new Map<number, engine.ExposureRecord>();
@@ -10073,7 +10259,7 @@ async function loadSeriesSetup(
     watchlistIds,
     exposure,
     now,
-    extraExcludedIds: [...abandons, ...startedIds],
+    extraExcludedIds: [...abandons, ...startedIds, ...refusedIds],
   };
 }
 
@@ -11516,6 +11702,7 @@ function rankPickPool<E>(
     excludedIds,
     exposure: setup.exposure,
     now: setup.now,
+    avoid: setup.avoid ?? null,
   });
   const isSeries = setup.situation.kind === 'series';
   const engagement = setup.situation.engagement ?? 'any';
@@ -11857,13 +12044,13 @@ export const getCineMatchPicks = onRequest(
 
         const setup = withReplace(
             await loadCineMatchSetup(db, uid, situation));
+        const pack = await loadFichePack(db).catch((error) => {
+          logger.error('loadFichePack failed', {error});
+          return null;
+        });
         // La facette pèse dans les deux moteurs. Sans paquet de fiches, ou
         // sans fiche pour le film choisi, la soirée se classe comme avant.
         if (facet !== null && anchorId !== null) {
-          const pack = await loadFichePack(db).catch((error) => {
-            logger.error('loadFichePack failed', {error});
-            return null;
-          });
           const anchorFiche = pack?.get(anchorId) ?? null;
           if (pack && anchorFiche) {
             request.facetBonus = (id) => facettes.singleFacetBonus(
@@ -11877,6 +12064,27 @@ export const getCineMatchPicks = onRequest(
             logger.error('loadCarteRuntime failed', {error});
             return null;
           }) : null;
+        // Les refus motivés de la soirée écartent un genre, une durée, un
+        // ton, dans les deux moteurs. Un film gardé qui tombe sous le coup
+        // d'un refus est remplacé lui aussi : « Trop long » ne laisse pas en
+        // place un film plus long encore (décision du 13 novembre 2026).
+        const events = await eveningEvents(userRef, eveningId);
+        const hasReasons = events.some((event) => event.type === 'pass' &&
+          refusalReasonOf(event.reason) !== null);
+        const info = rt ?? (hasReasons ?
+          await loadCarteRuntime(db).catch(() => null) : null);
+        setup.avoid = hasReasons ? eveningAvoid(events, info, pack) : null;
+        const dropped: number[] = [];
+        if (replace && setup.avoid && info) {
+          for (const id of replace.keepIds) {
+            const row = info.carte.index.get(id);
+            if (row !== undefined && setup.avoid(info.engineFilms[row])) {
+              dropped.push(id);
+            }
+          }
+          request.count += dropped.length;
+        }
+        const droppedField = replace ? {dropped} : {};
         const [result, fromCarte] = await Promise.all([
           runFilmPicks(db, setup, request, ctx),
           rt ? runCartePicks(db, rt, uid, setup, request,
@@ -11891,7 +12099,8 @@ export const getCineMatchPicks = onRequest(
                 `${(setup.extraExcludedIds ?? []).length}`));
           if (mixed.drafted.length === 0) {
             if (replace) {
-              res.status(200).json({films: [], widened: mixed.widened});
+              res.status(200).json({films: [], widened: mixed.widened,
+                ...droppedField});
             } else {
               res.status(409).json({error: 'no_candidates'});
             }
@@ -11925,6 +12134,7 @@ export const getCineMatchPicks = onRequest(
                 mixed.enrichedOf(entry.id) as EnrichedCandidate, reasons)),
             widened: mixed.widened,
             sessionId,
+            ...droppedField,
             ...(debug ? {debug} : {}),
           });
           return;
@@ -11933,7 +12143,8 @@ export const getCineMatchPicks = onRequest(
             .filter((pick) => result.enriched.has(pick.fiche.id));
         if (picks.length === 0) {
           if (replace) {
-            res.status(200).json({films: [], widened: result.widened});
+            res.status(200).json({films: [], widened: result.widened,
+              ...droppedField});
           } else {
             res.status(409).json({error: 'no_candidates'});
           }
@@ -11964,6 +12175,7 @@ export const getCineMatchPicks = onRequest(
               reasons)),
           widened: result.widened,
           sessionId,
+          ...droppedField,
           ...(debug ? {debug} : {}),
         });
       } catch (error) {
@@ -12279,6 +12491,8 @@ interface CarteFilterInput {
   /** Les auteurs des films vus : le remake d'un film vu ne sert à rien. */
   seenMakers: Set<number>;
   count: number;
+  /** Ce que les refus motivés de la soirée écartent. */
+  avoid?: ((film: engine.EngineFilm) => boolean) | null;
 }
 
 /** Les films de la carte qui passent les filtres du soir. */
@@ -12307,6 +12521,7 @@ function carteCandidateRows(
     excludedIds: input.excluded,
     exposure: input.exposure,
     now: input.now,
+    avoid: input.avoid ?? null,
   });
   const settledBefore = new Date(input.now - SERVE_SETTLED_DAYS * 86400000)
       .toISOString().slice(0, 10);
@@ -12545,6 +12760,7 @@ async function runCartePicks(
     tweak: request.tweak,
     seenMakers: carteSeenMakers(rt, gallery),
     count: request.count,
+    avoid: setup.avoid ?? null,
   });
   const candidates = carteCandidates(rt, filtered, chosen, request.tweak,
       request.facetBonus ?? null);

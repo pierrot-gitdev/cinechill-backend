@@ -141,6 +141,11 @@ export interface FilterContext {
   excludedIds: Set<number>;
   exposure: Map<number, ExposureRecord>;
   now: number;
+  /**
+   * Ce qu'un refus motivé écarte pour la soirée (« Pas ce genre ce soir »,
+   * « Trop long »…). Jamais élargi : la personne vient de le dire.
+   */
+  avoid?: ((film: EngineFilm) => boolean) | null;
 }
 
 /** Le résultat des filtres. */
@@ -245,6 +250,7 @@ export function applyFilters(
     if (!Number.isFinite(film.id) || film.id <= 0) return false;
     if (ctx.excludedIds.has(film.id)) return false;
     if (isResting(ctx.exposure.get(film.id), ctx.now)) return false;
+    if (ctx.avoid && ctx.avoid(film)) return false;
     if (situation.company === 'family' &&
         !familyAllows(film.genreIds, film.certification)) {
       return false;
