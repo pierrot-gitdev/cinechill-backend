@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinechill, les chiffres</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f5; --surface: #ffffff; --line: #e4e4e2;
+  --text: #191919; --text-2: #666666;
+  --s1: #257de0; --s2: #f47230;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #111111; --surface: #191919; --line: #303030;
+    --text: #efefef; --text-2: #9c9c9c;
+    --s1: #338ced; --s2: #e76624;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text);
+  font: 15px/1.45 -apple-system, system-ui, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -.01em; }
+h2 { font-size: 17px; margin: 36px 0 12px; }
+h3 { font-size: 15px; margin: 0; }
+p { margin: 0; }
+.sub { color: var(--text-2); font-size: 13px; }
+.note { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); }
+fieldset { display: flex; gap: 4px; margin: 20px 0 0; padding: 0; border: 0; }
+fieldset label { position: relative; cursor: pointer; }
+fieldset input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+fieldset span { display: block; padding: 8px 14px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); color: var(--text-2); }
+fieldset input:checked + span { color: var(--text); border-color: var(--text); font-weight: 600; }
+fieldset input:focus-visible + span, .plot:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--s1); outline-offset: 2px; }
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.tile, .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.tile { padding: 14px 16px; }
+.tile .value { font-size: 28px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
+.charts { display: grid; gap: 12px; margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+.card { padding: 16px; min-width: 0; position: relative; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 13px; color: var(--text-2); }
+.key { display: inline-block; width: 14px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 6px; }
+.plot { margin-top: 10px; border-radius: 4px; }
+svg { display: block; width: 100%; height: 200px; overflow: visible; }
+svg text { fill: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg text.end { fill: var(--text); font-weight: 600; }
+.tip { position: absolute; pointer-events: none; z-index: 2; padding: 8px 10px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgb(0 0 0 / .14);
+  font-size: 13px; white-space: nowrap; }
+.tip b { font-variant-numeric: tabular-nums; }
+.tip div { color: var(--text-2); }
+.tip div b { color: var(--text); }
+details { margin-top: 36px; }
+summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+.scroll { overflow-x: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; width: 100%; }
+th, td { padding: 8px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { color: var(--text-2); font-weight: 500; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+tr:last-child td { border-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cinechill, les chiffres</h1>
+  <p class="sub" id="stamp"></p>
+  <p class="note" id="demo" hidden>Chiffres inventés, pour voir la page.</p>
+  <p class="note" id="warning" hidden></p>
+  <fieldset id="range" aria-label="Période">
+    <label><input type="radio" name="r" value="7"><span>7 jours</span></label>
+    <label><input type="radio" name="r" value="30" checked><span>30 jours</span></label>
+    <label><input type="radio" name="r" value="90"><span>90 jours</span></label>
+  </fieldset>
+  <div id="content"></div>
+</main>
+<script>
+const DATA = "__DATA__";
+const byDay = new Map(DATA.days.map((d) => [d.day, d]));
+const shift = (day, n) => {
+  const d = new Date(day + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const num = (v, digits = 0) => v.toLocaleString('fr-FR', {maximumFractionDigits: digits});
+const pct = (a, b) => b > 0 ? num(100 * a / b) + ' %' : '—';
+const ratio = (a, b) => b > 0 ? num(a / b, 1) : '—';
+const short = (day) => new Date(day + 'T12:00:00Z').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short', timeZone: 'UTC'});
+const plural = (n, one, many) => `${num(n)} ${n < 2 ? one : many}`;
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const svg = (tag, attrs = {}, text) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+const half = (median) => median > 0 ? `la moitié en a ${num(median, 1)} ou moins` : 'la moitié n\'en a aucun';
+const runs = (d) => d.counts.picks + d.counts.replaces + d.counts.dailyRuns;
+const last = DATA.days[DATA.days.length - 1];
+
+/** L'échelle : zéro, puis trois ou quatre pas ronds. */
+function ticksFor(max) {
+  const raw = Math.max(max, 1) / 4;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw));
+  const ticks = [0];
+  while (ticks[ticks.length - 1] < max || ticks.length < 2) ticks.push(ticks.length * step);
+  return ticks;
+}
+
+function chart({title, sub, series, type, digits = 0}, days) {
+  const card = el('section', {className: 'card'}, el('h3', {textContent: title}), el('p', {className: 'sub', textContent: sub}));
+  if (series.length > 1) {
+    card.append(el('div', {className: 'legend'}, ...series.map((s) => {
+      const key = el('i', {className: 'key'});
+      key.style.background = s.color;
+      return el('span', {}, key, s.name);
+    })));
+  }
+  const plot = el('div', {className: 'plot', tabIndex: 0});
+  plot.setAttribute('role', 'img');
+  plot.setAttribute('aria-label', `${title}. Flèches gauche et droite pour lire chaque jour ; les valeurs sont aussi dans le tableau.`);
+  card.append(plot);
+  const tip = el('div', {className: 'tip', hidden: true});
+  card.append(tip);
+
+  const values = series.map((s) => days.map((day) => byDay.has(day) ? s.value(byDay.get(day)) : null));
+  const draw = () => {
+    const W = plot.clientWidth;
+    const H = 200;
+    const ticks = ticksFor(Math.max(0, ...values.flat().filter((v) => v !== null)));
+    const top = ticks[ticks.length - 1];
+    const left = 12 + 7 * Math.max(...ticks.map((t) => num(t).length));
+    const right = type === 'line' ? 16 + 8 * Math.max(...values.map((row) => num(row.findLast((v) => v !== null) ?? 0, digits).length)) : 4;
+    const bottom = H - 24;
+    const slot = (W - left - right) / days.length;
+    const x = (i) => left + slot * (i + .5);
+    const y = (v) => bottom - (bottom - 10) * v / top;
+    const root = svg('svg', {viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true'});
+    for (const t of ticks) {
+      root.append(svg('line', {x1: left, x2: W - right, y1: y(t), y2: y(t), stroke: 'var(--line)'}),
+          svg('text', {x: left - 8, y: y(t) + 4, 'text-anchor': 'end'}, num(t)));
+    }
+    const every = Math.ceil(days.length / Math.max(2, Math.floor((W - left - right) / 72)));
+    days.forEach((day, i) => {
+      if ((days.length - 1 - i) % every === 0) {
+        root.append(svg('text', {x: x(i), y: H - 4, 'text-anchor': 'middle'}, short(day)));
+      }
+    });
+    const cursor = svg('line', {y1: 10, y2: bottom, stroke: 'var(--text-2)', visibility: 'hidden'});
+    root.append(cursor);
+    const bars = [];
+    if (type === 'bar') {
+      const w = Math.min(24, Math.max(1, slot - 2));
+      values[0].forEach((v, i) => {
+        if (!v) return;
+        const h = bottom - y(v);
+        const r = Math.min(4, w / 2, h);
+        const l = x(i) - w / 2;
+        bars[i] = svg('path', {fill: series[0].color,
+          d: `M${l},${bottom}v${r - h}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}v${h - r}z`});
+        root.append(bars[i]);
+      });
+    } else {
+      const ends = [];
+      values.forEach((row, s) => {
+        let d = '';
+        row.forEach((v, i) => {
+          if (v !== null) d += `${i > 0 && row[i - 1] !== null ? 'L' : 'M'}${x(i)},${y(v)}`;
+        });
+        root.append(svg('path', {d, fill: 'none', stroke: series[s].color, 'stroke-width': 2,
+          'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+        const i = row.findLastIndex((v) => v !== null);
+        if (i < 0) return;
+        root.append(svg('circle', {cx: x(i), cy: y(row[i]), r: 4, fill: series[s].color,
+          stroke: 'var(--surface)', 'stroke-width': 2}));
+        // Deux fins trop proches : la seconde valeur reste à l'infobulle.
+        if (ends.every((e) => Math.abs(e - y(row[i])) >= 14)) {
+          ends.push(y(row[i]));
+          root.append(svg('text', {x: x(i) + 8, y: y(row[i]) + 4, class: 'end'}, num(row[i], digits)));
+        }
+      });
+    }
+    plot.replaceChildren(root);
+
+    let at = -1;
+    const show = (i) => {
+      at = Math.max(0, Math.min(days.length - 1, i));
+      tip.replaceChildren(el('div', {textContent: short(days[at]) + (days[at] === DATA.today ? ', en cours' : '')}),
+          ...series.map((s, n) => {
+            const key = el('i', {className: 'key'});
+            key.style.background = s.color;
+            const v = values[n][at];
+            return el('div', {}, key, el('b', {textContent: v === null ? 'pas de relevé' : num(v, digits)}), v === null ? '' : ' ' + s.name.toLowerCase());
+          }));
+      tip.hidden = false;
+      const px = plot.offsetLeft + x(at);
+      tip.style.top = `${plot.offsetTop}px`;
+      tip.style.left = `${px + tip.offsetWidth + 12 > card.clientWidth ? Math.max(0, px - tip.offsetWidth - 10) : px + 10}px`;
+      if (type === 'line') {
+        cursor.setAttribute('x1', x(at));
+        cursor.setAttribute('x2', x(at));
+        cursor.setAttribute('visibility', 'visible');
+      }
+      bars.forEach((b, n) => b.setAttribute('opacity', n === at ? 1 : .45));
+    };
+    const hide = () => {
+      at = -1;
+      tip.hidden = true;
+      cursor.setAttribute('visibility', 'hidden');
+      bars.forEach((b) => b.setAttribute('opacity', 1));
+    };
+    plot.onpointermove = (e) => show(Math.floor((e.clientX - plot.getBoundingClientRect().left - left) / slot));
+    plot.onpointerleave = hide;
+    plot.onblur = hide;
+    plot.onfocus = () => { if (plot.matches(':focus-visible')) show(days.length - 1); };
+    plot.onkeydown = (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        show((at < 0 ? days.length : at) + (e.key === 'ArrowLeft' ? -1 : 1));
+      } else if (e.key === 'Escape') hide();
+    };
+  };
+  return {card, draw};
+}
+
+const tile = (label, value, sub) => el('div', {className: 'tile'},
+    el('p', {className: 'sub', textContent: label}), el('p', {className: 'value', textContent: value}),
+    el('p', {className: 'sub', textContent: sub}));
+
+let draws = [];
+function render() {
+  const n = Number(document.querySelector('#range input:checked').value);
+  const root = document.getElementById('content');
+  if (!last) {
+    root.replaceChildren(el('p', {className: 'note', textContent: 'Aucun relevé pour l\'instant. Le premier s\'écrit à 5 h, le lendemain du déploiement.'}));
+    return;
+  }
+  const first = [shift(DATA.today, 1 - n), DATA.days[0].day].sort()[1];
+  const days = [];
+  for (let d = first; d <= DATA.today; d = shift(d, 1)) days.push(d);
+  const rows = days.map((d) => byDay.get(d)).filter(Boolean);
+  const before = Array.from({length: n}, (_, i) => byDay.get(shift(DATA.today, 1 - 2 * n + i))).filter(Boolean);
+  const sum = (list, f) => list.reduce((a, d) => a + f(d), 0);
+  const total = (key) => sum(rows, (d) => d.counts[key]);
+  // Comparé seulement si la période d'avant a tous ses relevés, à un près.
+  const versus = (f) => {
+    if (before.length < n - 1) return `sur ${plural(days.length, 'jour', 'jours')}`;
+    const a = sum(before, f);
+    if (a === 0) return 'aucun sur la période d\'avant';
+    const change = Math.round(100 * (sum(rows, f) / a - 1));
+    return `${change > 0 ? '+' : change < 0 ? '−' : ''}${num(Math.abs(change))} % par rapport aux ${n} jours d'avant`;
+  };
+  const back = (key, label) => {
+    const created = sum(rows, (d) => d.retention[key].created);
+    const came = sum(rows, (d) => d.retention[key].back);
+    return tile(label, pct(came, created), created > 0 ? `${num(came)} sur ${plural(created, 'compte', 'comptes')}` : 'pas encore de compte assez ancien');
+  };
+  const evenings = total('evenings');
+  const asked = total('picks') + total('replaces');
+  const launched = total('launches') + total('dailyLaunches');
+  const charts = {
+    visits: chart({title: 'Visites par jour', sub: 'Deux ouvertures à moins de 30 minutes comptent pour une', type: 'bar',
+      series: [{name: 'Visites', color: 'var(--s1)', value: (d) => d.counts.visits}]}, days),
+    active: chart({title: 'Personnes actives', sub: 'Au moins une action dans la journée, ou dans les 7 derniers jours', type: 'line',
+      series: [{name: 'Sur 7 jours', color: 'var(--s1)', value: (d) => d.active7}, {name: 'Dans la journée', color: 'var(--s2)', value: (d) => d.activeDay}]}, days),
+    library: chart({title: 'Films par personne', sub: 'Moyenne sur tous les comptes', type: 'line', digits: 1,
+      series: [{name: 'Galerie', color: 'var(--s1)', value: (d) => d.galleryFilms.mean}, {name: 'Watchlist', color: 'var(--s2)', value: (d) => d.watchlistFilms.mean}]}, days),
+    evenings: chart({title: 'Soirées CinéMatch par jour', sub: 'Commencées, et terminées par un film lancé', type: 'line',
+      series: [{name: 'Commencées', color: 'var(--s1)', value: (d) => d.counts.evenings}, {name: 'Film lancé', color: 'var(--s2)', value: (d) => d.counts.launches}]}, days),
+    runs: chart({title: 'Calculs de l\'algo par jour', sub: 'Les cinq films, les remplaçants et la proposition du jour', type: 'bar',
+      series: [{name: 'Calculs', color: 'var(--s1)', value: runs}]}, days),
+  };
+  const grid = (cls, ...c) => el('div', {className: cls}, ...c);
+  const h2 = (t) => el('h2', {textContent: t});
+
+  const columns = [['Jour', (d) => short(d.day)], ['Comptes', (d) => num(d.accounts)], ['Nouveaux', (d) => num(d.newAccounts)],
+    ['Actifs', (d) => num(d.activeDay)], ['Actifs 7 j', (d) => num(d.active7)], ['Actifs 30 j', (d) => num(d.active30)],
+    ['Visites', (d) => num(d.counts.visits)], ['Galerie', (d) => num(d.galleryFilms.mean, 1)], ['Watchlist', (d) => num(d.watchlistFilms.mean, 1)],
+    ['Soirées', (d) => num(d.counts.evenings)], ['Film lancé', (d) => num(d.counts.launches)], ['Rien ne me tente', (d) => num(d.counts.nothing)],
+    ['Quittées', (d) => num(d.counts.abandons)], ['Calculs', (d) => num(runs(d))], ['Films aimés', (d) => num(d.counts.successes)],
+    ['Cartes Découvrir', (d) => num(d.counts.swipes)]];
+  const open = root.querySelector('details')?.open ?? false;
+  const details = el('details', {open}, el('summary', {textContent: 'Tous les chiffres, jour par jour'}),
+      grid('scroll', el('table', {}, el('thead', {}, el('tr', {}, ...columns.map(([t]) => el('th', {scope: 'col', textContent: t})))),
+          el('tbody', {}, ...[...rows].reverse().map((d) => el('tr', {}, ...columns.map(([, f]) => el('td', {textContent: f(d)}))))))));
+
+  root.replaceChildren(
+      h2('Fréquentation'),
+      grid('tiles',
+          tile('Comptes', num(last.accounts), 'à ce jour'),
+          tile('Nouveaux comptes', num(sum(rows, (d) => d.newAccounts)), versus((d) => d.newAccounts)),
+          tile('Visites', num(total('visits')), versus((d) => d.counts.visits)),
+          tile('Personnes actives sur 30 jours', num(last.active30), `${pct(last.active30, last.accounts)} des comptes`)),
+      grid('charts', charts.visits.card, charts.active.card),
+      h2('Retour après l\'inscription'),
+      grid('tiles', back('d1', 'Revenus le lendemain'), back('d7', 'Revenus 7 jours après'), back('d30', 'Revenus 30 jours après')),
+      h2('Galerie et watchlist'),
+      grid('tiles',
+          tile('Films par galerie', num(last.galleryFilms.mean, 1), half(last.galleryFilms.median)),
+          tile('Films par watchlist', num(last.watchlistFilms.mean, 1), half(last.watchlistFilms.median)),
+          tile('Saisons de séries par galerie', num(last.gallerySeasons.mean, 1), `${num(last.watchlistSeasons.mean, 1)} en watchlist`),
+          tile('Galeries vides', pct(last.emptyGalleries, last.accounts), plural(last.emptyGalleries, 'compte', 'comptes')),
+          tile('Cartes passées dans Découvrir', num(total('swipes')), versus((d) => d.counts.swipes))),
+      grid('charts', charts.library.card),
+      h2('CinéMatch'),
+      grid('tiles',
+          tile('CinéMatch ouvert', pct(last.cinematchOpen, last.accounts), plural(last.cinematchOpen, 'compte', 'comptes')),
+          tile('Soirées commencées', num(evenings), versus((d) => d.counts.evenings)),
+          tile('Terminées par un film', pct(total('launches'), evenings), `${plural(total('launches'), 'soirée', 'soirées')}`),
+          tile('« Rien ne me tente »', pct(total('nothing'), evenings), plural(total('nothing'), 'soirée', 'soirées')),
+          tile('Quittées en route', pct(total('abandons'), evenings), plural(total('abandons'), 'soirée', 'soirées')),
+          tile('Films lancés puis aimés', num(total('successes')), `pour ${plural(launched, 'film lancé', 'films lancés')}, proposition du jour comprise`),
+          tile('Calculs de l\'algo', num(sum(rows, runs)), versus(runs)),
+          tile('Calculs sans résultat', pct(Math.max(0, asked - total('served')), asked), 'erreur, ou aucun film à proposer')),
+      grid('charts', charts.evenings.card, charts.runs.card),
+      details);
+  draws = Object.values(charts).map((c) => c.draw);
+  draws.forEach((d) => d());
+}
+
+document.getElementById('stamp').textContent = `Relevé du ${new Date(DATA.at).toLocaleString('fr-FR', {dateStyle: 'long', timeStyle: 'short'})}. La journée en cours est comprise.`;
+document.getElementById('demo').hidden = !DATA.demo;
+if (DATA.warning) {
+  document.getElementById('warning').hidden = false;
+  document.getElementById('warning').textContent = DATA.warning;
+  document.getElementById('stamp').textContent = document.getElementById('stamp').textContent.replace(' La journée en cours est comprise.', '');
+}
+document.getElementById('range').addEventListener('change', render);
+addEventListener('resize', () => draws.forEach((d) => d()));
+render();
+</script>
+</body>
+</html>

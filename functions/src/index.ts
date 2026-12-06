@@ -27,6 +27,7 @@ import * as engine from './cinematch/engine';
 import * as fiche from './cinematch/fiche';
 import * as facettes from './cinematch/facettes';
 import {loadFichePack, readFilmFiche} from './cinematch/facettes-store';
+import * as metrics from './metrics';
 import * as series from './series';
 import * as deck from './deck/engine';
 import {
@@ -2116,8 +2117,10 @@ export const getDoors = onRequest(
             deceptionsRef(userRef).get(),
           ]);
         const reviewed = reviewedIdsOf(deceptionsSnap);
+        const door = doorStateFrom(gallerySnap, reviewed.size);
+        if (door.unlocked) await metrics.markCineMatchOpen(userRef);
         res.status(200).json({
-          door: doorStateFrom(gallerySnap, reviewed.size),
+          door,
           series_door: seriesDoorStateFrom(tvGallerySnap),
         });
       } catch (error) {
@@ -2445,9 +2448,19 @@ export const recordSessionOutcome = onRequest(
           }
           const step = typeof body.step === 'string' &&
             /^[a-z]{2,20}$/.test(body.step) ? body.step : null;
-          await journalEvening(userRef, format, eveningId, {
-            type: body.kind, ...(step ? {step} : {}),
-          });
+          // La proposition du jour s'ouvre comme une soirée mais n'en est
+          // pas une : les chiffres la comptent à part.
+          const daily = step === 'daily';
+          await Promise.all([
+            journalEvening(userRef, format, eveningId, {
+              type: body.kind, ...(step ? {step} : {}),
+            }),
+            metrics.countActivity(userRef,
+                body.kind === 'start' ?
+                  (daily ? {dailyOpens: 1} : {evenings: 1}) :
+                  body.kind === 'nothing' ? {nothing: 1} :
+                    daily ? {} : {abandons: 1}),
+          ]);
           res.status(200).json({ok: true});
           return;
         }
@@ -2491,6 +2504,10 @@ export const recordSessionOutcome = onRequest(
             journalEvening(userRef, format, eveningId,
                 {type: 'launch', id: tmdbId, rank: film?.rank ?? null},
                 {launchedIds: FieldValue.arrayUnion(tmdbId)}),
+            // Une séance lancée compte une fois, même relancée.
+            metrics.countActivity(userRef, doc.get('launched') ? {} :
+              doc.get('kind') === 'daily' ?
+                {dailyLaunches: 1} : {launches: 1}),
           ]);
           // Le journal d'exposition de CinéMatch : un film choisi n'est
           // jamais mis au repos pour avoir été montré souvent. C'est ce
@@ -5117,6 +5134,8 @@ export const recordSwipes = onRequest(
           });
         }
 
+        await metrics.countActivity(userRef,
+            {swipes: decisions.filter((d) => !d.soft).length});
         res.status(200).json({ok: true, recorded: decisions.length});
       } catch (error) {
         logger.error('recordSwipes failed', {error});
@@ -9447,7 +9466,12 @@ async function journalFilmVerdict(
       (millisOf(b.get('updatedAt')) ?? 0) -
       (millisOf(a.get('updatedAt')) ?? 0))[0];
     const writes: Promise<unknown>[] = [];
+    const liked = (value: unknown) => value === 'loved' || value === 'liked';
     if (latest) {
+      // Redonner son avis ne compte pas un second succès.
+      if (liked(verdict) && !liked(latest.get('verdicts')?.[tmdbId])) {
+        writes.push(metrics.countActivity(userRef, {successes: 1}));
+      }
       writes.push(latest.ref.set({
         updatedAt: now,
         events: FieldValue.arrayUnion(
@@ -10473,6 +10497,7 @@ export const getCineMatchDaily = onRequest(
           return;
         }
 
+        await metrics.countActivity(userRef, {dailyRuns: 1});
         const ctx = tmdb(req, res);
         // La proposition du jour passe par le même classement que les cinq,
         // sans film choisi : la ressemblance aux coups de cœur et la
@@ -12043,6 +12068,10 @@ export const getCineMatchPicks = onRequest(
         const db = getAdmin().firestore();
         const ctx = tmdb(req, res);
         const userRef = db.collection('users').doc(uid);
+        // Compté avant le calcul : l'écart avec `served` dit combien de
+        // calculs n'ont rien rendu, y compris ceux que la mémoire a tués.
+        await metrics.countActivity(userRef,
+            replace ? {replaces: 1} : {picks: 1});
 
         if (format === 'series') {
           const setup = withReplace(
@@ -12067,8 +12096,11 @@ export const getCineMatchPicks = onRequest(
               servedFilms,
               answers,
           );
-          await journalEvening(userRef, 'series', eveningId,
-              picksEvent(sessionId, servedFilms, result.widened));
+          await Promise.all([
+            journalEvening(userRef, 'series', eveningId,
+                picksEvent(sessionId, servedFilms, result.widened)),
+            metrics.countActivity(userRef, {served: 1}),
+          ]);
           res.status(200).json({
             films: picks.map((pick) => cineMatchSeriesJSON(
                 result.enriched.get(pick.fiche.id) as TvMeta)),
@@ -12167,9 +12199,12 @@ export const getCineMatchPicks = onRequest(
               mixed.served,
               {...answers, engine: 'interleaved'},
           );
-          await journalEvening(userRef, 'film', eveningId,
-              picksEvent(sessionId, mixed.served, mixed.widened,
-                  'interleaved'));
+          await Promise.all([
+            journalEvening(userRef, 'film', eveningId,
+                picksEvent(sessionId, mixed.served, mixed.widened,
+                    'interleaved')),
+            metrics.countActivity(userRef, {served: 1}),
+          ]);
           const debug = process.env.FUNCTIONS_EMULATOR === 'true' &&
             body.debug === true ? {
               fiche: picksHistoryFilms(result.ranked.slice(0, 25),
@@ -12213,8 +12248,11 @@ export const getCineMatchPicks = onRequest(
             servedFilms,
             answers,
         );
-        await journalEvening(userRef, 'film', eveningId,
-            picksEvent(sessionId, servedFilms, result.widened));
+        await Promise.all([
+          journalEvening(userRef, 'film', eveningId,
+              picksEvent(sessionId, servedFilms, result.widened)),
+          metrics.countActivity(userRef, {served: 1}),
+        ]);
         // Sur émulateur seulement : le classement complet, pour régler.
         const debug = process.env.FUNCTIONS_EMULATOR === 'true' &&
           body.debug === true ?
@@ -13385,5 +13423,54 @@ export const recordAxisAnswer = onRequest(
         logger.error('recordAxisAnswer failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
+    },
+);
+
+/* ===================================================================== *
+ *  Les chiffres de l'app (voir `metrics.ts`)
+ * ===================================================================== */
+
+/**
+ * Une visite. L'app l'envoie à l'ouverture et au retour après une absence ;
+ * le serveur écarte celle qui suit la précédente de moins de 30 minutes.
+ */
+export const recordVisit = onRequest(
+    {invoker: 'public', timeoutSeconds: 20},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+        const version = (req.body as Record<string, unknown> | undefined)
+            ?.appVersion;
+        const db = getAdmin().firestore();
+        const counted = await metrics.countVisit(db,
+            db.collection('users').doc(uid),
+            typeof version === 'string' ? version.slice(0, 32) : null);
+        res.status(200).json({ok: true, counted});
+      } catch (error) {
+        logger.error('recordVisit failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/** Les totaux de la veille, chaque matin, dans `metrics/{jour}`. */
+export const computeDailyMetrics = onSchedule(
+    {
+      schedule: 'every day 05:00',
+      timeZone: 'Europe/Paris',
+      timeoutSeconds: 1800,
+      memory: '512MiB',
+      retryCount: 2,
+    },
+    async () => {
+      const {firestore, auth} = getAdmin();
+      const result = await metrics.runDailyMetrics(firestore(), auth());
+      logger.info('computeDailyMetrics done',
+          {day: result.day, accounts: result.accounts});
     },
 );
