@@ -9,7 +9,8 @@
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "kpi": "tsc && node scripts/kpi.mjs"
+    "kpi": "tsc && node scripts/kpi.mjs",
+    "kpi:matin": "node scripts/kpi-tableau.mjs --installer"
   },
   "engines": {
     "node": "22"
