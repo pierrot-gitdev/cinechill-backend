@@ -360,6 +360,8 @@ export interface Candidates {
    * ou null sans film choisi.
    */
   fiche: Float64Array | null;
+  /** La même, centrée réduite sur tous : elle ne dépend pas du point. */
+  ficheAll: Float64Array | null;
   /** Le poids de la fiche pour chacun : η · n₀ / (n₀ + n). */
   ficheWeight: Float64Array;
   /** L'avance d'un film qui tient la soirée quand il a fallu élargir. */
@@ -369,19 +371,68 @@ export interface Candidates {
 }
 
 /**
- * Des valeurs centrées réduites, sur les indices donnés.
- * @param {ArrayLike<number>} raw Valeurs.
- * @param {number[]} at Les indices pris en compte.
- * @return {Map<number, number>} Indice → écart à la moyenne, en écarts types.
+ * Écrit dans `out` des valeurs centrées réduites, sur les indices donnés ou
+ * sur tous.
+ * @param {Float64Array} raw Valeurs.
+ * @param {?Int32Array} at Les indices pris en compte, ou null pour tous.
+ * @param {Float64Array} out Indice → écart à la moyenne, en écarts types.
+ * @return {Float64Array} `out`.
  */
-function standardizeAt(
-    raw: ArrayLike<number>, at: number[],
-): Map<number, number> {
-  const n = Math.max(1, at.length);
-  const mean = at.reduce((s, i) => s + raw[i], 0) / n;
-  const sd = Math.sqrt(at.reduce((s, i) => s + (raw[i] - mean) ** 2, 0) / n) ||
-    1;
-  return new Map(at.map((i) => [i, (raw[i] - mean) / sd]));
+function standardizeInto(
+    raw: Float64Array, at: Int32Array | null, out: Float64Array,
+): Float64Array {
+  const size = at ? at.length : raw.length;
+  const n = Math.max(1, size);
+  let sum = 0;
+  for (let j = 0; j < size; j++) sum += raw[at ? at[j] : j];
+  const mean = sum / n;
+  let squares = 0;
+  for (let j = 0; j < size; j++) squares += (raw[at ? at[j] : j] - mean) ** 2;
+  const sd = Math.sqrt(squares / n) || 1;
+  for (let j = 0; j < size; j++) {
+    const i = at ? at[j] : j;
+    out[i] = (raw[i] - mean) / sd;
+  }
+  return out;
+}
+
+/**
+ * Les indices des `count` plus grandes valeurs, de la plus grande à la plus
+ * petite, le plus petit indice d'abord à égalité. Un tas de `count` places :
+ * trier les milliers de films du catalogue pour en garder 200 prenait
+ * l'essentiel du temps des cinq (mesuré le 6 décembre 2026).
+ * @param {Float64Array} values Valeurs.
+ * @param {number} count Nombre voulu.
+ * @return {Int32Array} Indices.
+ */
+function largest(values: Float64Array, count: number): Int32Array {
+  const size = Math.min(count, values.length);
+  const heap = new Int32Array(size);
+  // Vrai si `a` se classe après `b` : le dernier classé est en haut du tas.
+  const after = (a: number, b: number): boolean =>
+    values[a] < values[b] || (values[a] === values[b] && a > b);
+  const sink = (from: number): void => {
+    let at = from;
+    const item = heap[at];
+    for (;;) {
+      let child = 2 * at + 1;
+      if (child >= size) break;
+      if (child + 1 < size && after(heap[child + 1], heap[child])) child++;
+      if (!after(heap[child], item)) break;
+      heap[at] = heap[child];
+      at = child;
+    }
+    heap[at] = item;
+  };
+  for (let i = 0; i < size; i++) heap[i] = i;
+  for (let i = (size >> 1) - 1; i >= 0; i--) sink(i);
+  for (let i = size; i < values.length; i++) {
+    if (after(heap[0], i)) {
+      heap[0] = i;
+      sink(0);
+    }
+  }
+  return heap.sort((a, b) => values[b] - values[a] || a - b);
 }
 
 /**
@@ -410,10 +461,14 @@ export function prepareCandidates(
     similarityOf: ((row: number) => number) | null,
     bonusOf: ((row: number) => number) | null, params: EveningParams,
 ): Candidates {
+  const similarity = similarityOf ?
+    Float64Array.from(rows, similarityOf) : null;
   return {
     rows,
     reception: Float64Array.from(rows, receptionOf),
-    fiche: similarityOf ? Float64Array.from(rows, similarityOf) : null,
+    fiche: similarity,
+    ficheAll: similarity ? standardizeInto(
+        similarity, null, new Float64Array(rows.length)) : null,
     ficheWeight: Float64Array.from(rows, (row) => params.eta *
       params.supportHalf / (params.supportHalf + carte.support[row])),
     bonus: bonusOf ? Float64Array.from(rows, bonusOf) :
@@ -452,27 +507,27 @@ export function scoreCandidates(
     carte: Carte, c: Candidates, e: ArrayLike<number>, params: EveningParams,
 ): Float64Array {
   const n = c.rows.length;
-  const all = Array.from({length: n}, (_, i) => i);
+  const {k} = carte;
   const affinity = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    affinity[i] = dot(carte.vectors, e, carte.k, c.rows[i] * carte.k, 0) /
+    affinity[i] = dot(carte.vectors, e, k, c.rows[i] * k, 0) /
       Math.pow(c.norms[i], params.normPower);
   }
-  const zAll = standardizeAt(affinity, all);
-  const fAll = c.fiche ? standardizeAt(c.fiche, all) : null;
-  const first = (i: number) => (zAll.get(i) as number) +
-    (fAll ? c.ficheWeight[i] * (fAll.get(i) as number) : 0) + c.bonus[i];
-  const pool = all.sort((a, b) => first(b) - first(a) || a - b)
-      .slice(0, SCORE_POOL);
-  const zPool = standardizeAt(affinity, pool);
-  const fPool = c.fiche ? standardizeAt(c.fiche, pool) : null;
-  const rPool = standardizeAt(c.reception, pool);
+  const first = standardizeInto(affinity, null, new Float64Array(n));
+  for (let i = 0; i < n; i++) {
+    first[i] = first[i] +
+      (c.ficheAll ? c.ficheWeight[i] * c.ficheAll[i] : 0) + c.bonus[i];
+  }
+  const pool = largest(first, SCORE_POOL);
+  const zPool = standardizeInto(affinity, pool, new Float64Array(n));
+  const fPool = c.fiche ?
+    standardizeInto(c.fiche, pool, new Float64Array(n)) : null;
+  const rPool = standardizeInto(c.reception, pool, new Float64Array(n));
   const out = new Float64Array(n).fill(-Infinity);
   for (const i of pool) {
     const reception = Math.max(-RECEPTION_CLAMP,
-        Math.min(RECEPTION_CLAMP, rPool.get(i) as number));
-    out[i] = (zPool.get(i) as number) +
-      (fPool ? c.ficheWeight[i] * (fPool.get(i) as number) : 0) +
+        Math.min(RECEPTION_CLAMP, rPool[i]));
+    out[i] = zPool[i] + (fPool ? c.ficheWeight[i] * fPool[i] : 0) +
       params.beta * reception + c.bonus[i];
   }
   return out;
@@ -496,8 +551,11 @@ export function compose(
     carte: Carte, c: Candidates, notes: Float64Array, count: number,
     params: EveningParams,
 ): number[] {
-  const order = Array.from(notes.keys())
-      .filter((i) => notes[i] > -Infinity)
+  const noted: number[] = [];
+  for (let i = 0; i < notes.length; i++) {
+    if (notes[i] > -Infinity) noted.push(i);
+  }
+  const order = noted
       .sort((a, b) => notes[b] - notes[a] || c.rows[a] - c.rows[b])
       .slice(0, COMPOSE_SHORTLIST);
   const chosen: number[] = [];

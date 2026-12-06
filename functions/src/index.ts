@@ -78,6 +78,14 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
  * calcul (trois fois le 8 novembre 2026) et l'app ne recevait aucun film.
  */
 const CARTE_MEMORY = '1GiB';
+/**
+ * Un calcul à la fois par instance (décision de Pierre, 6 décembre 2026).
+ * Une instance n'a qu'un processeur : deux calculs ensemble se ralentissent
+ * l'un l'autre. Les demandes simultanées ouvrent d'autres instances, jusqu'à
+ * `maxInstances`, puis attendent dans la file de Cloud Run. Celle-ci rend 429
+ * après une dizaine de secondes : l'app se remet alors dans la file.
+ */
+const CARTE_RUN = {memory: CARTE_MEMORY, concurrency: 1} as const;
 const DEFAULT_LANGUAGE = 'fr-FR';
 const DEFAULT_REGION = 'FR';
 
@@ -1901,6 +1909,52 @@ async function enrichCandidate(
     logger.warn('enrichCandidate failed, skipping', {id: row.id, error});
     return null;
   }
+}
+
+/** Au-delà, on classe sans les fiches de films qui ne sont pas revenues. */
+const ENRICH_PATIENCE_MS = 1000;
+
+/**
+ * Enrichit plusieurs films à la fois, sans attendre les derniers.
+ *
+ * TMDB rend une fiche en 0,1 s, mais sur quatre-vingts il en traîne souvent
+ * une ou deux, et toute la proposition les attendait (jusqu'à 4 s mesurées
+ * le 6 décembre 2026, 10 s au pire). Passé `ENRICH_PATIENCE_MS`, on continue
+ * dès que les trois quarts sont là ; un film absent est ignoré, comme un film
+ * dont la fiche a échoué.
+ * @param {DiscoverRow[]} rows Les films.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<EnrichedCandidate[]>} Les films enrichis, dans l'ordre.
+ */
+async function enrichRows(
+    rows: DiscoverRow[], ctx: TMDBContext,
+): Promise<EnrichedCandidate[]> {
+  const out: (EnrichedCandidate | null)[] = rows.map(() => null);
+  const enough = Math.ceil(rows.length * 0.75);
+  await new Promise<void>((resolve) => {
+    let settled = 0;
+    let patient = true;
+    const check = (): void => {
+      if (settled === rows.length || (!patient && settled >= enough)) {
+        clearTimeout(timer);
+        resolve();
+      }
+    };
+    const timer = setTimeout(() => {
+      patient = false;
+      check();
+    }, ENRICH_PATIENCE_MS);
+    rows.forEach((row, index) => {
+      // `enrichCandidate` ne rejette jamais.
+      void enrichCandidate(row, ctx).then((candidate) => {
+        out[index] = candidate;
+        settled++;
+        check();
+      });
+    });
+    check();
+  });
+  return out.filter((c): c is EnrichedCandidate => c !== null);
 }
 
 /**
@@ -10448,7 +10502,7 @@ function dayOfYearFrom(day: string): number {
  */
 export const getCineMatchDaily = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60,
-      memory: CARTE_MEMORY},
+      ...CARTE_RUN},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -11089,7 +11143,7 @@ async function nearStarters(
  */
 export const getCineMatchStarters = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30,
-      memory: CARTE_MEMORY},
+      ...CARTE_RUN},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -11575,14 +11629,13 @@ async function buildFilmPickPool(
         !engine.isResting(setup.exposure.get(row.id), setup.now));
   const shortlist =
     preselectPickRows(servable, sources, anchor, PICKS_ENRICH_MAX);
-  const enrichedList = await Promise.all(
-      shortlist.map((row) => enrichCandidate(row, ctx)));
+  const enrichedList = await enrichRows(shortlist, ctx);
 
   const films: engine.EngineFilm[] = [];
   const fiches = new Map<number, fiche.Fiche>();
   const enriched = new Map<number, EnrichedCandidate>();
   for (const candidate of enrichedList) {
-    if (!candidate || !candidate.fiche) continue;
+    if (!candidate.fiche) continue;
     enriched.set(candidate.id, candidate);
     fiches.set(candidate.id, candidate.fiche);
     films.push({
@@ -11844,14 +11897,19 @@ async function runFilmPicks(
       .filter((id) => !lovedIds.includes(id))];
   const chosenIds = [request.anchorId, request.secondId]
       .filter((id): id is number => id !== null);
-  const [gallerySheets, anchorSheets] = await Promise.all([
+  // Le vivier ne dépend que des films choisis : il se prépare pendant que
+  // les fiches de la galerie se lisent.
+  const [gallerySheets, {anchor, second, firstPool}] = await Promise.all([
     loadMovieFiches(db, galleryIds, ctx, PICKS_LOVED_FETCH),
-    loadMovieFiches(db, chosenIds, ctx, 2),
+    loadMovieFiches(db, chosenIds, ctx, 2).then(async (sheets) => {
+      const anchor = request.anchorId ?
+        sheets.get(request.anchorId) ?? null : null;
+      const second = anchor && request.secondId ?
+        sheets.get(request.secondId) ?? null : null;
+      return {anchor, second, firstPool: await buildFilmPickPool(
+          setup, anchor, second, request.style, false, ctx)};
+    }),
   ]);
-  const anchor = request.anchorId ?
-    anchorSheets.get(request.anchorId) ?? null : null;
-  const second = anchor && request.secondId ?
-    anchorSheets.get(request.secondId) ?? null : null;
   const refine = {second, tweak: request.tweak};
   const loved = lovedIds
       .map((id) => gallerySheets.get(id))
@@ -11866,8 +11924,7 @@ async function runFilmPicks(
 
   const constrained = setup.situation.duration !== 'any' ||
     setup.situation.platformIds.length > 0;
-  let pool = await buildFilmPickPool(
-      setup, anchor, second, request.style, false, ctx);
+  let pool = firstPool;
   const facetBonus = request.facetBonus ?? null;
   let ranked = rankPickPool(pool, setup, anchor, loved, reference,
       request.count, refine, facetBonus);
@@ -12001,7 +12058,7 @@ function parsePicksReplace(raw: unknown): CineMatchReplace | null {
  */
 export const getCineMatchPicks = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60,
-      memory: CARTE_MEMORY},
+      ...CARTE_RUN},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -12070,12 +12127,14 @@ export const getCineMatchPicks = onRequest(
         const userRef = db.collection('users').doc(uid);
         // Compté avant le calcul : l'écart avec `served` dit combien de
         // calculs n'ont rien rendu, y compris ceux que la mémoire a tués.
-        await metrics.countActivity(userRef,
+        // L'écriture se fait pendant les lectures qui précèdent le calcul.
+        const counted = metrics.countActivity(userRef,
             replace ? {replaces: 1} : {picks: 1});
 
         if (format === 'series') {
-          const setup = withReplace(
-              await loadSeriesSetup(db, uid, situation, ctx));
+          const [loaded] = await Promise.all([
+            loadSeriesSetup(db, uid, situation, ctx), counted]);
+          const setup = withReplace(loaded);
           const result = await runSeriesPicks(db, setup, request, ctx);
           const picks = result.picks
               .filter((pick) => result.enriched.has(pick.fiche.id));
@@ -12110,12 +12169,27 @@ export const getCineMatchPicks = onRequest(
           return;
         }
 
-        const setup = withReplace(
-            await loadCineMatchSetup(db, uid, situation));
-        const pack = await loadFichePack(db).catch((error) => {
-          logger.error('loadFichePack failed', {error});
-          return null;
-        });
+        // Aucune de ces lectures ne dépend d'une autre. Les deux moteurs
+        // tournent ensemble ; une erreur de la carte laisse la fiche servir
+        // seule, et `config/cinematch` peut n'en garder qu'un.
+        const enginesRead = cineMatchEngines(db);
+        const [loaded, pack, engines, rt, journal] = await Promise.all([
+          loadCineMatchSetup(db, uid, situation),
+          loadFichePack(db).catch((error) => {
+            logger.error('loadFichePack failed', {error});
+            return null;
+          }),
+          enginesRead,
+          enginesRead.then((kept) =>
+            kept !== 'fiche' && carteServes(situation) ?
+              loadCarteRuntime(db).catch((error) => {
+                logger.error('loadCarteRuntime failed', {error});
+                return null;
+              }) : null),
+          eveningEvents(userRef, eveningId),
+          counted,
+        ]);
+        const setup = withReplace(loaded);
         // La facette pèse dans les deux moteurs. Sans paquet de fiches, ou
         // sans fiche pour le film choisi, la soirée se classe comme avant.
         if (facet !== null && anchorId !== null) {
@@ -12125,14 +12199,6 @@ export const getCineMatchPicks = onRequest(
                 pack.get(id) ?? null, anchorFiche, facet);
           }
         }
-        // Les deux moteurs tournent ensemble ; une erreur de la carte laisse
-        // la fiche servir seule. `config/cinematch` peut n'en garder qu'un.
-        const engines = await cineMatchEngines(db);
-        const rt = engines !== 'fiche' && carteServes(situation) ?
-          await loadCarteRuntime(db).catch((error) => {
-            logger.error('loadCarteRuntime failed', {error});
-            return null;
-          }) : null;
         // Les refus motivés de la soirée écartent un genre, une durée, un
         // ton, dans les deux moteurs. Un film gardé qui tombe sous le coup
         // d'un refus est remplacé lui aussi : « Trop long » ne laisse pas en
@@ -12141,7 +12207,7 @@ export const getCineMatchPicks = onRequest(
         // raisons peuvent y arriver après elle, et un film gardé n'est plus
         // refusé, même si son retrait n'y est pas encore.
         const events = [
-          ...await eveningEvents(userRef, eveningId),
+          ...journal,
           ...[...(replace?.reasons ?? [])].map(([id, reason]) =>
             ({type: 'pass', id, reason})),
           ...(replace?.keepIds ?? []).map((id) => ({type: 'unpass', id})),
@@ -12192,6 +12258,10 @@ export const getCineMatchPicks = onRequest(
             }
             return;
           }
+          // Les raisons se lisent pendant que la soirée s'enregistre.
+          const reasonsRead = fiveReasons(db,
+              mixed.drafted.map((entry) => entry.id), {anchorId, facet,
+                entries: setup.gallery.entries, language: ctx.language});
           const sessionId = await writeFiveHistory(
               userRef.collection('recommendationHistory'),
               replace,
@@ -12215,9 +12285,7 @@ export const getCineMatchPicks = onRequest(
                 propensity: fromCarte.propensity.get(id) ?? null,
               })),
             } : undefined;
-          const reasons = await fiveReasons(db,
-              mixed.drafted.map((entry) => entry.id), {anchorId, facet,
-                entries: setup.gallery.entries, language: ctx.language});
+          const reasons = await reasonsRead;
           res.status(200).json({
             films: mixed.drafted.map((entry) => cineMatchFiveFilmWithReason(
                 mixed.enrichedOf(entry.id) as EnrichedCandidate, reasons)),
@@ -12239,6 +12307,9 @@ export const getCineMatchPicks = onRequest(
           }
           return;
         }
+        const reasonsRead = fiveReasons(db,
+            picks.map((pick) => pick.fiche.id), {anchorId, facet,
+              entries: setup.gallery.entries, language: ctx.language});
         const servedFilms = picksHistoryFilms(picks, result.sources,
             (id) => result.enriched.get(id)?.title ?? null);
         const sessionId = await writeFiveHistory(
@@ -12258,9 +12329,7 @@ export const getCineMatchPicks = onRequest(
           body.debug === true ?
           picksHistoryFilms(result.ranked.slice(0, 25), result.sources,
               (id) => result.enriched.get(id)?.title ?? null) : undefined;
-        const reasons = await fiveReasons(db,
-            picks.map((pick) => pick.fiche.id), {anchorId, facet,
-              entries: setup.gallery.entries, language: ctx.language});
+        const reasons = await reasonsRead;
         res.status(200).json({
           films: picks.map((pick) => cineMatchFiveFilmWithReason(
               result.enriched.get(pick.fiche.id) as EnrichedCandidate,
@@ -12783,9 +12852,7 @@ async function servableCarteFilms(
     round++) {
     const batch = ids.slice(at, at + need - out.size + 3);
     at += batch.length;
-    const enriched = (await Promise.all(batch.map((id) =>
-      enrichCandidate({id}, ctx))))
-        .filter((c): c is EnrichedCandidate => c !== null);
+    const enriched = await enrichRows(batch.map((id) => ({id})), ctx);
     const servable = await servableRows(db, enriched, ctx);
     for (const candidate of servable) {
       if (situation.company === 'family' && !engine.familyAllows(
@@ -13298,7 +13365,7 @@ const AXIS_QUESTION_MAX_PROXIMITY = 0.9;
  * incertain : c'est elle qui lui apprend le plus.
  */
 export const getAxisQuestion = onRequest(
-    {invoker: 'public', timeoutSeconds: 30, memory: CARTE_MEMORY},
+    {invoker: 'public', timeoutSeconds: 30, ...CARTE_RUN},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
