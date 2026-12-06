@@ -69,6 +69,14 @@ setGlobalOptions({maxInstances: 10, region: 'europe-west1'});
 const tmdbApiKey = defineSecret('TMDB_API_KEY');
 
 const TMDB_BASE = 'https://api.themoviedb.org/3';
+
+/**
+ * La mémoire des fonctions qui chargent la carte des films. Carte, index et
+ * fiches tiennent dans 240 Mo au repos et montent à près de 500 pendant un
+ * calcul. Aux 256 Mo par défaut, `getCineMatchPicks` était coupée en plein
+ * calcul (trois fois le 8 novembre 2026) et l'app ne recevait aucun film.
+ */
+const CARTE_MEMORY = '1GiB';
 const DEFAULT_LANGUAGE = 'fr-FR';
 const DEFAULT_REGION = 'FR';
 
@@ -9511,6 +9519,12 @@ interface CineMatchReplace {
   seenIds: number[];
   /** Les films écartés (« Pas celui-là ») : un remplaçant chacun aussi. */
   refusedIds?: number[];
+  /**
+   * Pourquoi, film par film. La raison part aussi par `recordSessionOutcome`,
+   * mais ce second appel peut arriver après la demande de remplacement : la
+   * demande porte donc ses propres raisons.
+   */
+  reasons?: Map<number, RefusalReason>;
 }
 
 /**
@@ -9953,11 +9967,14 @@ function darknessOf(fiche: facettes.FilmFiche): number {
  * @param {Array<Object>} events Les événements de la soirée.
  * @param {?CarteRuntime} rt La carte.
  * @param {?Map<number, facettes.FilmFiche>} pack Les fiches.
+ * @param {?number} wantedGenre Le genre qu'on vient de redemander : choisir
+ *   un film de départ de ce genre après « Pas ce genre » lève ce refus.
  * @return {?function(engine.EngineFilm): boolean} Le filtre, ou null.
  */
 function eveningAvoid(
     events: Record<string, unknown>[], rt: CarteRuntime | null,
     pack: Map<number, facettes.FilmFiche> | null,
+    wantedGenre: number | null = null,
 ): ((film: engine.EngineFilm) => boolean) | null {
   const genres = new Set<number>();
   let maxRuntime = Infinity;
@@ -9991,19 +10008,22 @@ function eveningAvoid(
       minDarkness = Math.max(minDarkness, darknessOf(sheet) + 1);
     }
   }
+  if (wantedGenre !== null) genres.delete(wantedGenre);
   if (genres.size === 0 && maxRuntime === Infinity &&
       maxDarkness === Infinity && minDarkness === -Infinity) {
     return null;
   }
   return (film) => {
     if (film.genreIds.length > 0 && genres.has(film.genreIds[0])) return true;
-    if (film.runtime !== null && film.runtime > maxRuntime) return true;
+    // Une durée ou un ton inconnus ne tiennent pas la promesse (« On cherche
+    // plus court », « plus léger ») : le film est écarté lui aussi.
+    if (maxRuntime < Infinity &&
+        (film.runtime === null || film.runtime > maxRuntime)) return true;
+    if (maxDarkness === Infinity && minDarkness === -Infinity) return false;
     const sheet = pack?.get(film.id);
-    if (sheet) {
-      const dark = darknessOf(sheet);
-      if (dark > maxDarkness || dark < minDarkness) return true;
-    }
-    return false;
+    if (!sheet) return true;
+    const dark = darknessOf(sheet);
+    return dark > maxDarkness || dark < minDarkness;
   };
 }
 
@@ -10403,7 +10423,8 @@ function dayOfYearFrom(day: string): number {
  * proposition : on en tire une autre, qui devient celle du jour.
  */
 export const getCineMatchDaily = onRequest(
-    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60,
+      memory: CARTE_MEMORY},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -10433,11 +10454,16 @@ export const getCineMatchDaily = onRequest(
         const db = getAdmin().firestore();
         const userRef = db.collection('users').doc(uid);
         const dailyRef = userRef.collection('cinematch').doc(store.daily);
-        const stored = await dailyRef.get();
+        const [stored, refusedForever] = await Promise.all([
+          dailyRef.get(), loadRefusedForever(userRef, format),
+        ]);
         const storedFilm = stored.get('film');
-        const storedSeen = seenId !== null &&
-          Number(stored.get('tmdbId')) === seenId;
+        const storedId = Number(stored.get('tmdbId'));
+        const storedSeen = seenId !== null && storedId === seenId;
+        // « Il ne me dit rien » vaut aussi pour la proposition du jour, même
+        // quand elle a été choisie avant le refus.
         if (stored.get('date') === today && !storedSeen &&
+            !refusedForever.includes(storedId) &&
             typeof storedFilm === 'object' && storedFilm !== null) {
           await journalEvening(userRef, format, eveningId, {
             type: 'daily', situation, served: [Number(stored.get('tmdbId'))],
@@ -10499,7 +10525,7 @@ export const getCineMatchDaily = onRequest(
           }) : null;
         if (rt && engine.seededRandom(`${uid}:${today}:daily-engine`)() < 0.5) {
           const daily = await carteDaily(db, rt, uid, situation, today,
-              seenId, ctx)
+              seenId, refusedForever, ctx)
               .catch((error) => {
                 logger.error('carteDaily failed', {error});
                 return null;
@@ -11037,7 +11063,8 @@ async function nearStarters(
  * retouches de « Comme Heat, mais… ? » qui ont un sens pour lui.
  */
 export const getCineMatchStarters = onRequest(
-    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30},
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30,
+      memory: CARTE_MEMORY},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -11923,12 +11950,20 @@ function parsePicksReplace(raw: unknown): CineMatchReplace | null {
   if (seenIds.length + refusedIds.length === 0) return null;
   const sessionId = typeof record.sessionId === 'string' &&
     /^[A-Za-z0-9]{1,64}$/.test(record.sessionId) ? record.sessionId : null;
+  const rawReasons = typeof record.reasons === 'object' &&
+    record.reasons !== null ? record.reasons as Record<string, unknown> : {};
+  const reasons = new Map<number, RefusalReason>();
+  for (const id of refusedIds) {
+    const reason = refusalReasonOf(rawReasons[String(id)]);
+    if (reason) reasons.set(id, reason);
+  }
   return {
     sessionId,
     keepIds: parseTmdbIdList(record.keepIds, 5).filter((id) =>
       !seenIds.includes(id) && !refusedIds.includes(id)),
     seenIds,
     refusedIds,
+    reasons,
   };
 }
 
@@ -11940,7 +11975,8 @@ function parsePicksReplace(raw: unknown): CineMatchReplace | null {
  * renvoie que les remplaçants, dans l'ordre, et complète la même séance.
  */
 export const getCineMatchPicks = onRequest(
-    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60,
+      memory: CARTE_MEMORY},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -12069,12 +12105,25 @@ export const getCineMatchPicks = onRequest(
         // ton, dans les deux moteurs. Un film gardé qui tombe sous le coup
         // d'un refus est remplacé lui aussi : « Trop long » ne laisse pas en
         // place un film plus long encore (décision du 13 novembre 2026).
-        const events = await eveningEvents(userRef, eveningId);
+        // La demande de remplacement a le dernier mot sur le journal : ses
+        // raisons peuvent y arriver après elle, et un film gardé n'est plus
+        // refusé, même si son retrait n'y est pas encore.
+        const events = [
+          ...await eveningEvents(userRef, eveningId),
+          ...[...(replace?.reasons ?? [])].map(([id, reason]) =>
+            ({type: 'pass', id, reason})),
+          ...(replace?.keepIds ?? []).map((id) => ({type: 'unpass', id})),
+        ] as Record<string, unknown>[];
         const hasReasons = events.some((event) => event.type === 'pass' &&
           refusalReasonOf(event.reason) !== null);
         const info = rt ?? (hasReasons ?
           await loadCarteRuntime(db).catch(() => null) : null);
-        setup.avoid = hasReasons ? eveningAvoid(events, info, pack) : null;
+        const anchorRow = anchorId !== null ?
+          info?.carte.index.get(anchorId) : undefined;
+        const wantedGenre = !replace && info && anchorRow !== undefined ?
+          info.carte.films[anchorRow].genres[0] ?? null : null;
+        setup.avoid = hasReasons ?
+          eveningAvoid(events, info, pack, wantedGenre) : null;
         const dropped: number[] = [];
         if (replace && setup.avoid && info) {
           for (const id of replace.keepIds) {
@@ -13126,13 +13175,14 @@ async function carteNear(
  * @param {string} day Le jour, à Paris.
  * @param {?number} seenId Le film du jour que la personne vient de ranger
  *   dans sa galerie, écarté même si la galerie ne le montre pas encore.
+ * @param {number[]} refused Les films écartés pour toujours.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
  * @return {Promise<?Object>} Le film et sa probabilité d'affichage.
  */
 async function carteDaily(
     db: Firestore, rt: CarteRuntime, uid: string,
     situation: CineMatchSituationPayload, day: string, seenId: number | null,
-    ctx: TMDBContext,
+    refused: number[], ctx: TMDBContext,
 ): Promise<{candidate: EnrichedCandidate; propensity: number | null} | null> {
   const userRef = db.collection('users').doc(uid);
   const now = Date.now();
@@ -13156,8 +13206,8 @@ async function carteDaily(
   const point = carteEveningPoint(rt, gallery, [], () => null);
   const filtered = carteCandidateRows(rt, {
     situation,
-    excluded: seenId === null ? gallery.seen :
-      new Set([...gallery.seen, seenId]),
+    excluded: new Set([...gallery.seen, ...refused,
+      ...(seenId === null ? [] : [seenId])]),
     exposure,
     now,
     anchor: null,
@@ -13210,7 +13260,7 @@ const AXIS_QUESTION_MAX_PROXIMITY = 0.9;
  * incertain : c'est elle qui lui apprend le plus.
  */
 export const getAxisQuestion = onRequest(
-    {invoker: 'public', timeoutSeconds: 30},
+    {invoker: 'public', timeoutSeconds: 30, memory: CARTE_MEMORY},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
