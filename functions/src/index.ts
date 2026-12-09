@@ -646,8 +646,11 @@ export const getMovieDetails = onRequest(
 
         const cast = Array.isArray(data.credits?.cast) ?
           data.credits.cast.slice(0, 15).map((c: {
-            name?: unknown; character?: unknown; profile_path?: unknown
+            id?: unknown; name?: unknown; character?: unknown;
+            profile_path?: unknown
           }) => ({
+            // L'identifiant ouvre la filmographie de l'acteur dans l'app.
+            id: typeof c.id === 'number' ? c.id : null,
             name: typeof c.name === 'string' ? c.name : '',
             character: typeof c.character === 'string' ? c.character : null,
             profile_path:
@@ -945,6 +948,7 @@ export const getTvDetails = onRequest(
                 const roles = Array.isArray(member.roles) ?
                   member.roles as {character?: unknown}[] : [];
                 return {
+                  id: typeof member.id === 'number' ? member.id : null,
                   name: typeof member.name === 'string' ? member.name : '',
                   character: typeof roles[0]?.character === 'string' ?
                     roles[0].character : null,
@@ -4222,6 +4226,165 @@ export const getCollection = onRequest(
       } catch (error) {
         if (sendTMDBError(error, res)) return;
         logger.error('getCollection failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/* ===================================================================== *
+ *  La filmographie d'un acteur, ouverte depuis le casting d'une fiche
+ * ===================================================================== */
+
+/**
+ * Les genres TMDB des émissions où un acteur paraît sous son propre nom :
+ * talk-shows, journaux, téléréalité. Ce ne sont pas des rôles, et une
+ * actrice connue en compte des dizaines.
+ */
+const PERSON_NON_ROLE_TV_GENRES = new Set([10763, 10764, 10767]);
+
+/** Un rôle « dans son propre rôle » : cérémonies, making-of, documentaires. */
+const PERSON_SELF_ROLE =
+  /\b(self|himself|herself|themselves|lui-même|elle-même)\b/i;
+
+/** Au-delà, la liste ne se lit plus : on garde les plus récents. */
+const PERSON_CREDITS_LIMIT = 400;
+
+/** Un film ou une série de la filmographie, tel que l'app le lit. */
+interface PersonCredit {
+  media_type: 'movie' | 'tv';
+  id: number;
+  title: string;
+  overview: string | null;
+  poster_path: string | null;
+  vote_average: number | null;
+  vote_count: number | null;
+  genre_ids: number[];
+  release_date: string | null;
+  character: string | null;
+}
+
+/** La réponse de `getPersonCredits`. */
+interface PersonCreditsJSON {
+  id: number;
+  name: string;
+  profile_path: string | null;
+  credits: PersonCredit[];
+}
+
+/**
+ * Lit la réponse TMDB d'une personne et de ses `combined_credits`.
+ *
+ * On ne garde que les rôles : un film ou une série où l'acteur joue un
+ * personnage. Un même titre revient une fois par rôle chez TMDB ; il n'en
+ * reste qu'une ligne, qui nomme les personnages ensemble. Les plus récents
+ * passent en tête, les titres sans date à la fin.
+ * @param {Record<string, unknown>} data Réponse brute de `/person/{id}`.
+ * @return {PersonCreditsJSON} La filmographie, prête à servir.
+ */
+function personCreditsJSON(data: Record<string, unknown>): PersonCreditsJSON {
+  const combined = data.combined_credits as {cast?: unknown} | undefined;
+  const raw = Array.isArray(combined?.cast) ?
+    combined?.cast as Record<string, unknown>[] : [];
+
+  const byKey = new Map<string, PersonCredit>();
+  for (const entry of raw) {
+    const mediaType = entry.media_type;
+    if (mediaType !== 'movie' && mediaType !== 'tv') continue;
+    if (entry.adult === true) continue;
+    const id = entry.id;
+    if (typeof id !== 'number' || !Number.isInteger(id)) continue;
+
+    const title = mediaType === 'movie' ? entry.title : entry.name;
+    if (typeof title !== 'string' || title.length === 0) continue;
+
+    const genreIds = Array.isArray(entry.genre_ids) ?
+      (entry.genre_ids as unknown[])
+          .filter((g): g is number => typeof g === 'number') : [];
+    if (mediaType === 'tv' &&
+        genreIds.some((g) => PERSON_NON_ROLE_TV_GENRES.has(g))) {
+      continue;
+    }
+
+    const character = typeof entry.character === 'string' &&
+      entry.character.trim().length > 0 ? entry.character.trim() : null;
+    if (character && PERSON_SELF_ROLE.test(character)) continue;
+
+    const key = `${mediaType}-${id}`;
+    const known = byKey.get(key);
+    if (known) {
+      if (character && known.character !== character &&
+          !(known.character ?? '').split(' / ').includes(character)) {
+        known.character = known.character ?
+          `${known.character} / ${character}` : character;
+      }
+      continue;
+    }
+
+    const date = mediaType === 'movie' ?
+      entry.release_date : entry.first_air_date;
+    byKey.set(key, {
+      media_type: mediaType,
+      id,
+      title,
+      overview: typeof entry.overview === 'string' && entry.overview ?
+        entry.overview : null,
+      poster_path: typeof entry.poster_path === 'string' ?
+        entry.poster_path : null,
+      vote_average: typeof entry.vote_average === 'number' ?
+        entry.vote_average : null,
+      vote_count: typeof entry.vote_count === 'number' ?
+        entry.vote_count : null,
+      genre_ids: genreIds,
+      release_date: typeof date === 'string' && date.length >= 4 ?
+        date : null,
+      character,
+    });
+  }
+
+  // Les dates TMDB sont des chaînes `YYYY-MM-DD` : elles se comparent
+  // comme des chaînes.
+  const credits = Array.from(byKey.values()).sort((a, b) => {
+    if (a.release_date === b.release_date) return 0;
+    if (a.release_date === null) return 1;
+    if (b.release_date === null) return -1;
+    return a.release_date < b.release_date ? 1 : -1;
+  }).slice(0, PERSON_CREDITS_LIMIT);
+
+  return {
+    id: typeof data.id === 'number' ? data.id : 0,
+    name: typeof data.name === 'string' ? data.name : '',
+    profile_path: typeof data.profile_path === 'string' ?
+      data.profile_path : null,
+    credits,
+  };
+}
+
+/**
+ * Les films et séries où un acteur a joué, pour la feuille qui s'ouvre
+ * depuis le casting. Un seul appel TMDB, mis en cache comme une fiche.
+ */
+export const getPersonCredits = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public'},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'GET') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        if (!await passesAppCheck(req, res)) return;
+
+        const idRaw = Number(req.query.id);
+        if (!Number.isFinite(idRaw) || idRaw <= 0) {
+          res.status(400).json({error: 'invalid_id'});
+          return;
+        }
+
+        const data = await tmdbGET(`/person/${Math.floor(idRaw)}`,
+            {append_to_response: 'combined_credits'}, tmdb(req, res));
+        res.status(200).json(personCreditsJSON(data));
+      } catch (error) {
+        if (sendTMDBError(error, res)) return;
+        logger.error('getPersonCredits failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
     },
