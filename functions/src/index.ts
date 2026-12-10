@@ -8500,11 +8500,17 @@ export const getPublicProfile = onRequest(
           });
         }
 
-        // Les plus récemment ajoutés, affiche obligatoire.
+        // Les plus récemment ajoutés, affiche obligatoire. Chaque affiche
+        // porte de quoi ouvrir la fiche du film (identifiant TMDB, date,
+        // genres, note) ; une app plus ancienne ignore ces champs.
         const posters = liked
             .map((doc) => ({
               posterPath: doc.get('posterPath') as string | null,
               title: doc.get('title') as string | null,
+              tmdbId: doc.get('tmdbId'),
+              releaseDate: doc.get('releaseDate'),
+              genreIds: doc.get('genreIds'),
+              voteAverage: doc.get('voteAverage'),
               addedAt: doc.get('addedAt'),
             }))
             .filter((row) => !!row.posterPath)
@@ -8516,7 +8522,17 @@ export const getPublicProfile = onRequest(
               return tb - ta;
             })
             .slice(0, PUBLIC_PROFILE_POSTERS)
-            .map((row) => ({posterPath: row.posterPath, title: row.title}));
+            .map((row) => ({
+              posterPath: row.posterPath,
+              title: row.title,
+              tmdbId: typeof row.tmdbId === 'number' ? row.tmdbId : null,
+              releaseDate: typeof row.releaseDate === 'string' ?
+                row.releaseDate : null,
+              genreIds: Array.isArray(row.genreIds) ?
+                row.genreIds.filter((id) => typeof id === 'number') : [],
+              voteAverage: typeof row.voteAverage === 'number' ?
+                row.voteAverage : null,
+            }));
 
         res.status(200).json({
           uid: targetUid,
@@ -8532,6 +8548,83 @@ export const getPublicProfile = onRequest(
         });
       } catch (error) {
         logger.error('getPublicProfile failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/**
+ * La galerie complète d'un profil, pour l'écran « Sa galerie ».
+ *
+ * `getPublicProfile` n'en donne qu'une douzaine d'affiches. Ici, tous les
+ * films, avec ce qu'il faut pour les ranger comme la galerie de l'app (année,
+ * genres, note TMDB, date d'ajout). Mêmes règles que le profil : qui a été
+ * bloqué ne voit rien, et un film « pas aimé » n'y figure pas, puisque la
+ * galerie publique se lit comme des goûts. La watchlist ne sort jamais.
+ */
+export const getPublicGallery = onRequest(
+    {invoker: 'public', timeoutSeconds: 60},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const targetUid = req.body?.targetUid;
+        if (typeof targetUid !== 'string' || !targetUid) {
+          res.status(400).json({error: 'invalid_target'});
+          return;
+        }
+
+        const db = getAdmin().firestore();
+        const [profileSnap, gallerySnap, blockerSnap] = await Promise.all([
+          db.collection('publicProfiles').doc(targetUid).get(),
+          filmsIn(
+              db.collection('users').doc(targetUid).collection('gallery'),
+          ).get(),
+          targetUid === uid ? null : blockRef(db, targetUid, uid).get(),
+        ]);
+
+        if (!profileSnap.exists || blockerSnap?.exists) {
+          res.status(404).json({error: 'target_not_found'});
+          return;
+        }
+
+        const items = gallerySnap.docs
+            .filter((doc) => !(doc.get('dislikedAt') instanceof Timestamp))
+            .flatMap((doc) => {
+              const tmdbId = doc.get('tmdbId');
+              const title = doc.get('title');
+              if (typeof tmdbId !== 'number' || typeof title !== 'string') {
+                return [];
+              }
+              const addedAt = doc.get('addedAt');
+              const genreIds = doc.get('genreIds');
+              const voteAverage = doc.get('voteAverage');
+              const releaseDate = doc.get('releaseDate');
+              const posterPath = doc.get('posterPath');
+              return [{
+                tmdbId,
+                title,
+                posterPath: typeof posterPath === 'string' ? posterPath : null,
+                voteAverage: typeof voteAverage === 'number' ?
+                  voteAverage : null,
+                genreIds: Array.isArray(genreIds) ?
+                  genreIds.filter((id) => typeof id === 'number') : [],
+                releaseDate: typeof releaseDate === 'string' ?
+                  releaseDate : null,
+                addedAt: addedAt instanceof Timestamp ?
+                  addedAt.toMillis() : null,
+                loved: doc.get('lovedAt') instanceof Timestamp,
+              }];
+            });
+
+        res.status(200).json({uid: targetUid, items});
+      } catch (error) {
+        logger.error('getPublicGallery failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
     },
