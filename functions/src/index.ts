@@ -6371,20 +6371,21 @@ export const searchTitles = onRequest(
 // ===========================================================================
 // Partage d'une vidéo — resolveSharedLink, addSharedToWatchlist
 //
-// L'extension de partage de l'app envoie le lien d'une vidéo TikTok,
-// Instagram ou YouTube. Le premier point d'entrée propose les films dont la
-// légende parle ; le second range celui qu'on a choisi dans la liste « À
-// voir », en gardant le lien de la vidéo. Voir `shared-link.ts`.
+// L'extension de partage, ou le champ « Ajouter depuis une vidéo » de l'app,
+// envoie le lien d'une vidéo TikTok (TikTok seulement depuis le 10 décembre
+// 2026). Le premier point d'entrée propose les films dont la vidéo parle ;
+// le second range celui qu'on a choisi dans la liste « À voir », en gardant
+// le lien de la vidéo. Voir `shared-link.ts`.
 // ===========================================================================
 
 /** Candidats rendus au plus par resolveSharedLink. */
-const SHARED_CANDIDATES_MAX = 6;
-/** Longueur gardée du texte lu ou entendu dans une vidéo. */
-const SHARED_ANALYSIS_MAX = 4000;
+const SHARED_CANDIDATES_MAX = 8;
 /** Recherches TMDB tirées d'une même source (légende, écran, oral). */
 const SHARED_QUERIES_PER_SOURCE = 6;
+/** Recherches TMDB tirées de la transcription de ce qui est dit. */
+const SHARED_QUERIES_SPOKEN = 12;
 /** Recherches TMDB lancées au plus pour un partage. */
-const SHARED_QUERIES_MAX = 14;
+const SHARED_QUERIES_MAX = 20;
 /** Vidéos gardées au plus sur une même entrée de watchlist. */
 const SHARED_SOURCES_MAX = 5;
 
@@ -6411,32 +6412,36 @@ export const resolveSharedLink = onRequest(
         if (!uid) return;
 
         const text = sharedLink.cleanText(req.body?.text);
-        // Ce que l'extension a lu sur les images et entendu dans le son
-        // d'une vidéo partagée en fichier. L'analyse se fait sur le
-        // téléphone ; seul le texte arrive ici.
-        const screenText = sharedLink.cleanText(
-            req.body?.screen_text, SHARED_ANALYSIS_MAX);
-        const speech = sharedLink.cleanText(
-            req.body?.speech, SHARED_ANALYSIS_MAX);
+        // Un lien TikTok, rien d'autre : sans lui, il n'y a ni transcription
+        // ni texte posé sur la vidéo à lire.
         const parsed = sharedLink.parseSharedURL(req.body?.url);
-        if (!parsed && !text && !screenText && !speech) {
+        if (!parsed) {
           res.status(400).json({error: 'unsupported_link'});
           return;
         }
 
-        const facts = parsed ?
-          await sharedLink.fetchVideoFacts(parsed.url) : null;
-        const caption = facts?.caption ?? sharedTextWithoutURL(text);
+        const facts = await sharedLink.fetchVideoFacts(parsed.url);
+        const caption = facts.caption ?? sharedTextWithoutURL(text);
+        // La page porte le texte posé sur la vidéo et la transcription de ce
+        // qui est dit : la vidéo n'est pas téléchargée.
+        const screenText = facts.screenText;
+        const speech = facts.speech;
 
         // Le texte écrit sur la vidéo d'abord : c'est là que les créateurs
         // posent le titre. La légende ensuite, l'oral en dernier, parce que
         // la transcription écorche souvent les titres anglais.
         const queries: string[] = [];
         const seenQueries = new Set<string>();
-        for (const source of [screenText, caption, speech]) {
+        const sources: [string | null, number, boolean][] = [
+          [screenText, SHARED_QUERIES_PER_SOURCE, false],
+          [caption, SHARED_QUERIES_PER_SOURCE, false],
+          // Une vidéo parlée cite souvent cinq films ou plus.
+          [speech, SHARED_QUERIES_SPOKEN, true],
+        ];
+        for (const [source, limit, spoken] of sources) {
           if (!source) continue;
           for (const query of sharedLink.captionQueries(
-              source, SHARED_QUERIES_PER_SOURCE)) {
+              source, limit, spoken)) {
             const key = sharedLink.normalizeForMatch(query);
             if (seenQueries.has(key)) continue;
             seenQueries.add(key);
@@ -6499,10 +6504,12 @@ export const resolveSharedLink = onRequest(
         );
 
         res.status(200).json({
-          platform: facts?.platform ?? null,
-          source_url: facts?.url ?? null,
-          author: facts?.author ?? null,
+          platform: facts.platform,
+          source_url: facts.url,
+          author: facts.author,
           caption: caption ? caption.slice(0, 400) : null,
+          screen_text: screenText ? screenText.slice(0, 600) : null,
+          speech: speech ? speech.slice(0, 1200) : null,
           query: queries[0] ?? null,
           results: rows.map((row) => ({
             ...homeRowToJSON(row),

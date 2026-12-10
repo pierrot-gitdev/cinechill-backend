@@ -1,7 +1,7 @@
 /**
  * Le partage d'une vidéo vers Cinechill : de quel film parle-t-elle ?
  *
- * Le bouton Partager de TikTok ou d'Instagram n'envoie qu'un lien. Ce module
+ * Le bouton Partager de TikTok n'envoie qu'un lien. Ce module
  * en tire la légende publique de la vidéo, puis, de la légende, les morceaux
  * de texte qui ont une chance d'être un titre. La recherche TMDB elle-même
  * reste dans `index.ts`, avec le reste des appels à TMDB.
@@ -12,8 +12,14 @@
  * 10 décembre 2026.
  */
 
-/** Les sources qu'on sait lire. Toute autre adresse est refusée. */
-export type SharedPlatform = 'tiktok' | 'instagram' | 'youtube';
+/**
+ * Les sources qu'on sait lire. Toute autre adresse est refusée.
+ *
+ * TikTok seulement depuis le 10 décembre 2026 (décision de Pierre) : sa page
+ * publique porte la transcription et le texte posé sur la vidéo. Instagram
+ * ne donne rien sans compte connecté, et YouTube n'a jamais été visé.
+ */
+export type SharedPlatform = 'tiktok';
 
 /**
  * Les hôtes qu'on accepte de joindre, et seulement ceux-là.
@@ -29,12 +35,6 @@ const HOSTS: Record<string, SharedPlatform> = {
   'm.tiktok.com': 'tiktok',
   'vm.tiktok.com': 'tiktok',
   'vt.tiktok.com': 'tiktok',
-  'instagram.com': 'instagram',
-  'www.instagram.com': 'instagram',
-  'youtube.com': 'youtube',
-  'www.youtube.com': 'youtube',
-  'm.youtube.com': 'youtube',
-  'youtu.be': 'youtube',
 };
 
 /** Longueur maximale d'une adresse reçue. */
@@ -80,16 +80,14 @@ export function parseSharedURL(
 
 /**
  * L'adresse qu'on garde sur la fiche : sans les paramètres de suivi que les
- * applications ajoutent au partage (`igsh`, `_t`, `is_from_webapp`…). Pour
- * YouTube, l'identifiant de la vidéo est dans `v` et doit rester.
+ * applications ajoutent au partage (`_t`, `_r`, `is_from_webapp`…).
  * @param {URL} url Adresse après redirections.
  * @return {string} Adresse propre.
  */
 export function canonicalURL(url: URL): string {
   const clean = new URL(url.toString());
-  const keep = platformOf(url) === 'youtube' ? ['v'] : [];
   for (const key of [...clean.searchParams.keys()]) {
-    if (!keep.includes(key)) clean.searchParams.delete(key);
+    clean.searchParams.delete(key);
   }
   clean.hash = '';
   return clean.toString();
@@ -99,6 +97,10 @@ export function canonicalURL(url: URL): string {
 interface PageFacts {
   caption: string | null;
   author: string | null;
+  /** Le texte posé sur la vidéo avec l'outil texte de la plateforme. */
+  screenText?: string | null;
+  /** L'adresse de la transcription de ce qui est dit, quand il y en a une. */
+  subtitleURL?: string | null;
 }
 
 /** Ce qu'une plateforme dit publiquement d'une vidéo. */
@@ -107,7 +109,14 @@ export interface VideoFacts {
   url: string;
   caption: string | null;
   author: string | null;
+  /** Le texte posé sur la vidéo (TikTok seulement). */
+  screenText: string | null;
+  /** Ce qui est dit, d'après la transcription de la plateforme (TikTok). */
+  speech: string | null;
 }
+
+/** Longueur gardée d'une transcription. */
+export const TRANSCRIPT_MAX = 4000;
 
 /**
  * Un appel à une plateforme, borné dans le temps.
@@ -159,7 +168,7 @@ export async function resolveRedirects(start: URL): Promise<URL> {
 }
 
 /**
- * Lit une réponse oEmbed (TikTok, YouTube) : `title` est la légende de la
+ * Lit une réponse oEmbed de TikTok : `title` est la légende de la
  * vidéo, `author_name` son auteur.
  * @param {string} endpoint Adresse oEmbed complète.
  * @return {Promise<PageFacts>} Légende et auteur.
@@ -178,84 +187,6 @@ async function readOEmbed(
   } catch {
     return {caption: null, author: null};
   }
-}
-
-/**
- * Lit les balises Open Graph d'une page Instagram.
- *
- * Instagram n'a pas d'oEmbed ouvert : il demande une application Meta
- * validée. La page publique d'un réel porte souvent la légende dans
- * `og:description`, sous la forme `123 likes, 4 comments - pseudo on June 1,
- * 2026: "la légende"`. Souvent, mais pas toujours : Instagram sert parfois
- * une page de connexion sans rien. Dans ce cas la légende reste vide et
- * l'écran de partage passe à la recherche à la main.
- * @param {string} url Adresse du réel.
- * @return {Promise<PageFacts>} Légende et auteur.
- */
-async function readInstagram(
-    url: string,
-): Promise<PageFacts> {
-  try {
-    const response = await fetchBounded(url, 'text/html');
-    if (!response.ok) return {caption: null, author: null};
-    const html = (await response.text()).slice(0, 600_000);
-    return instagramFacts(
-        metaContent(html, 'og:description'), metaContent(html, 'og:title'),
-    );
-  } catch {
-    return {caption: null, author: null};
-  }
-}
-
-/**
- * Le contenu d'une balise `<meta property="…">`, entités décodées.
- * @param {string} html Page.
- * @param {string} property Nom de la propriété.
- * @return {string | null} Contenu.
- */
-export function metaContent(html: string, property: string): string | null {
-  const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const patterns = [
-    new RegExp(
-        `<meta[^>]+property=["']${escaped}["'][^>]+content=["']([^"']*)["']`,
-        'i'),
-    new RegExp(
-        `<meta[^>]+content=["']([^"']*)["'][^>]+property=["']${escaped}["']`,
-        'i'),
-  ];
-  for (const pattern of patterns) {
-    const match = pattern.exec(html);
-    if (match) return decodeEntities(match[1]);
-  }
-  return null;
-}
-
-/**
- * Sépare la légende et l'auteur dans les balises d'un réel.
- * @param {string | null} description `og:description`.
- * @param {string | null} title `og:title`.
- * @return {PageFacts} Légende et auteur.
- */
-export function instagramFacts(
-    description: string | null, title: string | null,
-): PageFacts {
-  // « … - pseudo on June 1, 2026: "légende" » ou « … - pseudo le 1 juin
-  // 2026 : "légende" ».
-  const quoted = description ?
-    /[-–]\s*([^\s]+)\s+(?:on|le)\s+[^:]+:\s*["“]([\s\S]*)["”]\s*\.?\s*$/
-        .exec(description) :
-    null;
-  if (quoted) {
-    return {caption: cleanText(quoted[2]), author: cleanText(quoted[1])};
-  }
-  // Sinon, `og:title` vaut souvent « Pseudo on Instagram: "légende" ».
-  const titled = title ?
-    /^(.+?)\s+(?:on|sur)\s+Instagram\s*:\s*["“]([\s\S]*)["”]\s*$/.exec(title) :
-    null;
-  if (titled) {
-    return {caption: cleanText(titled[2]), author: cleanText(titled[1])};
-  }
-  return {caption: null, author: null};
 }
 
 /**
@@ -303,12 +234,115 @@ export function tiktokPageFacts(html: string): PageFacts {
         ?.itemInfo?.itemStruct;
     if (!item) continue;
     const author = item.author as Record<string, unknown> | undefined;
+    const video = item.video as Record<string, unknown> | undefined;
     return {
       caption: cleanText(item.desc),
       author: cleanText(author?.uniqueId)?.slice(0, 80) ?? null,
+      screenText: tiktokStickerText(item.stickersOnItem),
+      subtitleURL: tiktokSubtitleURL(video),
     };
   }
   return {caption: null, author: null};
+}
+
+/**
+ * Le texte posé sur une vidéo TikTok avec l'outil texte de l'application.
+ * TikTok le range à part (`stickersOnItem`), ce qui évite de le lire sur
+ * l'image. Le texte incrusté au montage, hors de TikTok, n'y est pas.
+ * @param {unknown} raw `stickersOnItem`.
+ * @return {string | null} Une ligne par texte.
+ */
+export function tiktokStickerText(raw: unknown): string | null {
+  if (!Array.isArray(raw)) return null;
+  const lines = raw.flatMap((sticker) => {
+    const texts = (sticker as {stickerText?: unknown})?.stickerText;
+    return Array.isArray(texts) ?
+      texts.filter((t): t is string => typeof t === 'string') : [];
+  });
+  return cleanText(lines.join('\n'), TRANSCRIPT_MAX);
+}
+
+/** Les hôtes d'où une transcription TikTok peut être lue. */
+const SUBTITLE_HOST_SUFFIXES = [
+  '.tiktokcdn.com', '.tiktokcdn-eu.com', '.tiktokcdn-us.com', '.tiktok.com',
+];
+
+/**
+ * L'adresse de la transcription d'une vidéo TikTok.
+ *
+ * TikTok sous-titre automatiquement les vidéos parlées (`subtitleInfos`).
+ * On prend celle de la langue d'origine, au format JSON des sous-titres du
+ * créateur si possible, en WebVTT sinon. L'adresse vient de la page, elle
+ * est donc revérifiée : https, et hôte de TikTok seulement.
+ * @param {Record<string, unknown> | undefined} video `itemStruct.video`.
+ * @return {string | null} L'adresse, ou null.
+ */
+export function tiktokSubtitleURL(
+    video: Record<string, unknown> | undefined,
+): string | null {
+  const infos = Array.isArray(video?.subtitleInfos) ?
+    video?.subtitleInfos as Record<string, unknown>[] : [];
+  const original = ((video?.claInfo as Record<string, unknown> | undefined)
+      ?.originalLanguageInfo as Record<string, unknown> | undefined)
+      ?.languageCode;
+  const usable = infos.filter((info) => {
+    if (typeof info?.Url !== 'string') return false;
+    try {
+      const url = new URL(info.Url);
+      return url.protocol === 'https:' &&
+        SUBTITLE_HOST_SUFFIXES.some((suffix) => url.hostname.endsWith(suffix));
+    } catch {
+      return false;
+    }
+  });
+  const score = (info: Record<string, unknown>) =>
+    (typeof original === 'string' &&
+      String(info.LanguageCodeName ?? '').startsWith(original) ? 2 : 0) +
+    (info.Format === 'creator_caption' ? 1 : 0);
+  const best = usable.sort((a, b) => score(b) - score(a))[0];
+  return best ? String(best.Url) : null;
+}
+
+/**
+ * Le texte d'une transcription TikTok, qu'elle soit en JSON (`utterances`)
+ * ou en WebVTT. Une ligne par phrase prononcée.
+ * @param {string} body Contenu du fichier.
+ * @return {string | null} La transcription.
+ */
+export function transcriptText(body: string): string | null {
+  const trimmed = body.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const data = JSON.parse(trimmed) as {utterances?: {text?: unknown}[]};
+      const lines = (data.utterances ?? [])
+          .map((u) => u?.text)
+          .filter((t): t is string => typeof t === 'string');
+      return cleanText(lines.join('\n'), TRANSCRIPT_MAX);
+    } catch {
+      return null;
+    }
+  }
+  const lines = trimmed.split(/\r?\n/).filter((line) => {
+    const l = line.trim();
+    return l.length > 0 && l !== 'WEBVTT' && !l.includes('-->') &&
+      !/^\d+$/.test(l) && !/^(NOTE|STYLE|REGION)\b/.test(l);
+  });
+  return cleanText(lines.join('\n'), TRANSCRIPT_MAX);
+}
+
+/**
+ * Télécharge et lit une transcription.
+ * @param {string} url Adresse déjà vérifiée par `tiktokSubtitleURL`.
+ * @return {Promise<string | null>} La transcription.
+ */
+async function readTranscript(url: string): Promise<string | null> {
+  try {
+    const response = await fetchBounded(url, '*/*');
+    if (!response.ok) return null;
+    return transcriptText((await response.text()).slice(0, 500_000));
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -318,25 +352,26 @@ export function tiktokPageFacts(html: string): PageFacts {
  */
 export async function fetchVideoFacts(received: URL): Promise<VideoFacts> {
   const url = await resolveRedirects(received);
-  const platform = platformOf(url) ?? 'tiktok';
+  const platform: SharedPlatform = 'tiktok';
   const kept = canonicalURL(url);
-  let facts: PageFacts;
-  switch (platform) {
-    case 'tiktok':
-      facts = await readOEmbed(
-          `https://www.tiktok.com/oembed?url=${encodeURIComponent(kept)}`);
-      if (!facts.caption) facts = await readTikTokPage(kept);
-      break;
-    case 'youtube':
-      facts = await readOEmbed(
-          'https://www.youtube.com/oembed?format=json&url=' +
-        encodeURIComponent(kept));
-      break;
-    case 'instagram':
-      facts = await readInstagram(kept);
-      break;
+  // La page d'abord : elle seule porte la transcription et le texte posé sur
+  // la vidéo. L'oEmbed reste un recours pour la légende.
+  let facts = await readTikTokPage(kept);
+  if (!facts.caption) {
+    const embedded = await readOEmbed(
+        `https://www.tiktok.com/oembed?url=${encodeURIComponent(kept)}`);
+    facts = {...facts, ...embedded, author: facts.author ?? embedded.author};
   }
-  return {platform, url: kept, ...facts};
+  const speech = facts.subtitleURL ?
+    await readTranscript(facts.subtitleURL) : null;
+  return {
+    platform,
+    url: kept,
+    caption: facts.caption,
+    author: facts.author,
+    screenText: facts.screenText ?? null,
+    speech,
+  };
 }
 
 /* ===================================================================== *
@@ -420,24 +455,6 @@ export function cleanText(
 }
 
 /**
- * Décode les entités HTML courantes des balises meta.
- * @param {string} raw Texte encodé.
- * @return {string} Texte décodé.
- */
-function decodeEntities(raw: string): string {
-  return raw
-      .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
-        String.fromCodePoint(parseInt(hex, 16)))
-      .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
-      .replace(/&quot;/g, '"')
-      .replace(/&#039;|&apos;/g, '\'')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&');
-}
-
-/**
  * Découpe un mot-dièse collé en mots : `#LaHaine` donne « La Haine »,
  * `#breakingbad` reste « breakingbad » (TMDB le trouve quand même souvent).
  * @param {string} tag Mot-dièse sans le #.
@@ -470,10 +487,12 @@ function looksLikeTitle(fragment: string): boolean {
  * lignes et bouts de phrase courts.
  * @param {string} caption Légende de la vidéo, ou texte lu ou entendu.
  * @param {number} limit Recherches rendues au plus.
+ * @param {boolean} spoken Texte parlé : chaque phrase est coupée autour des
+ *   mots qui encadrent un titre, même courte (« next one is Dune »).
  * @return {string[]} Recherches à lancer, sans doublon.
  */
 export function captionQueries(
-    caption: string, limit = QUERIES_MAX,
+    caption: string, limit = QUERIES_MAX, spoken = false,
 ): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -488,6 +507,11 @@ export function captionQueries(
   const text = caption
       .replace(/https?:\/\/\S+/g, ' ')
       .replace(/@[\p{L}\p{N}._]+/gu, ' ');
+
+  if (spoken) {
+    for (const query of spokenQueries(text)) push(query);
+    return out.slice(0, limit);
+  }
 
   // 1. Entre guillemets : « Dune », "Dune", “Dune”.
   for (const match of text.matchAll(/[«“"]\s*([^«»“”"]{2,80}?)\s*[»”"]/g)) {
@@ -520,7 +544,7 @@ export function captionQueries(
     for (const part of parts) push(part);
   }
 
-  // 5. Les phrases trop longues pour être un titre, surtout à l'oral :
+  // 5. Les phrases trop longues pour être un titre :
   // « il faut absolument regarder The Bear sur Disney » se coupe autour des
   // mots qui encadrent un titre, et « The Bear » ressort seul.
   for (const fragment of fragments) {
@@ -537,6 +561,74 @@ export function captionQueries(
 }
 
 /**
+ * Les mots après lesquels, à l'oral, vient un titre : « I'm gonna mention
+ * the stranger », « next one is Society of the Snow », « il faut regarder
+ * The Bear ». La phrase n'est pas ponctuée par la transcription : on prend ce
+ * qui suit le mot repère, jusqu'au prochain mot qui encadre un titre.
+ */
+const SPOKEN_TRIGGERS = new RegExp(
+    '(?:^|\\s)(?:' + [
+      'mention', 'mentionner', 'called', 'named', 'titled', 's\'appelle',
+      'appelle', 'intitulé', 'is', 'c\'est', 'cest', 'regarder', 'regardez',
+      'regarde', 'watch', 'because', 'recommend', 'recommande', 'conseille',
+      'voir', 'découvrir', 'film', 'série', 'movie', 'series', 'show',
+    ].join('|') + ')\\s+',
+    'giu');
+
+/**
+ * Les titres probables d'une transcription : ce qui suit chaque mot repère,
+ * coupé au mot suivant qui encadre un titre, puis aux énumérations.
+ * @param {string} text Transcription, une phrase par ligne.
+ * @return {string[]} Morceaux à chercher, dans l'ordre où ils sont dits.
+ */
+function spokenQueries(text: string): string[] {
+  const strong: string[] = [];
+  const weak: string[] = [];
+  for (const line of text.split(/[\n.!?]+/)) {
+    for (const match of line.matchAll(SPOKEN_TRIGGERS)) {
+      const trigger = normalizeForMatch(match[0]);
+      const target = STRONG_TRIGGERS.has(trigger) ? strong : weak;
+      const rest = line.slice((match.index ?? 0) + match[0].length);
+      // « mention is Society of the Snow » : un mot repère peut en suivre un
+      // autre, on saute les morceaux vides.
+      const piece = (' ' + rest).split(BOUNDARY_WORDS)
+          .find((p) => p.trim().length > 0) ?? '';
+      for (const part of [
+        piece, ...piece.split(/,|\s+(?:et|and|ou|or|&)\s+/i),
+      ]) {
+        const first = normalizeForMatch(part).split(' ')[0];
+        if (!first || NOT_A_TITLE_START.has(first)) continue;
+        target.push(part);
+      }
+    }
+  }
+  return [...strong, ...weak];
+}
+
+/** Les repères après lesquels le titre suit presque à coup sûr. */
+const STRONG_TRIGGERS = new Set([
+  'mention', 'mentionner', 'called', 'named', 'titled', 's appelle',
+  'appelle', 'intitule', 'regarder', 'regardez', 'regarde', 'watch',
+  'recommend', 'recommande', 'conseille', 'decouvrir',
+]);
+
+/**
+ * Les mots par lesquels un morceau de phrase parlée commence quand ce n'est
+ * pas un titre : « a true story », « one of the best », « that everyone ».
+ * Un vrai titre qui commence ainsi (« A Quiet Place ») reste trouvable par
+ * la légende, le texte écrit ou la recherche à la main.
+ */
+const NOT_A_TITLE_START = new Set([
+  'a', 'an', 'and', 'any', 'some', 'that', 'this', 'these', 'those', 'one',
+  'over', 'so', 'very', 'such', 'really', 'just', 'also', 'probably', 'if',
+  'you', 'your', 'i', 'it', 'its', 'my', 'amazing', 'pretty', 'in', 'on',
+  'of', 'everyone', 'everybody', 'tout', 'tous', 'toutes',
+  'un', 'une', 'des', 'du', 'de', 'que', 'qui', 'tres', 'trop', 'vraiment',
+  'comme', 'pas', 'plus', 'tu', 'je', 'on', 'il', 'elle', 'ce', 'ca', 'si',
+  'quand', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'franchement', 'genre',
+]);
+
+/**
  * Les mots qui encadrent un titre dans une phrase, à l'écrit comme à l'oral.
  * Ils ne servent qu'à couper les phrases de plus de sept mots : un titre
  * court qui en contient un (« Sur la route de Madison ») passe par les
@@ -549,6 +641,10 @@ const BOUNDARY_WORDS = new RegExp(
       'cest', 'sur', 'parce', 'qui', 'que', 'avec', 'dans', 'absolument',
       'faut', 'appelle', 's\'appelle', 'intitulé', 'watch', 'movie',
       'show', 'called', 'titled', 'netflix', 'prime', 'disney', 'canal',
+      'mention', 'mentionner', 'gonna', 'is', 'was', 'one', 'next',
+      'recommend', 'recommande', 'conseille', 'about', 'starring', 'avec',
+      'it\'s', 'this', 'that', 'ça', 'là', 'aussi', 'enfin', 'ensuite',
+      'premier', 'première', 'deuxième', 'dernier', 'dernière',
     ].join('|') + ')(?=\\s|$)',
     'iu');
 
