@@ -29,6 +29,7 @@ import * as facettes from './cinematch/facettes';
 import {loadFichePack, readFilmFiche} from './cinematch/facettes-store';
 import * as metrics from './metrics';
 import * as series from './series';
+import * as sharedLink from './shared-link';
 import * as deck from './deck/engine';
 import {
   CARTE_DETAIL_APPEND, DiscoverPage, ficheOfCarteFilm, includedProviders,
@@ -6362,6 +6363,298 @@ export const searchTitles = onRequest(
       } catch (error) {
         if (sendTMDBError(error, res)) return;
         logger.error('searchTitles failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+// ===========================================================================
+// Partage d'une vidéo — resolveSharedLink, addSharedToWatchlist
+//
+// L'extension de partage de l'app envoie le lien d'une vidéo TikTok,
+// Instagram ou YouTube. Le premier point d'entrée propose les films dont la
+// légende parle ; le second range celui qu'on a choisi dans la liste « À
+// voir », en gardant le lien de la vidéo. Voir `shared-link.ts`.
+// ===========================================================================
+
+/** Candidats rendus au plus par resolveSharedLink. */
+const SHARED_CANDIDATES_MAX = 6;
+/** Longueur gardée du texte lu ou entendu dans une vidéo. */
+const SHARED_ANALYSIS_MAX = 4000;
+/** Recherches TMDB tirées d'une même source (légende, écran, oral). */
+const SHARED_QUERIES_PER_SOURCE = 6;
+/** Recherches TMDB lancées au plus pour un partage. */
+const SHARED_QUERIES_MAX = 14;
+/** Vidéos gardées au plus sur une même entrée de watchlist. */
+const SHARED_SOURCES_MAX = 5;
+
+/**
+ * Le texte partagé, adresses retirées. Certaines applications envoient la
+ * légende avec le lien ; d'autres, seulement du texte (« Regarde Dune »).
+ * @param {string | null} text Texte reçu.
+ * @return {string | null} Texte sans adresse.
+ */
+function sharedTextWithoutURL(text: string | null): string | null {
+  if (!text) return null;
+  return sharedLink.cleanText(text.replace(/https?:\/\/\S+/g, ' '));
+}
+
+export const resolveSharedLink = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const text = sharedLink.cleanText(req.body?.text);
+        // Ce que l'extension a lu sur les images et entendu dans le son
+        // d'une vidéo partagée en fichier. L'analyse se fait sur le
+        // téléphone ; seul le texte arrive ici.
+        const screenText = sharedLink.cleanText(
+            req.body?.screen_text, SHARED_ANALYSIS_MAX);
+        const speech = sharedLink.cleanText(
+            req.body?.speech, SHARED_ANALYSIS_MAX);
+        const parsed = sharedLink.parseSharedURL(req.body?.url);
+        if (!parsed && !text && !screenText && !speech) {
+          res.status(400).json({error: 'unsupported_link'});
+          return;
+        }
+
+        const facts = parsed ?
+          await sharedLink.fetchVideoFacts(parsed.url) : null;
+        const caption = facts?.caption ?? sharedTextWithoutURL(text);
+
+        // Le texte écrit sur la vidéo d'abord : c'est là que les créateurs
+        // posent le titre. La légende ensuite, l'oral en dernier, parce que
+        // la transcription écorche souvent les titres anglais.
+        const queries: string[] = [];
+        const seenQueries = new Set<string>();
+        for (const source of [screenText, caption, speech]) {
+          if (!source) continue;
+          for (const query of sharedLink.captionQueries(
+              source, SHARED_QUERIES_PER_SOURCE)) {
+            const key = sharedLink.normalizeForMatch(query);
+            if (seenQueries.has(key)) continue;
+            seenQueries.add(key);
+            queries.push(query);
+          }
+        }
+        queries.splice(SHARED_QUERIES_MAX);
+        const everything = [caption, screenText, speech]
+            .filter((part): part is string => !!part).join('\n');
+
+        const ctx = tmdb(req, res);
+        const searches = await Promise.all(queries.map(async (query) => {
+          try {
+            const payload = await tmdbGET('/search/multi', {
+              query,
+              include_adult: 'false',
+              page: '1',
+            }, ctx);
+            const results = Array.isArray(payload.results) ?
+              payload.results as DiscoverRow[] : [];
+            return {query, rows: mediaRowsFromMulti(results)};
+          } catch {
+            return {query, rows: [] as DiscoverRow[]};
+          }
+        }));
+
+        const byKey = new Map<string, {
+          row: DiscoverRow; input: sharedLink.ScoredInput;
+        }>();
+        for (const {query, rows} of searches) {
+          rows.filter((row) => !!row.title?.trim()).slice(0, 8)
+              .forEach((row, rank) => {
+                const key = `${row.media_type ?? 'movie'}-${row.id}`;
+                const known = byKey.get(key);
+                if (known) {
+                  known.input.ranks.push({query, rank});
+                  return;
+                }
+                const raw = row as DiscoverRow & {
+                  original_title?: string; original_name?: string;
+                };
+                byKey.set(key, {row, input: {
+                  key,
+                  title: row.title ?? '',
+                  originalTitle: raw.original_title ?? raw.original_name ??
+                    null,
+                  voteCount: row.vote_count ?? 0,
+                  ranks: [{query, rank}],
+                }});
+              });
+        }
+
+        const ranked = sharedLink.rankCandidates(
+            [...byKey.values()].map((entry) => entry.input),
+            everything, queries,
+        ).slice(0, SHARED_CANDIDATES_MAX);
+        const inCaption = new Map(ranked.map((r) => [r.key, r.inCaption]));
+        const rows = await withSeasonCounts(
+            ranked.flatMap((r) => byKey.get(r.key)?.row ?? []), ctx,
+        );
+
+        res.status(200).json({
+          platform: facts?.platform ?? null,
+          source_url: facts?.url ?? null,
+          author: facts?.author ?? null,
+          caption: caption ? caption.slice(0, 400) : null,
+          query: queries[0] ?? null,
+          results: rows.map((row) => ({
+            ...homeRowToJSON(row),
+            in_caption:
+              inCaption.get(`${row.media_type ?? 'movie'}-${row.id}`) ?? false,
+          })),
+        });
+      } catch (error) {
+        if (sendTMDBError(error, res)) return;
+        logger.error('resolveSharedLink failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/** La vidéo d'où vient un film, telle qu'on la garde sur l'entrée. */
+interface SharedSource {
+  platform: sharedLink.SharedPlatform;
+  url: string;
+  author: string | null;
+}
+
+/**
+ * Valide la source envoyée par l'extension : une adresse d'un hôte connu,
+ * rendue propre côté serveur, jamais recopiée telle quelle.
+ * @param {unknown} raw Valeur reçue.
+ * @return {SharedSource | null} La source acceptée.
+ */
+function sanitizeSharedSource(raw: unknown): SharedSource | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const source = raw as Record<string, unknown>;
+  const parsed = sharedLink.parseSharedURL(source.url);
+  if (!parsed) return null;
+  const author = sharedLink.cleanText(source.author)?.slice(0, 80) ?? null;
+  return {
+    platform: parsed.platform,
+    url: sharedLink.canonicalURL(parsed.url),
+    author,
+  };
+}
+
+/**
+ * Le numéro de saison d'une entrée de série, ou null.
+ * @param {string} id Identifiant du document.
+ * @return {number | null} La saison.
+ */
+function seasonOfEntry(id: string): number | null {
+  return series.parseSeasonEntryId(id)?.season ?? null;
+}
+
+export const addSharedToWatchlist = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public'},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const item = sanitizeMediaItem(req.body?.item);
+        if (!item || (item.mediaType !== 'movie' && item.mediaType !== 'tv')) {
+          res.status(400).json({error: 'invalid_item'});
+          return;
+        }
+        // Sans source, le film s'ajoute quand même : un partage de simple
+        // texte, ou depuis un site qu'on ne sait pas lire, finit par une
+        // recherche à la main. Il n'ira pas dans « Vus sur les réseaux ».
+        const rawSource = req.body?.source;
+        const source = rawSource == null ? null :
+          sanitizeSharedSource(rawSource);
+        if (rawSource != null && !source) {
+          res.status(400).json({error: 'invalid_source'});
+          return;
+        }
+
+        const db = getAdmin().firestore();
+        const userRef = db.collection('users').doc(uid);
+
+        // Une série se range par saison. La vidéo parle de la série : on
+        // prend la première saison pas encore vue. Une saison déjà dans la
+        // file reçoit la vidéo, sans en ajouter une autre.
+        let entryId = item.id;
+        let season: number | null = null;
+        let seasonExtras: Record<string, unknown> = {};
+        if (item.mediaType === 'tv') {
+          const [gallery, queued] = await Promise.all([
+            userRef.collection('gallery').where('tmdbId', '==', item.tmdbId)
+                .get(),
+            userRef.collection('watchlist').where('tmdbId', '==', item.tmdbId)
+                .get(),
+          ]);
+          const seasonsOf = (docs: {id: string}[]) => docs
+              .map((doc) => seasonOfEntry(doc.id))
+              .filter((s): s is number => s !== null);
+          const queuedSeasons = seasonsOf(queued.docs);
+          const seenSeasons = new Set(seasonsOf(gallery.docs));
+          if (queuedSeasons.length > 0) {
+            season = Math.min(...queuedSeasons);
+          } else {
+            season = seasonOfEntry(item.id) ?? 1;
+            while (seenSeasons.has(season)) season++;
+            const fields = await seasonFields(
+                item.tmdbId, season, tmdb(req, res),
+            ).catch(() => null);
+            // Toutes les saisons sorties sont vues : rien à mettre de côté.
+            if (season > 1 && !fields?.episodes) {
+              res.status(200).json({
+                status: 'alreadySeen', entry_id: `tv-${item.tmdbId}`,
+                season: null,
+              });
+              return;
+            }
+            seasonExtras = seasonDocFields(season, fields, item);
+          }
+          entryId = `tv-${item.tmdbId}-s${season}`;
+        }
+
+        const watchlistRef = userRef.collection('watchlist').doc(entryId);
+        const galleryRef = userRef.collection('gallery').doc(entryId);
+        const now = Timestamp.now();
+        const stamped = source ? {...source, at: now} : null;
+
+        const status = await db.runTransaction(async (tx) => {
+          const [seen, queued] = await Promise.all([
+            tx.get(galleryRef), tx.get(watchlistRef),
+          ]);
+          if (seen.exists) return 'alreadySeen';
+          if (queued.exists) {
+            const previous = queued.get('socialSources');
+            const list = Array.isArray(previous) ? previous : [];
+            if (stamped && !list.some((entry) => entry?.url === stamped.url)) {
+              tx.update(watchlistRef, {
+                socialSources: [stamped, ...list]
+                    .slice(0, SHARED_SOURCES_MAX),
+              });
+            }
+            return 'alreadyQueued';
+          }
+          tx.set(watchlistRef, {
+            ...mediaEntryFields({...item, id: entryId}, now),
+            ...seasonExtras,
+            ...(stamped ? {socialSources: [stamped]} : {}),
+          });
+          return 'added';
+        });
+
+        res.status(200).json({status, entry_id: entryId, season});
+      } catch (error) {
+        if (sendTMDBError(error, res)) return;
+        logger.error('addSharedToWatchlist failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
     },
