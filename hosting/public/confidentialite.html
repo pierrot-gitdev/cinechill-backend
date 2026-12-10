@@ -9,7 +9,7 @@
 <body>
 <main>
 <h1>Politique de confidentialité</h1>
-<p class="meta">Mise à jour le 6 décembre 2026 · <a href="/privacy" hreflang="en">English</a></p>
+<p class="meta">Mise à jour le 10 décembre 2026 · <a href="/privacy" hreflang="en">English</a></p>
 
 <p>Cinechill t'aide à choisir un film ou une série. Pour ça, on garde ce que tu as vu, ce que tu aimes et quelques chiffres sur ton usage de l'app. On ne vend aucune donnée, on n'affiche aucune publicité et on ne te suit pas d'une app à l'autre.</p>
 
@@ -28,9 +28,10 @@
 <tr><td>Social</td><td>Comptes que tu suis et qui te suivent, films recommandés à d'autres ou reçus d'eux</td><td>Ton usage de l'app</td></tr>
 <tr><td>Usage</td><td>Par jour : nombre de visites et heure de la dernière, soirées CinéMatch commencées, quittées ou terminées par un film, calculs de propositions, cartes passées dans Découvrir, version de l'app. Et la date à laquelle CinéMatch s'est ouvert pour toi</td><td>Ton usage de l'app</td></tr>
 <tr><td>Technique</td><td>Jeton d'attestation de l'appareil (App Attest), jeton de notification, langue de l'app, fuseau horaire, adresse IP dans les journaux des serveurs</td><td>Ton appareil</td></tr>
+<tr><td>Rapports de crash</td><td>Quand l'app plante : ce qu'elle faisait à ce moment-là, le modèle de ton téléphone, les versions d'iOS et de l'app, l'identifiant de ton compte</td><td>Ton appareil</td></tr>
 </table></div>
 <p><strong>Ce qui reste sur ton téléphone et ne nous parvient jamais :</strong> tes préférences d'affichage et l'activité en direct de CinéMatch sur l'écran verrouillé.</p>
-<p><strong>Ce qu'on ne collecte pas :</strong> ta localisation, tes contacts, ton identifiant publicitaire. L'app ne contient aucun outil de statistiques tiers : on compte nous-mêmes, sur nos serveurs.</p>
+<p><strong>Ce qu'on ne collecte pas :</strong> ta localisation, tes contacts, ton identifiant publicitaire. L'app ne contient aucun outil de statistiques tiers : on compte nous-mêmes, sur nos serveurs. Seuls les rapports de crash passent par un service de Google, Firebase Crashlytics.</p>
 
 <h2>Pourquoi on les utilise</h2>
 <div class="table"><table>
@@ -43,6 +44,7 @@
 <tr><td>Savoir combien de personnes utilisent l'app, ce qu'elles y font et ce qu'il faut améliorer, à partir de totaux et de moyennes</td><td>Usage, date de création du compte, nombre de titres dans la galerie et la watchlist</td><td>Intérêt légitime (art. 6.1.f)</td></tr>
 <tr><td>T'envoyer les notifications que tu as acceptées, dans ta langue et à la bonne heure</td><td>Technique</td><td>Consentement (art. 6.1.a)</td></tr>
 <tr><td>Protéger le service contre les appareils et les requêtes frauduleux</td><td>Technique</td><td>Intérêt légitime (art. 6.1.f)</td></tr>
+<tr><td>Trouver et corriger ce qui fait planter l'app</td><td>Rapports de crash</td><td>Intérêt légitime (art. 6.1.f)</td></tr>
 </table></div>
 <p>Aucune décision ayant un effet juridique sur toi n'est prise de façon automatisée. Les suggestions de l'app restent des suggestions.</p>
 
@@ -51,7 +53,7 @@
 <ul>
 <li>ton nom d'affichage, ton @pseudo et ta photo de profil : celle que tu as choisie ou, à défaut, celle de ton compte Google si tu t'es connecté avec Google ;</li>
 <li>tes badges ;</li>
-<li>les affiches de ta galerie et le nombre de films que tu as vus ;</li>
+<li>les films de ta galerie, sauf ceux que tu n'as pas aimés, et le nombre de films que tu as vus ;</li>
 <li>la répartition de tes goûts par genre ;</li>
 <li>la liste des personnes que tu suis et de celles qui te suivent.</li>
 </ul>
@@ -61,7 +63,7 @@
 <p>On ne partage tes données qu'avec les prestataires sans lesquels l'app ne fonctionnerait pas. Aucun ne les reçoit pour en faire de la publicité.</p>
 <div class="table"><table>
 <tr><th>Prestataire</th><th>Rôle</th><th>Ce qu'il reçoit</th></tr>
-<tr><td>Google (Firebase)</td><td>Comptes, base de données, serveurs de l'app, protection contre la fraude</td><td>Toutes les données stockées listées plus haut</td></tr>
+<tr><td>Google (Firebase)</td><td>Comptes, base de données, serveurs de l'app, protection contre la fraude, rapports de crash</td><td>Toutes les données stockées listées plus haut</td></tr>
 <tr><td>Google (Google Sign-In)</td><td>Connexion avec un compte Google, si tu la choisis</td><td>Ta demande de connexion</td></tr>
 <tr><td>Apple</td><td>Connexion avec Apple, si tu la choisis ; attestation de l'appareil</td><td>Ta demande de connexion, un jeton d'attestation</td></tr>
 <tr><td>TMDB (The Movie Database)</td><td>Fiches, affiches et plateformes des films et séries</td><td>Les titres consultés, et ton adresse IP quand ton téléphone télécharge une affiche</td></tr>
@@ -73,7 +75,7 @@
 <p>Tes données sont gardées tant que ton compte existe. Tu peux le supprimer à tout moment depuis l'app : <strong>Profil › Réglages › Compte › Supprimer mon compte</strong>.</p>
 <p>La suppression est immédiate et définitive. Elle efface ton compte, ta galerie, ta watchlist, tes réponses, ton profil public, ton pseudo et tes liens avec les autres comptes. Si tu t'étais connecté avec Apple, l'autorisation donnée à Cinechill est aussi révoquée.</p>
 <p>Les données d'usage sont effacées au bout de 13 mois environ, ou avec ton compte s'il est supprimé avant. On garde ensuite les totaux de chaque journée, tous comptes réunis, qui ne contiennent ni nom ni identifiant.</p>
-<p>Les journaux techniques des serveurs, qui peuvent contenir ton adresse IP, sont effacés automatiquement par Google au bout de 30 jours.</p>
+<p>Les journaux techniques des serveurs, qui peuvent contenir ton adresse IP, sont effacés automatiquement par Google au bout de 30 jours. Les rapports de crash le sont au bout de 90 jours.</p>
 
 <h2>Tes droits</h2>
 <p>Tu peux à tout moment accéder à tes données, les corriger, les effacer, en limiter l'usage, t'opposer à leur traitement ou en demander une copie dans un format lisible. Écris-nous à l'adresse ci-dessus.</p>
