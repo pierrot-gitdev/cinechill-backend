@@ -18,7 +18,10 @@ const plat = existsSync(platFile) ? JSON.parse(readFileSync(platFile, 'utf8')) :
 // fiche remplace l'ancienne à l'assemblage.
 const resFile = join(root, 'lots', 'resumes.json');
 const res = existsSync(resFile) ? JSON.parse(readFileSync(resFile, 'utf8')) : null;
-const allLots = [...index.lots, ...(plat?.lots ?? []), ...(res?.lots ?? [])];
+// Les films restants (`preparer-restants.mjs`), écrits par Opus 5.5.
+const opusFile = join(root, 'lots', 'restants.json');
+const opus = existsSync(opusFile) ? JSON.parse(readFileSync(opusFile, 'utf8')) : null;
+const allLots = [...index.lots, ...(plat?.lots ?? []), ...(res?.lots ?? []), ...(opus?.lots ?? [])];
 const state = existsSync(join(root, 'etat.json')) ? JSON.parse(readFileSync(join(root, 'etat.json'), 'utf8')) : {lots: {}};
 const vocab = JSON.parse(readFileSync(join(root, 'vocabulaire.json'), 'utf8'));
 const done = allLots.filter((l) => state.lots[l.lot]?.valide);
@@ -34,7 +37,7 @@ for (const l of done) {
   const meta = state.lots[l.lot];
   for (const f of JSON.parse(readFileSync(join(root, 'fiches', `${l.lot}.json`), 'utf8'))) {
     latest.set(f.id, {...f, _: {lot: l.lot, modele: meta.modele, vocabulaire: meta.vocabulaire,
-      consigne: l.lot.startsWith('res-') ? `${meta.consigne}+resume-1` : meta.consigne, date: meta.date}});
+      consigne: /^(res|opus)-/.test(l.lot) ? `${meta.consigne}+resume-1` : meta.consigne, date: meta.date}});
   }
 }
 const lines = [];
@@ -56,6 +59,12 @@ if (res) {
   const nextRes = res.lots.find((l) => !state.lots[l.lot]?.valide);
   console.log(`seconde passe (résumé TMDB) : ${resDone.length} lots sur ${res.lots.length}` +
     (nextRes ? ` · prochain : ${nextRes.lot}` : ' · terminée'));
+}
+if (opus) {
+  const opusDone = opus.lots.filter((l) => state.lots[l.lot]?.valide);
+  const nextOpus = opus.lots.find((l) => !state.lots[l.lot]?.valide);
+  console.log(`films restants (Opus) : ${opusDone.length} lots sur ${opus.lots.length}` +
+    (nextOpus ? ` · prochain : ${nextOpus.lot}` : ' · terminée'));
 }
 if (failed.length) console.log(`lots à corriger : ${failed.join(', ')}`);
 if (next && !plat) console.log(`prochain lot : ${next.lot} (de ${next.votes_max} à ${next.votes_min} votes)`);

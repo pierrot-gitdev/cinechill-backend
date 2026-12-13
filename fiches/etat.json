@@ -2896,6 +2896,1521 @@
    "vocabulaire": "1",
    "consigne": "3",
    "date": "2026-11-15"
+  },
+  "opus-0009": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 4,
+    "2": 46
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0013": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0005": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0001": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0010": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 4,
+    "2": 46
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0014": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0006": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0002": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0011": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0007": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0003": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0015": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 5,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0016": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 25,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 23
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0012": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 3,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0008": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0004": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0017": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0027": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0032": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 6,
+    "2": 44
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0022": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0018": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0028": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0033": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 4,
+    "2": 46
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0023": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0019": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0029": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0034": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 4,
+    "2": 46
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0024": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0020": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0030": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0025": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0031": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0021": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0035": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0036": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0026": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0037": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0042": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0047": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 12,
+    "2": 38
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0052": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0038": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0043": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0048": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 7,
+    "2": 43
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0053": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0044": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0039": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0049": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 9,
+    "2": 41
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0054": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0045": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0040": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0050": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 9,
+    "2": 41
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0055": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0041": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0046": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0051": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 8,
+    "2": 42
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0056": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0057": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 7,
+    "2": 43
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0062": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0067": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 3,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0072": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 3,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0058": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 10,
+    "2": 40
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0063": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0068": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 5,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0073": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 6,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0059": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 5,
+    "2": 45
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0064": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0069": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0074": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 7,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0060": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0065": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0070": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 7,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0075": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0061": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0066": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0071": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0076": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 5,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0077": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0082": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 4,
+    "2": 46
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0087": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0092": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0078": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 5,
+    "2": 45
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0083": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0088": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0093": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0079": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0084": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0089": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0094": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0085": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0080": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0090": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0086": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0095": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0081": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 2,
+    "2": 48
+   },
+   "manques": 3,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0091": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 1,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0097": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 4,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0096": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 2,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0102": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 0,
+    "2": 50
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0107": {
+   "valide": false,
+   "erreurs": 1,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0098": {
+   "valide": true,
+   "erreurs": 0,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 1,
+    "2": 49
+   },
+   "manques": 6,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
+  },
+  "opus-0103": {
+   "valide": false,
+   "erreurs": 1,
+   "films": 50,
+   "connus": {
+    "0": 0,
+    "1": 3,
+    "2": 47
+   },
+   "manques": 0,
+   "modele": "claude-opus-5-5",
+   "vocabulaire": "1",
+   "consigne": "3",
+   "date": "2026-12-13"
   }
  }
 }

@@ -111,7 +111,7 @@ export const DEFAULT_EVENING_PARAMS: EveningParams = {
   u0: 0,
   beta: 0.5,
   delta: 1,
-  eta: 1,
+  eta: 0.8,
   supportHalf: 20,
   normPower: 1,
 };

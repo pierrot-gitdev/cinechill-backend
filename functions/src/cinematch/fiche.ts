@@ -62,8 +62,14 @@ const FAMILY_WEIGHTS: Record<Family, number> = {
 const FAMILIES = Object.keys(FAMILY_WEIGHTS) as Family[];
 /** Les familles où un seul point commun suffit à compter entier. */
 const OVERLAP_FAMILIES = new Set<Family>(['makers', 'collection']);
-const WEIGHT_TOTAL =
-  FAMILIES.reduce((sum, family) => sum + FAMILY_WEIGHTS[family], 0);
+
+/**
+ * Comparer des histoires : le sujet (mots-clés) et le genre, sans l'équipe,
+ * sans la saga, sans la décennie. C'est la lecture d'« Un film comme… ».
+ */
+export const STORY_WEIGHTS: Record<Family, number> = {
+  genres: 0.5, keywords: 1, makers: 0, cast: 0, collection: 0, decade: 0,
+};
 
 /**
  * Les crédits d'écriture qui désignent l'œuvre d'origine, pas le scénario du
@@ -332,11 +338,17 @@ function profileOf(fiche: Fiche, rarity: Rarity): Profile {
  * pesant selon sa rareté.
  * @param {Profile} a Premier film.
  * @param {Profile} b Second film.
+ * @param {Record<Family, number>} weights Le poids de chaque famille.
  * @return {number} Ressemblance.
  */
-function profileSimilarity(a: Profile, b: Profile): number {
+function profileSimilarity(
+    a: Profile, b: Profile, weights: Record<Family, number>,
+): number {
   let total = 0;
+  let whole = 0;
   for (const family of FAMILIES) {
+    whole += weights[family];
+    if (!(weights[family] > 0)) continue;
     const left = a.sets[family];
     const right = b.sets[family];
     if (left.size === 0 || right.size === 0) continue;
@@ -354,9 +366,9 @@ function profileSimilarity(a: Profile, b: Profile): number {
     // Heat pour autant.
     const scale = OVERLAP_FAMILIES.has(family) ?
       Math.min(a.norms[family], b.norms[family]) : denominator;
-    total += FAMILY_WEIGHTS[family] * Math.min(1, shared / scale);
+    total += weights[family] * Math.min(1, shared / scale);
   }
-  return total / WEIGHT_TOTAL;
+  return total / whole;
 }
 
 /**
@@ -368,8 +380,12 @@ export class FicheComparer {
 
   /**
    * @param {Rarity} rarity La rareté de la soirée.
+   * @param {Record<Family, number>} weights Le poids de chaque famille.
    */
-  constructor(private readonly rarity: Rarity) {}
+  constructor(
+    private readonly rarity: Rarity,
+    private readonly weights: Record<Family, number> = FAMILY_WEIGHTS,
+  ) {}
 
   /**
    * Ressemblance de deux fiches, de 0 à 1.
@@ -379,7 +395,8 @@ export class FicheComparer {
    */
   similarity(a: Fiche, b: Fiche): number {
     if (a.id === b.id) return 1;
-    return profileSimilarity(this.profile(a), this.profile(b));
+    return profileSimilarity(
+        this.profile(a), this.profile(b), this.weights);
   }
 
   /**

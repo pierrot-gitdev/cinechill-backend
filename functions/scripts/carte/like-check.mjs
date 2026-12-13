@@ -5,6 +5,9 @@
 // différentes, et pour chacune les cinq du questionnaire actuel et les cinq
 // du mode `like` :
 //
+//  (« actuel » est le questionnaire sans les étiquettes ; pour celui de
+//  production, voir `story-check.mjs`.)
+//
 //  1. combien de films attendus parmi les cinq (et, pour `like`, parmi les
 //     dix premiers du classement) ;
 //  2. combien de films changent quand la galerie change : en `like`, peu ;
@@ -23,7 +26,7 @@
 //
 // Depuis `functions/`, après `npm run build`, `build-local.mjs` et, depuis
 // `fiches/`, `node outils/bilan.mjs --assembler` :
-//   node scripts/carte/like-check.mjs carte.json [--set reglage|controle|validation]
+//   node scripts/carte/like-check.mjs carte.json [--set reglage|controle|validation|histoire]
 //     [--platforms 8,119] [--params '{"reception":0.5}'] [--quiet]
 
 import {createRequire} from 'node:module';
@@ -48,7 +51,7 @@ function arg(name, fallback = null) {
 }
 if (!process.argv[2] || process.argv[2].startsWith('--')) {
   console.error('Usage : node scripts/carte/like-check.mjs <carte.json> ' +
-    '[--set reglage|controle|validation] [--platforms 8,119] [--params json] [--quiet]');
+    '[--set reglage|controle|validation|histoire] [--platforms 8,119] [--params json] [--quiet]');
   process.exit(2);
 }
 const here = dirname(fileURLToPath(import.meta.url));
@@ -88,6 +91,8 @@ const resolve = ([title, year]) => (byTitle.get(normalize(title)) ?? [])
 
 const fiches = carte.films.map(C.ficheOfCarteFilm);
 const comparer = new F.FicheComparer(F.buildRarity(fiches));
+const stories = fiches.map(C.storyFiche);
+const storyComparer = new F.FicheComparer(F.buildRarity(stories), F.STORY_WEIGHTS);
 const reception = Float64Array.from(fiches, (s) => F.receptionOf(s));
 const idOf = (row) => carte.films[row].id;
 const P = E.DEFAULT_EVENING_PARAMS;
@@ -160,7 +165,7 @@ function currentFive(anchor, gallery, rows, seed) {
 function likeFive(anchor, rows) {
   return K.likeSlate({carte, rows, anchorRow: carte.index.get(anchor.id) ?? null,
     vector: anchor.vector,
-    similarityTo: (r) => comparer.similarity(anchor.sheet, fiches[r]),
+    similarityTo: (r) => storyComparer.similarity(C.storyFiche(anchor.sheet), stories[r]),
     fiche: pack.get(anchor.id) ?? null, pack, index,
     receptionOf: (r) => reception[r],
     bonusOf: null, count: 5}, params);

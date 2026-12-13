@@ -320,9 +320,22 @@ check('portrait : deux étiquettes rares valent plus qu\'une banale',
 check('portrait : un film se ressemble entièrement',
     Math.abs(Q.labelLikeness(portrait, kidnap, packed) - 1) < 1e-9 &&
     Q.measureGap(portrait, kidnap) === 0);
+const both = Q.portraitOf([{fiche: kidnap, weight: 1},
+  {fiche: twin, weight: 1}]).labels;
 check('portrait de voisins : l\'étiquette commune ressort',
-    Q.portraitOf([{fiche: kidnap, weight: 1}, {fiche: twin, weight: 1}])
-        .labels.get('theme|deuil') === 1);
+    both.get('theme|enlèvement') === 1 &&
+    both.get('theme|deuil') > both.get('theme|amitié'));
+check('portrait : la première étiquette d\'un type pèse plus',
+    portrait.labels.get('theme|enlèvement') > portrait.labels.get('theme|deuil'));
+const placed = Q.portraitOf([{weight: 1, fiche: {...kidnap, facettes: [
+  {type: 'lieu', etiquette: 'paris', formule: ''},
+  {type: 'theme', etiquette: 'traque', formule: ''}]}}]).labels;
+check('portrait : la ville pèse moins que le thème',
+    placed.get('lieu|paris') < placed.get('theme|traque'));
+check('histoire : même équipe, autre sujet, aucune ressemblance',
+    new F.FicheComparer(F.buildRarity([sameMaker1, ...crowd]), F.STORY_WEIGHTS)
+        .similarity({...sameMaker1, id: 901, genres: [1], keywords: [2]},
+            {...sameMaker1, id: 902, genres: [3], keywords: [4]}) === 0);
 check('portrait : rien sans film', Q.portraitOf([]) === null);
 const reasonWith = (like) => Q.reasonFor({candidate: twin,
   anchor: written(4, ['argent'], 2), facet: null, index: packed,

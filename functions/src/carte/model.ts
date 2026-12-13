@@ -16,6 +16,7 @@
 import {gunzipSync, gzipSync} from 'zlib';
 import {AlsRow, buildAlsData, gram, trainAls} from './als';
 import type {CarteAxis} from './axes';
+import {PLACE_KEYWORDS} from './places';
 import {
   addOuter, addScaled, dot, inverseSpd, solveSpd, symmetricEigen,
 } from './linalg';
@@ -115,6 +116,13 @@ export interface CarteParams {
  * les films peu connus, contre 13 %). À ω = 1, la fiche couvrait tout signal
  * collaboratif, nos galeries comprises. Tous seront réglés sur nos données
  * par la mesure A dès qu'il y en aura assez.
+ *
+ * Les acteurs et les mots-clés de pays et de ville en sont sortis le 13
+ * décembre 2026 (`scripts/carte/story-check.mjs`) : des coups de cœur cachés
+ * remontent (rang médian 437 contre 479). Les étiquettes des fiches n'y
+ * entrent pas : essayées de 0,3 à 2, elles rapprochaient un peu mieux deux
+ * histoires mais faisaient perdre le goût (rang médian 616 à 2). Elles
+ * servent à comparer au film choisi (`facettes.ficheLikeness`).
  */
 export const DEFAULT_CARTE_PARAMS: CarteParams = {
   k: 32,
@@ -129,7 +137,7 @@ export const DEFAULT_CARTE_PARAMS: CarteParams = {
   relatedWeight: 1,
   relatedConfidence: 4,
   familyWeights: {
-    genres: 1, keywords: 1, makers: 0.8, cast: 0.4, collection: 0.4,
+    genres: 1, keywords: 1, makers: 0.8, cast: 0, collection: 0.4,
     decade: 0.3,
   },
   minTraitFilms: 2,
@@ -162,14 +170,18 @@ export interface Carte {
 }
 
 /**
- * Les traits d'un film, famille par famille.
+ * Les traits d'un film, famille par famille. Les mots-clés de pays et de
+ * ville n'en sont pas : deux films ne se ressemblent pas parce qu'ils se
+ * passent en France.
  * @param {CarteFilm} film Le film.
  * @return {Array<[TraitFamily, string]>} Traits.
  */
 function traitsOf(film: CarteFilm): [TraitFamily, string][] {
   const out: [TraitFamily, string][] = [];
   for (const g of film.genres) out.push(['genres', String(g)]);
-  for (const kw of film.keywords) out.push(['keywords', String(kw)]);
+  for (const kw of film.keywords) {
+    if (!PLACE_KEYWORDS.has(kw)) out.push(['keywords', String(kw)]);
+  }
   for (const m of film.makers) out.push(['makers', String(m)]);
   for (const c of film.cast) out.push(['cast', String(c)]);
   if (film.collection !== null) {

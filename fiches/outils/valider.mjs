@@ -2,6 +2,7 @@
 //
 //   node outils/valider.mjs lot-0001 [--modele claude-fable-5-2]
 //   node outils/valider.mjs plat-0001     (série des plateformes)
+//   node outils/valider.mjs opus-0001     (films restants, par Opus 5.5)
 //
 // Un lot n'est « validé » que sans aucune erreur. Les erreurs s'affichent
 // film par film : on les rend à l'agent, qui corrige son fichier.
@@ -12,9 +13,11 @@ import {fileURLToPath} from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const name = process.argv[2];
 const at = process.argv.indexOf('--modele');
-const modele = at > 0 ? process.argv[at + 1] : 'claude-fable-5-2';
-if (!/^(lot|plat|res)-\d{4}$/.test(name ?? '')) {
-  console.error('Usage : node outils/valider.mjs lot-0001 (ou plat-0001, res-0001)');
+// La série « opus » est écrite par Opus 5.5, les autres par Fable 5.2.
+const modele = at > 0 ? process.argv[at + 1] :
+  name?.startsWith('opus-') ? 'claude-opus-5-5' : 'claude-fable-5-2';
+if (!/^(lot|plat|res|opus)-\d{4}$/.test(name ?? '')) {
+  console.error('Usage : node outils/valider.mjs lot-0001 (ou plat-0001, res-0001, opus-0001)');
   process.exit(2);
 }
 const vocab = JSON.parse(readFileSync(join(root, 'vocabulaire.json'), 'utf8'));
@@ -67,7 +70,7 @@ if (fiches) {
         const c = per[t] ?? 0;
         if (c < min || c > max) err(`${c} facette(s) \`${t}\`, attendu ${min === max ? min : `${min} à ${max}`}`);
       }
-      if (name.startsWith('res-') && f.source !== 'tmdb') err('`source` doit valoir « tmdb » dans la seconde passe');
+      if (/^(res|opus)-/.test(name) && f.source !== 'tmdb') err('`source` doit valoir « tmdb »');
       if (f.manque !== undefined) {
         if (!Array.isArray(f.manque) || f.manque.length > 3) err('`manque` : un tableau de trois propositions au plus');
         else for (const m of f.manque) if (COUNTS[m?.type] && m.proposition) manques.push({type: m.type, proposition: m.proposition, film: film.titre});

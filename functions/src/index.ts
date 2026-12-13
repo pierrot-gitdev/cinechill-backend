@@ -34,6 +34,7 @@ import * as watchlistExpiry from './watchlist-expiry';
 import * as deck from './deck/engine';
 import {
   CARTE_DETAIL_APPEND, DiscoverPage, ficheOfCarteFilm, includedProviders,
+  storyFiche,
 } from './carte/catalog';
 import * as carteAxes from './carte/axes';
 import * as carteEvening from './carte/evening';
@@ -11470,6 +11471,12 @@ const NEAR_CANDIDATES = 40;
  * il a fallu élargir pour en trouver assez : la même que dans le moteur v2.
  */
 const PICK_CONFORMING_BONUS = 3;
+/**
+ * La part de l'histoire partagée (`facettes.ficheLikeness`) dans la note du
+ * moteur fiche, pendant le questionnaire : il garde une place au goût. Avec
+ * elle, 1,9 film attendu parmi ses cinq, contre 1,4 sans (13 décembre 2026).
+ */
+const PICK_LIKENESS_SHARE = 0.5;
 /** En deçà, un film n'est pas un long métrage de soirée. */
 const PICK_MIN_FEATURE_MINUTES = 70;
 /**
@@ -12033,6 +12040,12 @@ interface PicksRequest {
    * à la note d'un film, à l'échelle de la carte. Null sans facette.
    */
   facetBonus?: ((id: number) => number) | null;
+  /**
+   * Ce que l'histoire partagée avec les films choisis (étiquettes et mesures
+   * des fiches écrites) ajoute à la note du moteur fiche. Null pour une
+   * série, ou si un film choisi n'a pas de fiche.
+   */
+  likeness?: ((id: number) => number) | null;
   /** « Un film comme Prisoners » : la ressemblance d'abord. Sinon null. */
   like?: LikeRequest | null;
 }
@@ -12041,11 +12054,6 @@ interface PicksRequest {
 interface LikeRequest {
   /** Les films gardés d'un remplacement : leur saga ne revient pas. */
   keepIds: number[];
-  /**
-   * Sans la carte, ce que les fiches écrites ajoutent à la note d'un film.
-   * Null pour une série ou un film sans fiche.
-   */
-  likeness: ((id: number) => number) | null;
 }
 
 /** Les candidats d'une soirée, prêts à classer. */
@@ -12460,6 +12468,8 @@ async function buildSeriesPickPool(
  *   ajoute à la note d'un film, à l'échelle de la carte.
  * @param {?LikeRequest} like La demande du mode `like`, ou null.
  * @param {Array<?number>} keptSagas Les sagas des films gardés.
+ * @param {?function(number): number} likeness Ce que l'histoire partagée
+ *   avec les films choisis ajoute à la note d'un film.
  * @return {Object} Les films retenus et ce qui a été élargi.
  */
 function rankPickPool<E>(
@@ -12473,6 +12483,7 @@ function rankPickPool<E>(
     facetBonus: ((id: number) => number) | null = null,
     like: LikeRequest | null = null,
     keptSagas: (number | null)[] = [],
+    likeness: ((id: number) => number) | null = null,
 ): {
   picks: fiche.RankedPick[];
   ranked: fiche.RankedPick[];
@@ -12515,7 +12526,9 @@ function rankPickPool<E>(
     if (facetBonus) {
       shift += facettes.DEFAULT_FACET_PARAMS.ficheScale * facetBonus(film.id);
     }
-    if (like?.likeness) shift += like.likeness(film.id);
+    if (likeness) {
+      shift += (like ? 1 : PICK_LIKENESS_SHARE) * likeness(film.id);
+    }
     candidates.push({fiche: sheet, listed: film.listed, shift});
   }
   // La rareté se mesure sur la galerie et le catalogue général, jamais sur
@@ -12629,12 +12642,14 @@ async function runFilmPicks(
     [...(await loadMovieFiches(db, like.keepIds, ctx, like.keepIds.length))
         .values()].map((sheet) => sheet.collection) : [];
   let ranked = rankPickPool(pool, setup, anchor, loved, reference,
-      request.count, refine, facetBonus, like, keptSagas);
+      request.count, refine, facetBonus, like, keptSagas,
+      request.likeness ?? null);
   if (ranked.picks.length < Math.min(3, request.count) && constrained) {
     pool = await buildFilmPickPool(
         setup, anchor, second, request.style, true, ctx);
     ranked = rankPickPool(pool, setup, anchor, loved, reference,
-        request.count, refine, facetBonus, like, keptSagas);
+        request.count, refine, facetBonus, like, keptSagas,
+        request.likeness ?? null);
   }
   return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched};
 }
@@ -12801,7 +12816,7 @@ export const getCineMatchPicks = onRequest(
           count: replace ?
             replace.seenIds.length + (replace.refusedIds?.length ?? 0) : 5,
           like: like ?
-            {keepIds: replace?.keepIds ?? [], likeness: null} : null,
+            {keepIds: replace?.keepIds ?? []} : null,
         };
         const withReplace = (setup: CineMatchSetup): CineMatchSetup =>
           replace ? {
@@ -12949,15 +12964,8 @@ export const getCineMatchPicks = onRequest(
               .filter((id) => !dropped.includes(id));
           setup.extraExcludedIds = [
             ...(setup.extraExcludedIds ?? []), ...refusedTonight(events)];
-          const anchorFiche = pack?.get(anchorId);
-          const portrait = anchorFiche ?
-            facettes.portraitOf([{fiche: anchorFiche, weight: 1}]) : null;
-          if (pack && portrait) {
-            const index = packIndex(pack);
-            request.like.likeness = (id) => facettes.ficheLikeness(
-                portrait, pack.get(id) ?? null, index);
-          }
         }
+        request.likeness = ficheLikenessTo(pack, request);
         // En mode `like`, la carte seule : ses quatre signaux comprennent
         // déjà la fiche, et entrelacer deux classements ne mesurerait rien.
         // La fiche sert si la carte manque ou n'a rien trouvé.
@@ -12971,7 +12979,8 @@ export const getCineMatchPicks = onRequest(
           await Promise.all([
             runFilmPicks(db, setup, request, ctx),
             rt && !like ? runCartePicks(db, rt, uid, setup, request,
-                replace?.refusedIds ?? [], eveningId, ctx).catch((error) => {
+                pack, replace?.refusedIds ?? [], eveningId, ctx,
+            ).catch((error) => {
               logger.error('runCartePicks failed', {error});
               return null;
             }) : Promise.resolve(null),
@@ -13221,6 +13230,10 @@ interface CarteRuntime {
   fiches: fiche.Fiche[];
   reception: Float64Array;
   comparer: fiche.FicheComparer;
+  /** Les mêmes fiches, sans leurs lieux. */
+  stories: fiche.Fiche[];
+  /** Le sujet et le genre seulement : « Un film comme… ». */
+  storyComparer: fiche.FicheComparer;
   engineFilms: engine.EngineFilm[];
 }
 
@@ -13236,11 +13249,15 @@ async function loadCarteRuntime(db: Firestore): Promise<CarteRuntime | null> {
   if (!carte) return null;
   if (carteRuntime?.carte === carte) return carteRuntime;
   const fiches = carte.films.map(ficheOfCarteFilm);
+  const stories = fiches.map(storyFiche);
   carteRuntime = {
     carte,
     fiches,
     reception: Float64Array.from(fiches, (sheet) => fiche.receptionOf(sheet)),
     comparer: new fiche.FicheComparer(fiche.buildRarity(fiches)),
+    stories,
+    storyComparer: new fiche.FicheComparer(
+        fiche.buildRarity(stories), fiche.STORY_WEIGHTS),
     engineFilms: carte.films.map((film) => ({
       id: film.id,
       genreIds: film.genres,
@@ -13508,6 +13525,7 @@ function axisTweakFor(
  * @param {CarteRuntime} rt La carte.
  * @param {CarteFiltered} filtered Les films retenus.
  * @param {fiche.Fiche[]} chosen Le film de départ et le second, s'il y en a.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
  * @param {?fiche.TweakKey} tweak La retouche, qui déplace la note quand
  *   l'axe « léger ou sombre » est appris.
  * @param {?function(number): number} facetBonus Ce que la facette retenue
@@ -13516,6 +13534,7 @@ function axisTweakFor(
  */
 function carteCandidates(
     rt: CarteRuntime, filtered: CarteFiltered, chosen: fiche.Fiche[],
+    pack: Map<number, facettes.FilmFiche> | null,
     tweak: fiche.TweakKey | null = null,
     facetBonus: ((id: number) => number) | null = null,
 ): carteEvening.Candidates {
@@ -13531,13 +13550,72 @@ function carteCandidates(
       axis.spread : 0;
   return carteEvening.prepareCandidates(carte, filtered.rows,
       (row) => rt.reception[row],
-      chosen.length > 0 ? (row) => chosen.reduce((sum, sheet) =>
-        sum + rt.comparer.similarity(sheet, rt.fiches[row]), 0) /
-        chosen.length : null,
+      chosen.length > 0 ? storyCloseness(rt, chosen, pack) : null,
       filtered.widened || axis || facetBonus ? (row) => conforming(row) +
         along(row) + (facetBonus ? facetBonus(carte.films[row].id) : 0) :
         null,
       CARTE_EVENING);
+}
+
+/**
+ * La ressemblance d'un film de la carte aux films choisis : le sujet et le
+ * genre chez TMDB, les étiquettes et les mesures des fiches écrites. Mesurée
+ * le 13 décembre 2026 (`scripts/carte/story-check.mjs`). Si un film choisi
+ * n'a pas de fiche écrite, toute la fiche TMDB, acteurs et auteurs compris,
+ * comme avant : sans étiquettes, le sujet seul rapproche moins bien.
+ * @param {CarteRuntime} rt La carte.
+ * @param {fiche.Fiche[]} chosen Le film de départ et le second.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
+ * @return {function(number): number} La ressemblance d'un rang.
+ */
+function storyCloseness(
+    rt: CarteRuntime, chosen: fiche.Fiche[],
+    pack: Map<number, facettes.FilmFiche> | null,
+): (row: number) => number {
+  const written = chosen.map((sheet) => pack?.get(sheet.id) ?? null);
+  if (!pack || written.includes(null)) {
+    return (row) => chosen.reduce((sum, sheet) =>
+      sum + rt.comparer.similarity(sheet, rt.fiches[row]), 0) / chosen.length;
+  }
+  const index = packIndex(pack);
+  const stories = chosen.map(storyFiche);
+  const portraits = written.map((sheet) => facettes.portraitOf(
+      [{fiche: sheet as facettes.FilmFiche, weight: 1}]) as facettes.Portrait);
+  return (row) => {
+    const film = pack.get(rt.carte.films[row].id) ?? null;
+    return stories.reduce((sum, story, i) => sum +
+      rt.storyComparer.similarity(story, rt.stories[row]) +
+      facettes.ficheLikeness(portraits[i], film, index) / 4, 0) /
+      chosen.length;
+  };
+}
+
+/**
+ * Ce que l'histoire partagée avec les films choisis ajoute à la note du
+ * moteur fiche.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
+ * @param {PicksRequest} request Le film de départ et le second.
+ * @return {?function(number): number} Le décalage d'un film, ou null si un
+ *   film choisi n'a pas de fiche.
+ */
+function ficheLikenessTo(
+    pack: Map<number, facettes.FilmFiche> | null, request: PicksRequest,
+): ((id: number) => number) | null {
+  const chosen = [request.anchorId, request.secondId]
+      .filter((id): id is number => id !== null);
+  if (!pack || chosen.length === 0) return null;
+  const portraits: facettes.Portrait[] = [];
+  for (const id of chosen) {
+    const sheet = pack.get(id);
+    const portrait = sheet ?
+      facettes.portraitOf([{fiche: sheet, weight: 1}]) : null;
+    if (!portrait) return null;
+    portraits.push(portrait);
+  }
+  const index = packIndex(pack);
+  return (id) => portraits.reduce((sum, portrait) => sum +
+    facettes.ficheLikeness(portrait, pack.get(id) ?? null, index), 0) /
+    portraits.length;
 }
 
 /**
@@ -13625,6 +13703,7 @@ interface CartePicks {
  * @param {string} uid Le compte, pour les tirages.
  * @param {CineMatchSetup} setup La soirée (exposition, exclusions).
  * @param {PicksRequest} request Film choisi, retouche, nombre voulu.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
  * @param {number[]} refusedNow Les films écartés par cet appel.
  * @param {?string} eveningId La soirée.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
@@ -13632,8 +13711,8 @@ interface CartePicks {
  */
 async function runCartePicks(
     db: Firestore, rt: CarteRuntime, uid: string, setup: CineMatchSetup,
-    request: PicksRequest, refusedNow: number[], eveningId: string | null,
-    ctx: TMDBContext,
+    request: PicksRequest, pack: Map<number, facettes.FilmFiche> | null,
+    refusedNow: number[], eveningId: string | null, ctx: TMDBContext,
 ): Promise<CartePicks> {
   const userRef = db.collection('users').doc(uid);
   const [gallery, events] = await Promise.all([
@@ -13665,7 +13744,7 @@ async function runCartePicks(
     count: request.count,
     avoid: setup.avoid ?? null,
   });
-  const candidates = carteCandidates(rt, filtered, chosen, request.tweak,
+  const candidates = carteCandidates(rt, filtered, chosen, pack, request.tweak,
       request.facetBonus ?? null);
   const random = engine.seededRandom(
       `${uid}:${eveningId ?? setup.now}:${refusedNow.join('.')}:` +
@@ -13722,9 +13801,15 @@ async function runLikePicks(
   const anchorId = request.anchorId as number;
   const [anchor] = await chosenFiches(db, rt, [anchorId], ctx);
   if (!anchor) return null;
-  const similarityTo = (row: number) =>
-    rt.comparer.similarity(anchor, rt.fiches[row]);
   const anchorRow = carte.index.get(anchorId) ?? null;
+  // Un film ni sur la carte ni fiché n'a que sa fiche TMDB : elle sert
+  // entière. Réduite au sujet, elle donnait des films sans rapport à
+  // Compartiment tueurs, là où l'auteur et l'époque mènent à Z.
+  const bare = anchorRow === null && !pack?.has(anchorId);
+  const story = storyFiche(anchor);
+  const similarityTo = bare ?
+    (row: number) => rt.comparer.similarity(anchor, rt.fiches[row]) :
+    (row: number) => rt.storyComparer.similarity(story, rt.stories[row]);
   const {seenIds} = setup.gallery;
   const filtered = carteCandidateRows(rt, {
     situation: setup.situation,
@@ -13744,11 +13829,17 @@ async function runLikePicks(
     const row = carte.index.get(id);
     return row !== undefined ? carte.films[row].collection : null;
   }));
+  // Le remake du film choisi raconte la même histoire : The Upside n'apprend
+  // rien à qui demande un film comme Intouchables. Un opus de la même saga
+  // crédite aussi ces auteurs, lui reste.
+  const makers = new Set(anchor.makers);
   const slate = carteLike.likeSlate({
     carte,
     rows: filtered.rows.filter((row) => {
       const saga = carte.films[row].collection;
-      return saga === null || !keptSagas.has(saga);
+      if (saga !== null && keptSagas.has(saga)) return false;
+      return (saga !== null && saga === anchor.collection) ||
+        !fiche.isRemakeOfSeen(rt.fiches[row], makers);
     }),
     anchorRow,
     vector: anchorRow !== null ? carteEvening.vectorOf(carte, anchorRow) :
@@ -13999,17 +14090,17 @@ async function carteNear(
     seenMakers: carteSeenMakers(rt, gallery.seen),
     count: 5,
   });
-  const candidates = carteCandidates(rt, filtered, [anchor]);
+  const pack = await loadFichePack(db).catch((error) => {
+    logger.error('loadFichePack failed', {error});
+    return null;
+  });
+  const candidates = carteCandidates(rt, filtered, [anchor], pack);
   const base = carteEvening.expectedSlate(carte, candidates, point, 5,
       CARTE_EVENING);
 
   // « Tu veux retrouver quoi de Heat ? » remplace « Plutôt du côté de… ? »
   // dès que le film a une fiche et au moins deux facettes qui départagent
   // les candidats de la soirée. Sinon, l'écran du second film reste.
-  const pack = await loadFichePack(db).catch((error) => {
-    logger.error('loadFichePack failed', {error});
-    return null;
-  });
   // Les formules sont écrites en français : en anglais, l'écran du second
   // film reste, jusqu'à ce que les fiches aient leurs formules anglaises.
   const anchorFiche = ctx.language === 'fr-FR' && pack?.has(nearId) ?
@@ -14032,7 +14123,8 @@ async function carteNear(
       const row = carte.index.get(id) as number;
       const sheets = id === nearId ? [anchor] : [anchor, rt.fiches[row]];
       return carteEvening.expectedSlate(carte,
-          id === nearId ? candidates : carteCandidates(rt, filtered, sheets),
+          id === nearId ? candidates :
+            carteCandidates(rt, filtered, sheets, pack),
           next, 5, CARTE_EVENING);
     });
     const vectors = shown.map((id) => vectorFor(id) as Float64Array);
@@ -14062,7 +14154,7 @@ async function carteNear(
         });
         if (kept.rows.length === filtered.rows.length) return false;
         const slate = carteEvening.expectedSlate(carte,
-            carteCandidates(rt, kept, [anchor], tweak), point, 5,
+            carteCandidates(rt, kept, [anchor], pack, tweak), point, 5,
             CARTE_EVENING);
         return slate.filter((row) => !base.includes(row)).length >=
           CARTE_SCREEN_MIN_CHANGE;
@@ -14148,7 +14240,7 @@ async function carteDaily(
     count: 5,
   });
   const slate = carteEvening.drawSlate(rt.carte,
-      carteCandidates(rt, filtered, []), point, 5, CARTE_EVENING,
+      carteCandidates(rt, filtered, [], null), point, 5, CARTE_EVENING,
       engine.seededRandom(`${uid}:${day}:daily`), CARTE_PROPENSITY_DRAWS);
   const order = [...slate.rows,
     ...slate.ranked.filter((row) => !slate.rows.includes(row))]

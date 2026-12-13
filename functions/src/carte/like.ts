@@ -7,12 +7,17 @@
  *  que sur le film, et deux personnes doivent recevoir presque la même
  *  réponse.
  *
- *  Quatre signaux disent la ressemblance, à parts égales :
+ *  Quatre signaux disent la ressemblance, à parts égales. Aucun ne connaît
+ *  les acteurs, les auteurs ni le pays : on rapproche des histoires.
  *
- *   1. la fiche TMDB (genres, mots-clés, auteurs, acteurs) ;
+ *   1. le sujet et le genre chez TMDB (`fiche.STORY_WEIGHTS`) ;
  *   2. la proximité sur la carte (ce qu'on voit et conseille ensemble) ;
  *   3. les étiquettes partagées, pesées par leur rareté (`facettes.ts`) ;
  *   4. l'écart des dix mesures (tension, noirceur, humour…).
+ *
+ *  Demandé par Pierre le 13 décembre 2026 : pour Novembre, l'ancien calcul
+ *  donnait La French (même acteur, même pays) ; celui-ci donne des films
+ *  d'attentat et de traque.
  *
  *  La réception s'y ajoute. Le goût de la personne n'y entre pas, même pour
  *  départager : sa galerie ne sert qu'à retirer ce qu'elle a déjà vu.
@@ -51,6 +56,12 @@ export const DEFAULT_LIKE_PARAMS: LikeParams = {
   reception: 1, notoriety: 0.5, neighbours: 20,
 };
 
+/**
+ * Le rang d'un candidat sans fiche, en écarts types : un peu sous la moyenne,
+ * puisque rien ne dit que son histoire ressemble.
+ */
+const UNKNOWN = -0.5;
+
 /** Le film choisi et la soirée. */
 export interface LikeInput {
   carte: Carte;
@@ -60,7 +71,7 @@ export interface LikeInput {
   anchorRow: number | null;
   /** Sa position (de la carte, ou déduite de sa fiche TMDB). */
   vector: ArrayLike<number> | null;
-  /** Sa ressemblance de fiche TMDB à un rang de la carte, de 0 à 1. */
+  /** Son sujet et son genre comparés à un rang de la carte, de 0 à 1. */
   similarityTo: (row: number) => number;
   /** Sa fiche écrite, s'il en a une. */
   fiche: FilmFiche | null;
@@ -87,7 +98,7 @@ const KNOWN_VOTES = 5000;
 
 /**
  * Centre et réduit des valeurs sur quelques indices. Une valeur inconnue
- * (un film sans fiche) prend la moyenne : ni favorisée, ni écartée.
+ * (un film sans fiche) prend `UNKNOWN`.
  * @param {Float64Array} raw Valeurs, NaN si inconnue.
  * @param {ArrayLike<number>} at Les indices pris en compte.
  * @return {Float64Array} Écarts à la moyenne, dans l'ordre de `at`.
@@ -109,7 +120,8 @@ function standardizeAt(
   const sd = n > 0 ? Math.sqrt(Math.max(0, squares / n - mean * mean)) : 0;
   return Float64Array.from({length: at.length}, (_, j) => {
     const v = raw[at[j]];
-    return Number.isNaN(v) || !(sd > 1e-12) ? 0 : (v - mean) / sd;
+    if (Number.isNaN(v)) return UNKNOWN;
+    return sd > 1e-12 ? (v - mean) / sd : 0;
   });
 }
 
@@ -142,7 +154,7 @@ function anchorPortrait(
 }
 
 /**
- * Les deux signaux que tout film a : la fiche TMDB et la carte.
+ * Les deux signaux que tout film a : le sujet chez TMDB et la carte.
  * @param {LikeInput} input Le film choisi.
  * @param {ArrayLike<number>} rows Les rangs comparés.
  * @return {Float64Array[]} Un tableau par signal.

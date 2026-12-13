@@ -1,0 +1,932 @@
+{
+ "date": "2026-12-13",
+ "films": 9176,
+ "source": "films du catalogue sans fiche, en langue française puis les autres ; puis les films entrés au catalogue depuis le 13 novembre 2026",
+ "lots": [
+  {
+   "lot": "opus-0001",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0002",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0003",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0004",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0005",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0006",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0007",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0008",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0009",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0010",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0011",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0012",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0013",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0014",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0015",
+   "films": 50,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0016",
+   "films": 25,
+   "groupe": "fr"
+  },
+  {
+   "lot": "opus-0017",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0018",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0019",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0020",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0021",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0022",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0023",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0024",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0025",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0026",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0027",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0028",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0029",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0030",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0031",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0032",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0033",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0034",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0035",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0036",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0037",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0038",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0039",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0040",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0041",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0042",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0043",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0044",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0045",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0046",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0047",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0048",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0049",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0050",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0051",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0052",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0053",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0054",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0055",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0056",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0057",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0058",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0059",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0060",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0061",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0062",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0063",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0064",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0065",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0066",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0067",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0068",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0069",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0070",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0071",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0072",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0073",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0074",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0075",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0076",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0077",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0078",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0079",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0080",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0081",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0082",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0083",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0084",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0085",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0086",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0087",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0088",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0089",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0090",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0091",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0092",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0093",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0094",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0095",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0096",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0097",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0098",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0099",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0100",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0101",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0102",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0103",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0104",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0105",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0106",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0107",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0108",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0109",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0110",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0111",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0112",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0113",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0114",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0115",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0116",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0117",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0118",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0119",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0120",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0121",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0122",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0123",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0124",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0125",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0126",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0127",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0128",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0129",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0130",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0131",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0132",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0133",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0134",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0135",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0136",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0137",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0138",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0139",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0140",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0141",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0142",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0143",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0144",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0145",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0146",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0147",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0148",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0149",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0150",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0151",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0152",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0153",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0154",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0155",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0156",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0157",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0158",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0159",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0160",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0161",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0162",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0163",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0164",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0165",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0166",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0167",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0168",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0169",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0170",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0171",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0172",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0173",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0174",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0175",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0176",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0177",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0178",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0179",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0180",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0181",
+   "films": 50,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0182",
+   "films": 4,
+   "groupe": "reste"
+  },
+  {
+   "lot": "opus-0183",
+   "films": 50,
+   "groupe": "ajouts"
+  },
+  {
+   "lot": "opus-0184",
+   "films": 50,
+   "groupe": "ajouts"
+  },
+  {
+   "lot": "opus-0185",
+   "films": 47,
+   "groupe": "ajouts"
+  }
+ ]
+}

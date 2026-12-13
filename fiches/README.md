@@ -278,3 +278,19 @@ fois sur 20 ; 79 % d'étiquettes communes, autant qu'entre deux passes de
 mémoire : la fiche faite d'après le résumé vaut la fiche faite de mémoire. Bilan
 de tout le chantier : 8 640 films, 8 527 bien remplis, 113 en partie devinés,
 aucun sans fiche.
+
+## Les films restants, par Opus 5.5
+
+**13 décembre 2026.** Le premier chantier s'arrêtait à mille votes : 9 176 films
+de la carte n'avaient pas de fiche, dont 775 films français (Novembre, par
+exemple). Ils se fichent avec Opus 5.5, d'après le résumé TMDB, en 185 lots
+`opus-0001…0185` (`lots/restants.json`), les films français d'abord.
+
+- `outils/preparer-restants.mjs` découpe les lots et écrit leur contexte (non
+  versionné) ; `outils/lot-opus.mjs` lit et range un brouillon au format court ;
+  `consigne-opus.md` s'ajoute aux deux autres consignes.
+- Contrôles croisés avec Fable (`controle/tranche-o01…o03`) : mesures identiques
+  à 63 %, puis 81 % et 73 % une fois les mesures nommées et des films repères
+  donnés, toujours à un point près ; 58 à 63 % d'étiquettes communes.
+- **En pause** : 99 lots validés (0001 à 0098, et 0102). À reprendre à 0099 ;
+  0103 et 0107 sont à refaire. Ensuite `bilan.mjs --assembler` et l'import.

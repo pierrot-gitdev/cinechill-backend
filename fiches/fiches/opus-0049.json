@@ -1,0 +1,3348 @@
+[
+ {
+  "id": 12491,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 4,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 3,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 1,
+   "reflexion": 3
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "errance",
+    "formule": "Un souteneur traîne sans travailler"
+   },
+   {
+    "type": "situation",
+    "etiquette": "relation toxique",
+    "formule": "Un proxénète et celles qu'il exploite"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "antihéros",
+    "formule": "Un petit proxénète paresseux et perdu"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "quartier populaire",
+    "formule": "Les faubourgs misérables de Rome"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "italie",
+    "formule": "Rome loin des monuments"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1960",
+    "formule": "L'Italie du début des années soixante"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "noirceur",
+    "formule": "Une vie sans issue"
+   },
+   {
+    "type": "forme",
+    "etiquette": "réalisme brut",
+    "formule": "Des habitants du quartier pour acteurs"
+   },
+   {
+    "type": "forme",
+    "etiquette": "noir et blanc",
+    "formule": "Une misère en noir et blanc"
+   },
+   {
+    "type": "theme",
+    "etiquette": "classes sociales",
+    "formule": "Les oubliés du miracle italien"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 36940,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 1,
+   "humour": 2,
+   "emotion": 4,
+   "exigence": 1,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "retour aux sources",
+    "formule": "Un fils revient au chevet de sa mère"
+   },
+   {
+    "type": "situation",
+    "etiquette": "secret de famille",
+    "formule": "Une enfance mouvementée revisitée"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "mère et fils",
+    "formule": "Une mère solaire et son fils amer"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "fratrie",
+    "formule": "Un frère et une sœur soudés"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "bord de mer",
+    "formule": "La ville portuaire de Livourne"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "italie",
+    "formule": "La Toscane populaire"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "plusieurs époques",
+    "formule": "De 1971 aux années 2000"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "humour tendre",
+    "formule": "Rires et larmes mêlés"
+   },
+   {
+    "type": "forme",
+    "etiquette": "deux époques",
+    "formule": "L'enfance et l'âge adulte en parallèle"
+   },
+   {
+    "type": "theme",
+    "etiquette": "lien parent-enfant",
+    "formule": "Pardonner à une mère trop libre"
+   },
+   {
+    "type": "theme",
+    "etiquette": "pardon et réconciliation",
+    "formule": "Se retrouver avant la fin"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 76543,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 4,
+   "humour": 0,
+   "emotion": 3,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 3,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre improbable",
+    "formule": "Un homme violent et une femme croyante"
+   },
+   {
+    "type": "situation",
+    "etiquette": "relation toxique",
+    "formule": "Une épouse battue en silence"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "antihéros",
+    "formule": "Un veuf rongé par la colère"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "victime et bourreau",
+    "formule": "Une femme et son mari cruel"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "quartier populaire",
+    "formule": "Une cité du nord de l'Angleterre"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "brutalité",
+    "formule": "Une dureté sans musique pour l'adoucir"
+   },
+   {
+    "type": "forme",
+    "etiquette": "réalisme brut",
+    "formule": "Des acteurs à vif"
+   },
+   {
+    "type": "theme",
+    "etiquette": "rédemption",
+    "formule": "Sortir de sa propre violence"
+   },
+   {
+    "type": "theme",
+    "etiquette": "emprise",
+    "formule": "La violence derrière la porte"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 340270,
+  "connu": 1,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 1,
+   "humour": 1,
+   "emotion": 3,
+   "exigence": 0,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 1,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "quête de soi",
+    "formule": "Un homme perdu se découvre un don"
+   },
+   {
+    "type": "situation",
+    "etiquette": "maladie",
+    "formule": "Une adolescente atteinte d'un cancer"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "soignant et patient",
+    "formule": "Un guérisseur malgré lui et une malade"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "tout un village",
+    "formule": "Un village persuadé de son pouvoir"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "canada",
+    "formule": "Un village de la côte canadienne"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "chaleur humaine",
+    "formule": "Un village plein de bonté"
+   },
+   {
+    "type": "theme",
+    "etiquette": "foi",
+    "formule": "Croire ou non aux miracles"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 846433,
+  "connu": 1,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 3,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "sauvetage",
+    "formule": "Sauver une adolescente d'un réseau"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "protecteur et protégé",
+    "formule": "Un homme de main et une fugueuse"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "antihéros",
+    "formule": "Un ancien détenu au service du crime"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "floride",
+    "formule": "Miami et ses clubs"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "ville la nuit",
+    "formule": "Des néons et des ruelles"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2020"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "brutalité",
+    "formule": "Des bagarres sèches et sales"
+   },
+   {
+    "type": "forme",
+    "etiquette": "série b",
+    "formule": "Un petit polar d'action"
+   },
+   {
+    "type": "theme",
+    "etiquette": "rédemption",
+    "formule": "Un père absent qui se rachète"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 14370,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 1,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "vie scolaire",
+    "formule": "Des surdoués sur un campus"
+   },
+   {
+    "type": "situation",
+    "etiquette": "complot",
+    "formule": "Un laser détourné par l'armée"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "bande de jeunes",
+    "formule": "Des étudiants géniaux et farceurs"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "mentor et élève",
+    "formule": "Un ancien apprend à un petit nouveau"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "campus universitaire",
+    "formule": "Une université technologique californienne"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1980",
+    "formule": "Le milieu des années 1980"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Blagues, inventions et pop-corn"
+   },
+   {
+    "type": "theme",
+    "etiquette": "dérives scientifiques",
+    "formule": "Refuser de fabriquer une arme"
+   },
+   {
+    "type": "theme",
+    "etiquette": "amitié",
+    "formule": "Des surdoués enfin entre eux"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 5854,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 0,
+   "humour": 2,
+   "emotion": 0,
+   "exigence": 1,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "enquête",
+    "formule": "Retrouver un héritier disparu"
+   },
+   {
+    "type": "situation",
+    "etiquette": "arnaque",
+    "formule": "Une fausse voyante flaire le gros lot"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "couple",
+    "formule": "Deux couples d'escrocs face à face"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "bande de malfrats",
+    "formule": "Un bijoutier kidnappeur et sa complice"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "californie",
+    "formule": "San Francisco et ses routes de montagne"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1970",
+    "formule": "Le milieu des années 1970"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "second degré",
+    "formule": "Un suspense malicieux et léger"
+   },
+   {
+    "type": "theme",
+    "etiquette": "appât du gain",
+    "formule": "Un héritage qui attire tout le monde"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 13498,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 2,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "infiltration",
+    "formule": "Un policier caché chez des pom-pom girls"
+   },
+   {
+    "type": "situation",
+    "etiquette": "sauvetage",
+    "formule": "Protéger cinq témoins d'un meurtre"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "duo mal assorti",
+    "formule": "Un policier austère et cinq étudiantes"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "père et fille",
+    "formule": "Un père distant et sa fille"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "texas",
+    "formule": "Austin, au Texas"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "campus universitaire",
+    "formule": "Une université et son stade"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le milieu des années 2000"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Une comédie d'action sans prétention"
+   },
+   {
+    "type": "forme",
+    "etiquette": "comique de situation",
+    "formule": "Un dur à cuire dans une colocation"
+   },
+   {
+    "type": "theme",
+    "etiquette": "lien parent-enfant",
+    "formule": "Renouer avec sa fille"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 29455,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 4,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 4,
+   "rythme": 0,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 1,
+   "reflexion": 4
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "quête de soi",
+    "formule": "Un pasteur ne croit plus"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "portrait de femme",
+    "formule": "Une institutrice mal aimée"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "soignant et patient",
+    "formule": "Un pasteur incapable de consoler"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "scandinavie",
+    "formule": "Deux églises de campagne suédoises"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "neige et glace",
+    "formule": "Un dimanche d'hiver gris"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1960",
+    "formule": "La peur de la bombe atomique"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gravité",
+    "formule": "Des visages et des silences"
+   },
+   {
+    "type": "forme",
+    "etiquette": "style dépouillé",
+    "formule": "Presque rien à l'écran"
+   },
+   {
+    "type": "forme",
+    "etiquette": "noir et blanc",
+    "formule": "Une lumière d'hiver grise"
+   },
+   {
+    "type": "theme",
+    "etiquette": "foi",
+    "formule": "Le silence de Dieu"
+   },
+   {
+    "type": "theme",
+    "etiquette": "solitude",
+    "formule": "Ne plus savoir aimer"
+   }
+  ],
+  "source": "tmdb",
+  "manque": [
+   {
+    "type": "personnages",
+    "proposition": "prêtre ou religieux"
+   }
+  ]
+ },
+ {
+  "id": 3472,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 1,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "exil",
+    "formule": "Des sans-papiers survivent à Londres"
+   },
+   {
+    "type": "situation",
+    "etiquette": "complot",
+    "formule": "Un trafic d'organes dans un hôtel"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "amour naissant",
+    "formule": "Un Nigérian et une Turque discrets"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "collègues de travail",
+    "formule": "Les employés de nuit d'un hôtel"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "londres",
+    "formule": "Le Londres des invisibles"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "ville la nuit",
+    "formule": "Un hôtel et des rues la nuit"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le début des années 2000"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "angoisse sourde",
+    "formule": "Des secrets derrière les chambres"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gravité",
+    "formule": "La vie des clandestins"
+   },
+   {
+    "type": "theme",
+    "etiquette": "déracinement",
+    "formule": "Vivre sans papiers ni droits"
+   },
+   {
+    "type": "theme",
+    "etiquette": "classes sociales",
+    "formule": "Ceux qu'on ne voit jamais"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 8342,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 3,
+   "humour": 2,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 2,
+   "etrangete": 0,
+   "reflexion": 4
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "soldats au front",
+    "formule": "Deux ennemis coincés dans une tranchée"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "ennemis jurés",
+    "formule": "Un Bosniaque et un Serbe"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "inconnus réunis",
+    "formule": "Trois soldats pris au même endroit"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "europe de l'est",
+    "formule": "Une tranchée en Bosnie"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1990",
+    "formule": "La guerre de Bosnie en 1993"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "humour noir",
+    "formule": "Une ironie amère sur la guerre"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "indignation",
+    "formule": "Des casques bleus impuissants"
+   },
+   {
+    "type": "forme",
+    "etiquette": "huis clos",
+    "formule": "Tout se joue dans une tranchée"
+   },
+   {
+    "type": "theme",
+    "etiquette": "guerre absurde",
+    "formule": "Se battre sans savoir pourquoi"
+   },
+   {
+    "type": "theme",
+    "etiquette": "pouvoir des médias",
+    "formule": "Les caméras arrivent avant les secours"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 12637,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 2,
+   "humour": 1,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 2,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "carrière musicale",
+    "formule": "Une chanteuse et un saxophoniste"
+   },
+   {
+    "type": "situation",
+    "etiquette": "crise de couple",
+    "formule": "Deux talents qui s'étouffent"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "couple en crise",
+    "formule": "Un musicien jaloux et sa femme"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "artiste et entourage",
+    "formule": "Des orchestres et des imprésarios"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "new york",
+    "formule": "Un New York de studio"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1940",
+    "formule": "De la victoire de 1945 aux années suivantes"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "mélancolie",
+    "formule": "Le jazz et les amours ratées"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film chanté",
+    "formule": "De grands numéros musicaux"
+   },
+   {
+    "type": "forme",
+    "etiquette": "image stylisée",
+    "formule": "Des décors volontairement artificiels"
+   },
+   {
+    "type": "theme",
+    "etiquette": "ambition",
+    "formule": "La carrière contre le couple"
+   },
+   {
+    "type": "theme",
+    "etiquette": "jalousie et rivalité",
+    "formule": "Supporter le succès de l'autre"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 74849,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 1,
+   "emotion": 0,
+   "exigence": 1,
+   "rythme": 0,
+   "spectacle": 1,
+   "violence": 0,
+   "etrangete": 3,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "aventure d'animaux",
+    "formule": "Une famille de Wookiees attend Noël"
+   },
+   {
+    "type": "situation",
+    "etiquette": "quête",
+    "formule": "Rentrer à temps pour la fête"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "vie de famille",
+    "formule": "Une famille de créatures poilues"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "espace",
+    "formule": "Une planète lointaine et des vaisseaux"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "futur lointain",
+    "formule": "Une galaxie très lointaine"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "plaisir coupable",
+    "formule": "Un ratage devenu légendaire"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "étrangeté",
+    "formule": "Des numéros sans queue ni tête"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film à sketches",
+    "formule": "Des numéros de variétés à la suite"
+   },
+   {
+    "type": "theme",
+    "etiquette": "liens familiaux",
+    "formule": "Être réunis pour la fête"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 323262,
+  "connu": 1,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 2,
+   "humour": 1,
+   "emotion": 0,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 3,
+   "etrangete": 2,
+   "reflexion": 0
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "malédiction",
+    "formule": "Chaque fête tourne au cauchemar"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "destins croisés",
+    "formule": "Un héros différent à chaque histoire"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "banlieue résidentielle",
+    "formule": "Des maisons américaines décorées"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "frisson amusé",
+    "formule": "Les fêtes du calendrier détournées"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gore",
+    "formule": "Du sang sous les guirlandes"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film à sketches",
+    "formule": "Huit histoires d'horreur courtes"
+   },
+   {
+    "type": "theme",
+    "etiquette": "nature du mal",
+    "formule": "La cruauté sous les traditions"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 517302,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 3,
+   "humour": 1,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 1,
+   "violence": 2,
+   "etrangete": 3,
+   "reflexion": 3
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "métamorphose",
+    "formule": "Une créature couvée devient une enfant"
+   },
+   {
+    "type": "situation",
+    "etiquette": "passage à l'âge adulte",
+    "formule": "Une gymnaste étouffée par sa mère"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "mère et fille",
+    "formule": "Une mère parfaite et sa fille"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "enfant et créature",
+    "formule": "Une fille de douze ans et son monstre"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "banlieue résidentielle",
+    "formule": "Un pavillon trop propre"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "scandinavie",
+    "formule": "La Finlande d'aujourd'hui"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le temps des vidéos en ligne"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "malaise",
+    "formule": "Un bonheur affiché qui fait peur"
+   },
+   {
+    "type": "forme",
+    "etiquette": "effets artisanaux",
+    "formule": "Une créature animée sur le plateau"
+   },
+   {
+    "type": "theme",
+    "etiquette": "emprise",
+    "formule": "Une mère qui exige la perfection"
+   },
+   {
+    "type": "theme",
+    "etiquette": "apparences et illusions",
+    "formule": "La famille idéale pour les réseaux"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 802217,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 2,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "quête",
+    "formule": "Un garçon veut une console pour Noël"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "enfants héros",
+    "formule": "Une bande de copains de dix ans"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "père et fils",
+    "formule": "Un père bricoleur et son fils"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "banlieue résidentielle",
+    "formule": "La banlieue de Chicago sous la neige"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "chicago",
+    "formule": "Les environs de Chicago"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1980",
+    "formule": "La fin des années 1980"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "nostalgie",
+    "formule": "Les jeux vidéo et la neige d'enfance"
+   },
+   {
+    "type": "forme",
+    "etiquette": "voix off",
+    "formule": "Un père raconte à sa fille"
+   },
+   {
+    "type": "theme",
+    "etiquette": "enfance",
+    "formule": "Un désir d'enfant démesuré"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 10714,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 0,
+   "humour": 1,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 2,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "chasse au trésor",
+    "formule": "Une cité perdue pleine d'or"
+   },
+   {
+    "type": "situation",
+    "etiquette": "amour impossible",
+    "formule": "Un enfant de la jungle et une Anglaise"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "choc des cultures",
+    "formule": "Un homme sauvage parmi les colons"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "enfant et animal",
+    "formule": "Un garçon, un ours et une panthère"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "jungle",
+    "formule": "La jungle indienne"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "inde",
+    "formule": "L'Inde des colons britanniques"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "xixe siècle",
+    "formule": "L'Inde sous domination britannique"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "dépaysement",
+    "formule": "Temples, tigres et palais"
+   },
+   {
+    "type": "theme",
+    "etiquette": "nature et écologie",
+    "formule": "Les lois de la jungle"
+   },
+   {
+    "type": "theme",
+    "etiquette": "appât du gain",
+    "formule": "Des soldats avides d'or"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 13476,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 2,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre amoureuse",
+    "formule": "Une caissière gagne un dîner avec une star"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "triangle amoureux",
+    "formule": "Une fille, une star et un ami"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "séducteur",
+    "formule": "Un acteur célèbre et charmeur"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "petite ville",
+    "formule": "Une petite ville de Virginie-Occidentale"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "los angeles",
+    "formule": "Hollywood et ses villas"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le début des années 2000"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Une romance légère et sucrée"
+   },
+   {
+    "type": "theme",
+    "etiquette": "célébrité",
+    "formule": "La star et l'homme derrière"
+   },
+   {
+    "type": "theme",
+    "etiquette": "grand amour",
+    "formule": "Reconnaître celui qui aime vraiment"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 17445,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 0,
+   "emotion": 0,
+   "exigence": 0,
+   "rythme": 3,
+   "spectacle": 2,
+   "violence": 2,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "super-héros",
+    "formule": "Un pilote reçoit un anneau magique"
+   },
+   {
+    "type": "situation",
+    "etiquette": "complot",
+    "formule": "Un gardien de la paix trahit les siens"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "mentor et élève",
+    "formule": "Une recrue et son instructeur ambigu"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "espace",
+    "formule": "Des planètes et des stations lointaines"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours, loin de la Terre"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "adrénaline",
+    "formule": "Des combats à coups d'énergie"
+   },
+   {
+    "type": "forme",
+    "etiquette": "dessin animé",
+    "formule": "Une animation pour adolescents"
+   },
+   {
+    "type": "theme",
+    "etiquette": "trahison",
+    "formule": "Un mentor qui change de camp"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 127867,
+  "connu": 1,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 2,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 2,
+   "reflexion": 2
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "malédiction",
+    "formule": "Une théière paie la douleur en billets"
+   },
+   {
+    "type": "situation",
+    "etiquette": "ascension et chute",
+    "formule": "Un couple pauvre devenu riche"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "couple",
+    "formule": "Un jeune couple sans argent"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "petite ville",
+    "formule": "Une petite ville de l'Indiana"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "humour noir",
+    "formule": "Se faire mal pour s'enrichir"
+   },
+   {
+    "type": "forme",
+    "etiquette": "conte",
+    "formule": "Une fable sur l'argent"
+   },
+   {
+    "type": "theme",
+    "etiquette": "appât du gain",
+    "formule": "Jusqu'où se blesser pour l'argent"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 227932,
+  "connu": 1,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 3,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "chronique du quotidien",
+    "formule": "Une mère débordante chez elle"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "vie de famille",
+    "formule": "Une mère et ses grands enfants"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "portrait de femme",
+    "formule": "Une mère bruyante devenue célèbre"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "amérique latine",
+    "formule": "Niterói, au Brésil"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Des cris, des blagues, de l'affection"
+   },
+   {
+    "type": "forme",
+    "etiquette": "dialogues brillants",
+    "formule": "Des tirades à toute allure"
+   },
+   {
+    "type": "theme",
+    "etiquette": "lien parent-enfant",
+    "formule": "Laisser partir ses enfants"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 352173,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 2,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "enquête",
+    "formule": "La police cherche un garçon disparu"
+   },
+   {
+    "type": "situation",
+    "etiquette": "imposture",
+    "formule": "Un alibi appris par toute une famille"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "famille en danger",
+    "formule": "Une famille ordinaire soupçonnée"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "flic et criminel",
+    "formule": "Un père face à une commissaire"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "inde",
+    "formule": "Un village de Goa"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tension froide",
+    "formule": "Un duel d'intelligence"
+   },
+   {
+    "type": "forme",
+    "etiquette": "retournement final",
+    "formule": "Une dernière révélation"
+   },
+   {
+    "type": "theme",
+    "etiquette": "sacrifice",
+    "formule": "Tout faire pour protéger les siens"
+   },
+   {
+    "type": "theme",
+    "etiquette": "secrets et mensonges",
+    "formule": "Un mensonge répété jusqu'au vrai"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 377273,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 3,
+   "rythme": 0,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "révolte",
+    "formule": "Une femme refuse de vendre son appartement"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "portrait de femme",
+    "formule": "Une critique musicale à la retraite"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "seul contre tous",
+    "formule": "Une habitante face à des promoteurs"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "amérique latine",
+    "formule": "Recife, au Brésil"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "bord de mer",
+    "formule": "Un immeuble face à la plage"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "contemplation",
+    "formule": "Des souvenirs, des disques, la mer"
+   },
+   {
+    "type": "forme",
+    "etiquette": "bande-son omniprésente",
+    "formule": "Des vinyles pour raconter une vie"
+   },
+   {
+    "type": "theme",
+    "etiquette": "temps qui passe",
+    "formule": "Une vie contenue dans un lieu"
+   },
+   {
+    "type": "theme",
+    "etiquette": "résistance",
+    "formule": "Ne pas céder aux pressions"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 394684,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 4,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 3,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "tueur en série",
+    "formule": "Des femmes âgées tuées à Madrid"
+   },
+   {
+    "type": "situation",
+    "etiquette": "enquête",
+    "formule": "Une affaire que l'on veut étouffer"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "duo d'enquêteurs",
+    "formule": "Un policier bègue et un policier violent"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "espagne",
+    "formule": "Madrid en plein mois d'août"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "grande ville",
+    "formule": "Une capitale étouffante et agitée"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "L'été 2011"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "noirceur",
+    "formule": "Des policiers aussi abîmés que leur proie"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "brutalité",
+    "formule": "Des crimes et des coups très crus"
+   },
+   {
+    "type": "theme",
+    "etiquette": "nature du mal",
+    "formule": "La violence chez chacun"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 9466,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 1,
+   "humour": 2,
+   "emotion": 1,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "crise de couple",
+    "formule": "Deux divorcés repartent à zéro"
+   },
+   {
+    "type": "situation",
+    "etiquette": "errance",
+    "formule": "Un journaliste court après la gloire"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "anciens amants",
+    "formule": "Un homme et son ex-femme"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "artiste et entourage",
+    "formule": "Des vedettes et ceux qui les suivent"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "new york",
+    "formule": "Manhattan et ses soirées"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1990",
+    "formule": "La fin des années 1990"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "second degré",
+    "formule": "Une satire du monde du spectacle"
+   },
+   {
+    "type": "forme",
+    "etiquette": "noir et blanc",
+    "formule": "New York en noir et blanc"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film choral",
+    "formule": "Une galerie de célébrités"
+   },
+   {
+    "type": "theme",
+    "etiquette": "célébrité",
+    "formule": "Être connu à tout prix"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 15596,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "vie scolaire",
+    "formule": "Un père millionnaire entre à la fac"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "père et fils",
+    "formule": "Un père encombrant et son fils"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "campus universitaire",
+    "formule": "Une université américaine"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1980",
+    "formule": "Le milieu des années 1980"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Des fêtes et des bons mots"
+   },
+   {
+    "type": "forme",
+    "etiquette": "dialogues brillants",
+    "formule": "Une blague à chaque phrase"
+   },
+   {
+    "type": "theme",
+    "etiquette": "lien parent-enfant",
+    "formule": "Gagner le respect de son fils"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 16646,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 1,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 4,
+   "rythme": 0,
+   "spectacle": 4,
+   "violence": 0,
+   "etrangete": 3,
+   "reflexion": 3
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "voyage dans le temps",
+    "formule": "Traverser trois siècles en marchant"
+   },
+   {
+    "type": "situation",
+    "etiquette": "errance",
+    "formule": "Un visiteur égaré dans un palais"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "duo mal assorti",
+    "formule": "Un cinéaste et un marquis moqueur"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "russie",
+    "formule": "Le palais de l'Ermitage"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "manoir ou château",
+    "formule": "Trente-trois salles d'un palais"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "plusieurs époques",
+    "formule": "Du xviiie siècle à nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "rêverie",
+    "formule": "Un songe à travers l'histoire"
+   },
+   {
+    "type": "forme",
+    "etiquette": "plans longs",
+    "formule": "Un seul plan du début à la fin"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film en costumes",
+    "formule": "Des centaines de danseurs en costumes"
+   },
+   {
+    "type": "theme",
+    "etiquette": "temps qui passe",
+    "formule": "Un monde disparu qui danse encore"
+   },
+   {
+    "type": "theme",
+    "etiquette": "mémoire et oubli",
+    "formule": "Un musée qui garde un pays"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 18111,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 2,
+   "humour": 2,
+   "emotion": 0,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 1,
+   "violence": 4,
+   "etrangete": 2,
+   "reflexion": 0
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "expérience qui dérape",
+    "formule": "Assembler une femme avec des morts"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "génie tourmenté",
+    "formule": "Un savant fou sans remords"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "duo mal assorti",
+    "formule": "Un médecin hésitant et son complice"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "base ou laboratoire",
+    "formule": "Un laboratoire dans une cave"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "hôpital",
+    "formule": "Un hôpital et sa morgue"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1990",
+    "formule": "Autour de 1990"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gore",
+    "formule": "Des membres cousus ensemble"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "humour noir",
+    "formule": "Un savant fou très drôle"
+   },
+   {
+    "type": "forme",
+    "etiquette": "effets artisanaux",
+    "formule": "Des monstres en latex bricolés"
+   },
+   {
+    "type": "theme",
+    "etiquette": "dérives scientifiques",
+    "formule": "Vaincre la mort à tout prix"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 21610,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 1,
+   "rythme": 2,
+   "spectacle": 1,
+   "violence": 2,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "traque",
+    "formule": "Deux policiers après un terroriste"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "flic et criminel",
+    "formule": "Un policier new-yorkais face à un terroriste"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "duo d'enquêteurs",
+    "formule": "Deux partenaires de la rue"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "new york",
+    "formule": "Le métro et le téléphérique"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "ville la nuit",
+    "formule": "Un New York sale et nocturne"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1980",
+    "formule": "Le début des années 1980"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tension haletante",
+    "formule": "Une poursuite dans le métro"
+   },
+   {
+    "type": "forme",
+    "etiquette": "action réaliste",
+    "formule": "Une action sèche et urbaine"
+   },
+   {
+    "type": "theme",
+    "etiquette": "fanatisme",
+    "formule": "Un poseur de bombes sans pitié"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 31906,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 2,
+   "etrangete": 1,
+   "reflexion": 3
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "séquestration",
+    "formule": "Un soldat blessé gardé par des femmes"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "séducteur",
+    "formule": "Un soldat qui charme tout un pensionnat"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "portrait de femme",
+    "formule": "Une directrice autoritaire et troublée"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "sud des états-unis",
+    "formule": "Un pensionnat de Louisiane"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "manoir ou château",
+    "formule": "Une demeure sudiste aux rideaux tirés"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "xixe siècle",
+    "formule": "La guerre de Sécession"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "sensualité",
+    "formule": "Des désirs étouffés qui éclatent"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "étouffement",
+    "formule": "Une maison devenue piège"
+   },
+   {
+    "type": "theme",
+    "etiquette": "désir et séduction",
+    "formule": "Un jeu de séduction dangereux"
+   },
+   {
+    "type": "theme",
+    "etiquette": "jalousie et rivalité",
+    "formule": "Des femmes montées les unes contre les autres"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 190955,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 1,
+   "violence": 2,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "retour aux sources",
+    "formule": "Un frère sort de prison"
+   },
+   {
+    "type": "situation",
+    "etiquette": "guerre de gangs",
+    "formule": "Braquages et règlements de comptes"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "frères",
+    "formule": "Un policier et son frère truand"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "new york",
+    "formule": "Le Brooklyn des années 1970"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1970",
+    "formule": "New York en 1974"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "nostalgie",
+    "formule": "La musique et le grain des années 1970"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "noirceur",
+    "formule": "Un destin qui rattrape les frères"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film en costumes",
+    "formule": "Une reconstitution soignée de 1974"
+   },
+   {
+    "type": "theme",
+    "etiquette": "liens familiaux",
+    "formule": "Aimer un frère malgré tout"
+   },
+   {
+    "type": "theme",
+    "etiquette": "loyauté",
+    "formule": "La loi ou le sang"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 429467,
+  "connu": 1,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 1,
+   "rythme": 1,
+   "spectacle": 1,
+   "violence": 1,
+   "etrangete": 2,
+   "reflexion": 1
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "maison hantée",
+    "formule": "Des présences règnent après minuit"
+   },
+   {
+    "type": "situation",
+    "etiquette": "malédiction",
+    "formule": "Trois règles à ne jamais briser"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "fratrie",
+    "formule": "Des jumeaux prisonniers de leur demeure"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "manoir ou château",
+    "formule": "Un manoir irlandais en ruine"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "irlande et écosse",
+    "formule": "La campagne irlandaise"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1920-1930",
+    "formule": "L'Irlande de 1920"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gothique",
+    "formule": "Eau noire, bois et vieilles pierres"
+   },
+   {
+    "type": "theme",
+    "etiquette": "secrets et mensonges",
+    "formule": "Une faute familiale qui se répète"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 575100,
+  "connu": 1,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 3,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "chronique du quotidien",
+    "formule": "Dix jours sans la mère"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "vie de famille",
+    "formule": "Un père dépassé et ses trois enfants"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "maison de famille",
+    "formule": "Un appartement mis sens dessus dessous"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "italie",
+    "formule": "Une ville du nord de l'Italie"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "La fin des années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Des catastrophes domestiques légères"
+   },
+   {
+    "type": "forme",
+    "etiquette": "comique physique",
+    "formule": "Des repas et des siestes ratés"
+   },
+   {
+    "type": "theme",
+    "etiquette": "lien parent-enfant",
+    "formule": "Un père découvre ses enfants"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 874,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 3,
+   "rythme": 1,
+   "spectacle": 1,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 4
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rivalité",
+    "formule": "Un chancelier refuse de céder au roi"
+   },
+   {
+    "type": "situation",
+    "etiquette": "procès",
+    "formule": "Un homme jugé pour son silence"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "gens de pouvoir",
+    "formule": "Un roi et son chancelier"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "seul contre tous",
+    "formule": "Un juriste que tous pressent"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "angleterre",
+    "formule": "La cour et la Tamise"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "xvie-xviiie siècle",
+    "formule": "L'Angleterre d'Henri VIII"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gravité",
+    "formule": "Une conscience face au pouvoir"
+   },
+   {
+    "type": "forme",
+    "etiquette": "dialogues brillants",
+    "formule": "Des joutes d'une grande finesse"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film en costumes",
+    "formule": "La cour des Tudor"
+   },
+   {
+    "type": "theme",
+    "etiquette": "foi",
+    "formule": "Mourir plutôt que se renier"
+   },
+   {
+    "type": "theme",
+    "etiquette": "dilemme moral",
+    "formule": "La vie ou la parole donnée"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 10922,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "imposture",
+    "formule": "Un professeur cache ses origines"
+   },
+   {
+    "type": "situation",
+    "etiquette": "rencontre improbable",
+    "formule": "Un vieux professeur et une femme de ménage"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "écart d'âge",
+    "formule": "Un homme âgé et une femme meurtrie"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "nouvelle-angleterre",
+    "formule": "Une petite ville universitaire"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "campus universitaire",
+    "formule": "Une université du Massachusetts"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1990",
+    "formule": "L'été 1998"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "mélancolie",
+    "formule": "Un amour tardif et fragile"
+   },
+   {
+    "type": "forme",
+    "etiquette": "récit en flash-back",
+    "formule": "La jeunesse revient par fragments"
+   },
+   {
+    "type": "theme",
+    "etiquette": "racisme",
+    "formule": "Renier les siens pour être accepté"
+   },
+   {
+    "type": "theme",
+    "etiquette": "secrets et mensonges",
+    "formule": "Le secret de toute une vie"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 11857,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 3,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "course contre la montre",
+    "formule": "Une nuit pour être admis à Stanford"
+   },
+   {
+    "type": "situation",
+    "etiquette": "passage à l'âge adulte",
+    "formule": "Un lycéen rêve de devenir écrivain"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "famille en crise",
+    "formule": "Une famille qui sabote tout"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "frères",
+    "formule": "Un élève sérieux et son frère déjanté"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "californie",
+    "formule": "Le comté d'Orange et ses plages"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "campus universitaire",
+    "formule": "Le campus de Stanford"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le début des années 2000"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Un chaos familial attachant"
+   },
+   {
+    "type": "theme",
+    "etiquette": "liens familiaux",
+    "formule": "Fuir les siens ou les accepter"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 12473,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 1,
+   "emotion": 3,
+   "exigence": 1,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre improbable",
+    "formule": "Un professeur et un couple de sans-papiers"
+   },
+   {
+    "type": "situation",
+    "etiquette": "exil",
+    "formule": "Un musicien menacé d'expulsion"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "choc des cultures",
+    "formule": "Un veuf américain et des immigrés"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "new york",
+    "formule": "Manhattan et ses parcs"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "L'Amérique d'après 2001"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "chaleur humaine",
+    "formule": "Une amitié née du tambour"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "indignation",
+    "formule": "Un centre de rétention sans visage"
+   },
+   {
+    "type": "forme",
+    "etiquette": "récit intimiste",
+    "formule": "Quelques personnes et un appartement"
+   },
+   {
+    "type": "theme",
+    "etiquette": "déracinement",
+    "formule": "Vivre avec la peur de l'expulsion"
+   },
+   {
+    "type": "theme",
+    "etiquette": "se reconstruire",
+    "formule": "Un veuf reprend goût à la vie"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 59421,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 4,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 4,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "vengeance",
+    "formule": "Une femme humiliée prend sa faucille"
+   },
+   {
+    "type": "situation",
+    "etiquette": "relation toxique",
+    "formule": "Un mari et un village cruels"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "amis d'enfance",
+    "formule": "Deux amies séparées depuis l'enfance"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "victime et bourreau",
+    "formule": "Une femme réduite en esclavage"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "île",
+    "formule": "Une île presque déserte"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "corée",
+    "formule": "La Corée rurale"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "brutalité",
+    "formule": "Des sévices puis un massacre"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "indignation",
+    "formule": "Tous savent, personne n'agit"
+   },
+   {
+    "type": "theme",
+    "etiquette": "condition des femmes",
+    "formule": "Une femme que personne ne protège"
+   },
+   {
+    "type": "theme",
+    "etiquette": "culpabilité",
+    "formule": "Avoir détourné les yeux"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 391757,
+  "connu": 1,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 0,
+   "emotion": 0,
+   "exigence": 0,
+   "rythme": 3,
+   "spectacle": 1,
+   "violence": 3,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "tournoi de combat",
+    "formule": "Un ancien champion remonte dans la cage"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "entraîneur et athlète",
+    "formule": "Un vétéran prépare un combattant"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "asie du sud-est",
+    "formule": "Des salles d'entraînement thaïlandaises"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "adrénaline",
+    "formule": "Entraînements et coups de genou"
+   },
+   {
+    "type": "forme",
+    "etiquette": "combats chorégraphiés",
+    "formule": "Des combats nets et techniques"
+   },
+   {
+    "type": "theme",
+    "etiquette": "dépassement de soi",
+    "formule": "Revenir malgré l'âge et les doutes"
+   },
+   {
+    "type": "theme",
+    "etiquette": "corruption",
+    "formule": "Des promoteurs sans scrupules"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 457943,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 2,
+   "emotion": 0,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 1,
+   "violence": 3,
+   "etrangete": 1,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "attaque de créature",
+    "formule": "Des monstres sortent d'un gouffre"
+   },
+   {
+    "type": "situation",
+    "etiquette": "vie scolaire",
+    "formule": "Un nouveau dans un pensionnat huppé"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "bande de jeunes",
+    "formule": "Des élèves en uniforme contre des monstres"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "lycée",
+    "formule": "Un pensionnat anglais"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "angleterre",
+    "formule": "La campagne anglaise"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "frisson amusé",
+    "formule": "Du sang et des blagues potaches"
+   },
+   {
+    "type": "theme",
+    "etiquette": "classes sociales",
+    "formule": "Les riches et le boursier"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 615952,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 2,
+   "humour": 1,
+   "emotion": 3,
+   "exigence": 1,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "passage à l'âge adulte",
+    "formule": "Un garçon rêveur découvre l'injustice"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "jeune et vieux",
+    "formule": "Un garçon et son grand-père"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "deux amis",
+    "formule": "Un élève blanc et un élève noir"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "new york",
+    "formule": "Le Queens d'une famille juive"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1980",
+    "formule": "L'automne 1980"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "mélancolie",
+    "formule": "Des souvenirs sans complaisance"
+   },
+   {
+    "type": "forme",
+    "etiquette": "récit intimiste",
+    "formule": "Une enfance racontée de près"
+   },
+   {
+    "type": "theme",
+    "etiquette": "racisme",
+    "formule": "Un ami traité différemment"
+   },
+   {
+    "type": "theme",
+    "etiquette": "culpabilité",
+    "formule": "Ne pas avoir défendu son ami"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 1619,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 3,
+   "humour": 1,
+   "emotion": 1,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 1,
+   "violence": 3,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "enlèvement",
+    "formule": "Une mère porteuse contre rançon"
+   },
+   {
+    "type": "situation",
+    "etiquette": "plan qui tourne mal",
+    "formule": "Un enlèvement simple en apparence"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "bande de malfrats",
+    "formule": "Deux truands sans attaches"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "antihéros",
+    "formule": "Des voyous qui n'ont rien à perdre"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "mexique",
+    "formule": "Un bordel de l'autre côté de la frontière"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "désert",
+    "formule": "Les routes du sud-ouest"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1990",
+    "formule": "La fin des années 1990"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tension froide",
+    "formule": "Des silences avant les fusillades"
+   },
+   {
+    "type": "forme",
+    "etiquette": "action réaliste",
+    "formule": "Des fusillades précises et sèches"
+   },
+   {
+    "type": "theme",
+    "etiquette": "appât du gain",
+    "formule": "Un million de dollars qui tue"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 2161,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 0,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 3,
+   "violence": 0,
+   "etrangete": 2,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "expédition",
+    "formule": "Voyager à l'intérieur d'un corps"
+   },
+   {
+    "type": "situation",
+    "etiquette": "course contre la montre",
+    "formule": "Une heure avant de retrouver sa taille"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "équipage",
+    "formule": "Cinq savants dans un sous-marin minuscule"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "base ou laboratoire",
+    "formule": "Une base militaire secrète"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1960",
+    "formule": "La Guerre froide"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "émerveillement",
+    "formule": "Des paysages de veines et de cellules"
+   },
+   {
+    "type": "forme",
+    "etiquette": "effets artisanaux",
+    "formule": "Un corps humain en décors géants"
+   },
+   {
+    "type": "theme",
+    "etiquette": "trahison",
+    "formule": "Un saboteur parmi l'équipage"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 11446,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 2,
+   "humour": 2,
+   "emotion": 2,
+   "exigence": 1,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 1,
+   "reflexion": 3
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "vie scolaire",
+    "formule": "Une collégienne humiliée chaque jour"
+   },
+   {
+    "type": "situation",
+    "etiquette": "passage à l'âge adulte",
+    "formule": "Avoir douze ans et être laide"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "portrait de femme",
+    "formule": "Une fille de douze ans mal aimée"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "famille en crise",
+    "formule": "Des parents qui préfèrent la cadette"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "banlieue résidentielle",
+    "formule": "Une banlieue du New Jersey"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "lycée",
+    "formule": "Un collège sans pitié"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1990",
+    "formule": "Le milieu des années 1990"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "malaise",
+    "formule": "Des scènes cruelles et drôles"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "humour noir",
+    "formule": "Un rire qui fait mal"
+   },
+   {
+    "type": "theme",
+    "etiquette": "différence et rejet",
+    "formule": "Être la moquée de tous"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 11897,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 1,
+   "emotion": 1,
+   "exigence": 1,
+   "rythme": 2,
+   "spectacle": 4,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "expédition",
+    "formule": "Des pionniers partent vers l'ouest"
+   },
+   {
+    "type": "situation",
+    "etiquette": "portrait d'une vie",
+    "formule": "Une famille suivie sur quatre générations"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "destins croisés",
+    "formule": "Les enfants et petits-enfants des pionniers"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "ouest américain",
+    "formule": "Rivières, plaines et canyons"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "xixe siècle",
+    "formule": "De 1839 à 1889"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "souffle épique",
+    "formule": "La conquête en images géantes"
+   },
+   {
+    "type": "forme",
+    "etiquette": "grande fresque",
+    "formule": "Cinquante ans d'histoire américaine"
+   },
+   {
+    "type": "forme",
+    "etiquette": "grand spectacle",
+    "formule": "Bisons, rapides et attaque de train"
+   },
+   {
+    "type": "theme",
+    "etiquette": "courage",
+    "formule": "Tout quitter pour une terre"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 16418,
+  "connu": 1,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 1,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 1,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre improbable",
+    "formule": "Une fée minuscule et une petite fille"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "enfant et créature",
+    "formule": "Une fillette et des fées des fleurs"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "monde imaginaire",
+    "formule": "Un champ de fleurs habité par des fées"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "âme d'enfant",
+    "formule": "Un monde rose et fleuri"
+   },
+   {
+    "type": "forme",
+    "etiquette": "image de synthèse",
+    "formule": "Une animation en volume"
+   },
+   {
+    "type": "theme",
+    "etiquette": "nature et écologie",
+    "formule": "Sauver un champ de fleurs"
+   },
+   {
+    "type": "theme",
+    "etiquette": "amitié",
+    "formule": "Se lier malgré la taille"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 21832,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 4,
+   "rythme": 2,
+   "spectacle": 2,
+   "violence": 2,
+   "etrangete": 3,
+   "reflexion": 3
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "fin du monde",
+    "formule": "Des anges menacent le Japon"
+   },
+   {
+    "type": "situation",
+    "etiquette": "attaque de créature",
+    "formule": "Des monstres géants contre des robots"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "enfants héros",
+    "formule": "Des adolescents pilotes de robots"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "père et fils",
+    "formule": "Un père glacial et son fils"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "ville du futur",
+    "formule": "Une ville forteresse japonaise"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "japon",
+    "formule": "Le Japon d'après le cataclysme"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "futur proche",
+    "formule": "L'année 2015 imaginée"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "étrangeté",
+    "formule": "Des symboles et des esprits brisés"
+   },
+   {
+    "type": "forme",
+    "etiquette": "animation japonaise",
+    "formule": "Une série remontée en film"
+   },
+   {
+    "type": "forme",
+    "etiquette": "récit éclaté",
+    "formule": "Des fragments dans le désordre"
+   },
+   {
+    "type": "theme",
+    "etiquette": "santé mentale",
+    "formule": "Des adolescents au bord du gouffre"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 89008,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 2,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "adultère",
+    "formule": "Un père aime la fille de ses voisins"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "écart d'âge",
+    "formule": "Un quinquagénaire et une jeune femme"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "famille en crise",
+    "formule": "Deux familles voisines bouleversées"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "banlieue résidentielle",
+    "formule": "Deux maisons face à face"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Les années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "second degré",
+    "formule": "Une ironie douce sur les convenances"
+   },
+   {
+    "type": "theme",
+    "etiquette": "vie de couple",
+    "formule": "Un mariage endormi depuis longtemps"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 11340,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "révolte",
+    "formule": "Un géant défend son village"
+   },
+   {
+    "type": "situation",
+    "etiquette": "quête",
+    "formule": "Obtenir des papiers en ville"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "héros malgré lui",
+    "formule": "Un colosse naïf face aux bureaux"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "tout un village",
+    "formule": "Des enfants et des villageois à nourrir"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "amérique latine",
+    "formule": "Un pays tropical imaginaire"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "jungle",
+    "formule": "Un village au bord du fleuve"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1980",
+    "formule": "Le début des années 1980"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Des bananes et des baffes"
+   },
+   {
+    "type": "forme",
+    "etiquette": "comique physique",
+    "formule": "Des bagarres géantes et drôles"
+   },
+   {
+    "type": "theme",
+    "etiquette": "corruption",
+    "formule": "Un trust et des autorités complices"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 56804,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 1,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "mariage",
+    "formule": "Trois couples en voyage de noces"
+   },
+   {
+    "type": "situation",
+    "etiquette": "crise de couple",
+    "formule": "Des jeunes mariés vite déçus"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "couple",
+    "formule": "Trois couples mal assortis"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "italie",
+    "formule": "Rome, Venise et Florence"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "sur la route",
+    "formule": "Trois lunes de miel en voyage"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1990",
+    "formule": "Le milieu des années 1990"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "second degré",
+    "formule": "Des portraits moqueurs et justes"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film choral",
+    "formule": "Trois histoires qui alternent"
+   },
+   {
+    "type": "theme",
+    "etiquette": "vie de couple",
+    "formule": "Découvrir qui l'on a épousé"
+   }
+  ],
+  "source": "tmdb"
+ }
+]

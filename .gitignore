@@ -74,3 +74,6 @@ node_modules/
 # APP_CHECK_MODE est un réglage de déploiement, pas un secret : il doit
 # voyager avec le dépôt, sans quoi un déploiement neuf repart sur autre chose.
 !functions/.env
+
+# Brouillons des lots de fiches (outils/lot-opus.mjs).
+fiches/brut/

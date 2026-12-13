@@ -14,6 +14,7 @@
 
 import * as fiche from '../cinematch/fiche';
 import {CarteFilm} from './model';
+import {PLACE_KEYWORDS} from './places';
 
 /** Une page de `/discover/movie`, réduite à ce qu'on lit. */
 export interface DiscoverPage {
@@ -260,6 +261,17 @@ export function ficheOfCarteFilm(film: CarteFilm): fiche.Fiche {
     voteAverage: film.voteAverage || null,
     voteCount: film.voteCount || null,
   };
+}
+
+/**
+ * La fiche d'un film réduite à son histoire : les mots-clés de pays et de
+ * ville en moins. Se compare avec `fiche.STORY_WEIGHTS`.
+ * @param {Fiche} sheet La fiche.
+ * @return {Fiche} La même, sans ses lieux.
+ */
+export function storyFiche(sheet: fiche.Fiche): fiche.Fiche {
+  return {...sheet,
+    keywords: sheet.keywords.filter((id) => !PLACE_KEYWORDS.has(id))};
 }
 
 /**

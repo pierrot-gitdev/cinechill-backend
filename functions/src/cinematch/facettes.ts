@@ -442,9 +442,64 @@ export function singleFacetBonus(
  *  portrait : sa fiche, ou à défaut la moyenne de ses plus proches voisins.
  * --------------------------------------------------------------------- */
 
+/** Les étiquettes de lieu qui sont un pays, une région ou une ville. */
+const GEOGRAPHIC = new Set([
+  'afrique', 'allemagne', 'amérique latine', 'angleterre',
+  'asie du sud-est', 'australie', 'californie', 'campagne française',
+  'canada', 'chicago', 'chine', 'corée', 'côte d\'azur', 'espagne',
+  'europe de l\'est', 'floride', 'france', 'inde', 'irlande et écosse',
+  'italie', 'japon', 'las vegas', 'londres', 'los angeles', 'mexique',
+  'moyen-orient', 'new york', 'nouvelle-angleterre', 'paris', 'provence',
+  'russie', 'scandinavie', 'sud des états-unis', 'texas',
+]);
+
+/**
+ * Vrai pour une étiquette de décor : un pays, une ville, une décennie. Elle
+ * situe le film, elle ne dit rien de ce qui s'y passe.
+ * @param {{type: string, etiquette: string}} facet La facette.
+ * @return {boolean} Vrai pour un décor.
+ */
+function isBackdrop(
+    facet: {type: string; etiquette: string},
+): boolean {
+  return facet.type === 'lieu' ? GEOGRAPHIC.has(facet.etiquette) :
+    facet.type === 'epoque' && /^(années|aujourd)/.test(facet.etiquette);
+}
+
+/** Le poids d'une étiquette qui n'est pas la première de son type. */
+const SECOND_LABEL = 0.6;
+/** Le poids d'une étiquette de décor. */
+const BACKDROP_LABEL = 0.25;
+
+/** Calculés une fois par fiche : une soirée en compare dix-sept mille. */
+const weightsOf = new WeakMap<FilmFiche, Map<string, number>>();
+
+/**
+ * Ce que pèse chaque étiquette d'une fiche. Les fiches écrivent la
+ * principale d'abord dans chaque type : les suivantes, plus discutables,
+ * comptent moins, et le décor presque pas.
+ * @param {FilmFiche} fiche La fiche.
+ * @return {Map<string, number>} Le poids par clé, de 0 à 1.
+ */
+function labelWeights(fiche: FilmFiche): Map<string, number> {
+  const known = weightsOf.get(fiche);
+  if (known) return known;
+  const out = new Map<string, number>();
+  weightsOf.set(fiche, out);
+  const types = new Set<string>();
+  for (const facet of fiche.facettes) {
+    const key = facetKey(facet);
+    if (out.has(key)) continue;
+    out.set(key, (types.has(facet.type) ? SECOND_LABEL : 1) *
+      (isBackdrop(facet) ? BACKDROP_LABEL : 1));
+    types.add(facet.type);
+  }
+  return out;
+}
+
 /** Ce qu'on cherche à retrouver d'un film. */
 export interface Portrait {
-  /** La part de chaque étiquette : 1 pour un film fiché. */
+  /** Le poids de chaque étiquette (voir `labelWeights`). */
   labels: Map<string, number>;
   mesures: Record<string, number>;
 }
@@ -467,8 +522,8 @@ export function portraitOf(
   for (const key of MEASURES) mesures[key] = 0;
   for (const {fiche, weight} of films) {
     const part = weight / total;
-    for (const key of new Set(fiche.facettes.map(facetKey))) {
-      labels.set(key, (labels.get(key) ?? 0) + part);
+    for (const [key, value] of labelWeights(fiche)) {
+      labels.set(key, (labels.get(key) ?? 0) + part * value);
     }
     for (const key of MEASURES) mesures[key] += part * fiche.mesures[key];
   }
@@ -493,10 +548,10 @@ export function labelLikeness(
   for (const [key, part] of portrait.labels) {
     wanted += part * part * index.rarity(key);
   }
-  for (const key of new Set(film.facettes.map(facetKey))) {
+  for (const [key, value] of labelWeights(film)) {
     const rarity = index.rarity(key);
-    carried += rarity;
-    shared += (portrait.labels.get(key) ?? 0) * rarity;
+    carried += value * value * rarity;
+    shared += (portrait.labels.get(key) ?? 0) * value * rarity;
   }
   const norm = Math.sqrt(wanted * carried);
   return norm > 0 ? shared / norm : 0;
@@ -519,10 +574,10 @@ export function measureGap(portrait: Portrait, film: FilmFiche): number {
 }
 
 /**
- * Ce que la ressemblance des fiches ajoute à la note du moteur fiche en mode
- * `like`, quand la carte ne peut pas servir. Mesuré le 13 décembre 2026 sur
- * dix-sept films : 53 films attendus parmi les dix premiers sans elle, 67
- * avec.
+ * La ressemblance des fiches, étiquettes et mesures ensemble, à l'échelle de
+ * la note du moteur fiche. Elle y entre entière en mode `like`, quand la
+ * carte ne peut pas servir, et pour moitié dans le questionnaire ; le moteur
+ * du soir la lit aussi (`storyCloseness`).
  * @param {Portrait} portrait Le film choisi.
  * @param {?FilmFiche} film La fiche du candidat, s'il en a une.
  * @param {FacetIndex} index Les porteurs parmi tous les films fichés.

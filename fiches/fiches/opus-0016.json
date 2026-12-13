@@ -1,0 +1,1948 @@
+[
+ {
+  "id": 104086,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 4,
+   "rythme": 0,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 3,
+   "reflexion": 4
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "errance",
+    "formule": "Un étudiant marche sans but dans Paris"
+   },
+   {
+    "type": "situation",
+    "etiquette": "quête de soi",
+    "formule": "Se retirer du monde pour voir"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "héros solitaire",
+    "formule": "Un étudiant qui ne parle plus"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Paris désert, jour et nuit"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1970",
+    "formule": "Le milieu des années 1970"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "contemplation",
+    "formule": "Des rues, des gestes, des silences"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "angoisse sourde",
+    "formule": "Le vide qui devient inquiétant"
+   },
+   {
+    "type": "forme",
+    "etiquette": "voix off",
+    "formule": "Une voix lui dit « tu »"
+   },
+   {
+    "type": "forme",
+    "etiquette": "noir et blanc",
+    "formule": "Un Paris gris et géométrique"
+   },
+   {
+    "type": "theme",
+    "etiquette": "quête de sens",
+    "formule": "Vivre sans rien désirer"
+   },
+   {
+    "type": "theme",
+    "etiquette": "solitude",
+    "formule": "L'indifférence comme refuge"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 280511,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 1,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "ascension et chute",
+    "formule": "Un frimeur vit au-dessus de ses moyens"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "antihéros",
+    "formule": "Un mégalomane menteur et drôle"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "couple en crise",
+    "formule": "Une compagne lasse de ses mensonges"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Paris, ses boutiques et ses soirées"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le début des années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "second degré",
+    "formule": "On rit de sa folie des grandeurs"
+   },
+   {
+    "type": "theme",
+    "etiquette": "apparences et illusions",
+    "formule": "Paraître riche à tout prix"
+   },
+   {
+    "type": "theme",
+    "etiquette": "devenir adulte",
+    "formule": "Grandir à plus de trente ans"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 452406,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 0,
+   "humour": 1,
+   "emotion": 3,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rivalité",
+    "formule": "Un concours pour élire le meilleur orateur"
+   },
+   {
+    "type": "situation",
+    "etiquette": "vie scolaire",
+    "formule": "Des étudiants apprennent à parler en public"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "professeur et élèves",
+    "formule": "Des formateurs et leurs étudiants"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "bande de jeunes",
+    "formule": "Des jeunes de Seine-Saint-Denis"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "campus universitaire",
+    "formule": "L'université de Saint-Denis"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "quartier populaire",
+    "formule": "La banlieue nord de Paris"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le milieu des années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "inspirant",
+    "formule": "Des jeunes qui prennent la parole"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "chaleur humaine",
+    "formule": "Un groupe qui se soutient"
+   },
+   {
+    "type": "forme",
+    "etiquette": "réalisme brut",
+    "formule": "Un vrai documentaire au fil des ateliers"
+   },
+   {
+    "type": "theme",
+    "etiquette": "dépassement de soi",
+    "formule": "Vaincre sa peur devant les autres"
+   },
+   {
+    "type": "theme",
+    "etiquette": "classes sociales",
+    "formule": "Les mots pour ne plus subir"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 501590,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 2,
+   "humour": 1,
+   "emotion": 1,
+   "exigence": 4,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 3,
+   "reflexion": 3
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "exil",
+    "formule": "Un Israélien veut devenir français"
+   },
+   {
+    "type": "situation",
+    "etiquette": "quête de soi",
+    "formule": "Effacer sa langue et son pays"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "choc des cultures",
+    "formule": "Un exilé et un couple de bourgeois"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "triangle amoureux",
+    "formule": "Un jeune couple et un étranger"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Paris, ses quais et ses appartements vides"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "étrangeté",
+    "formule": "Des scènes imprévisibles et physiques"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "malaise",
+    "formule": "Un corps exposé et humilié"
+   },
+   {
+    "type": "forme",
+    "etiquette": "caméra à l'épaule",
+    "formule": "Une caméra aussi agitée que lui"
+   },
+   {
+    "type": "theme",
+    "etiquette": "déracinement",
+    "formule": "Fuir son pays sans trouver le sien"
+   },
+   {
+    "type": "theme",
+    "etiquette": "identité",
+    "formule": "Changer de langue pour changer de peau"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 658905,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 2,
+   "emotion": 2,
+   "exigence": 0,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre improbable",
+    "formule": "Une diva des parfums et son chauffeur"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "duo mal assorti",
+    "formule": "Une femme hautaine et un homme simple"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "collègues de travail",
+    "formule": "Une patronne exigeante et son employé"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "sur la route",
+    "formule": "Des trajets d'un contrat à l'autre"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "france",
+    "formule": "Des hôtels, des usines et des champs"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tendresse",
+    "formule": "Une complicité qui vient doucement"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "humour tendre",
+    "formule": "Un chauffeur qui répond à sa patronne"
+   },
+   {
+    "type": "forme",
+    "etiquette": "récit intimiste",
+    "formule": "Deux personnages en voiture"
+   },
+   {
+    "type": "theme",
+    "etiquette": "passion du métier",
+    "formule": "Un nez hors du commun"
+   },
+   {
+    "type": "theme",
+    "etiquette": "amitié",
+    "formule": "Deux solitaires qui se font confiance"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 880728,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 3,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "enquête",
+    "formule": "À qui est le test de grossesse ?"
+   },
+   {
+    "type": "situation",
+    "etiquette": "chronique du quotidien",
+    "formule": "Un week-end en famille bousculé"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "vie de famille",
+    "formule": "Une mère, un père, quatre enfants"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "maison de famille",
+    "formule": "Une maison pleine d'enfants"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Une mère qui mène l'enquête"
+   },
+   {
+    "type": "forme",
+    "etiquette": "huis clos",
+    "formule": "Presque tout sous le même toit"
+   },
+   {
+    "type": "forme",
+    "etiquette": "dialogues brillants",
+    "formule": "Des chamailleries pleines d'esprit"
+   },
+   {
+    "type": "theme",
+    "etiquette": "liens familiaux",
+    "formule": "Se croire une famille parfaite"
+   },
+   {
+    "type": "theme",
+    "etiquette": "secrets et mensonges",
+    "formule": "Chacun cache quelque chose"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 18300,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 2,
+   "emotion": 2,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre amoureuse",
+    "formule": "Deux voyageurs bloqués dans un aéroport"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "duo mal assorti",
+    "formule": "Une bavarde et un homme renfermé"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "amour naissant",
+    "formule": "Une esthéticienne et un homme d'affaires"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "L'aéroport de Roissy et son hôtel"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "train ou avion",
+    "formule": "Des vols annulés par la grève"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le début des années 2000"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Une comédie romantique légère"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tendresse",
+    "formule": "Deux blessés qui se racontent"
+   },
+   {
+    "type": "forme",
+    "etiquette": "huis clos",
+    "formule": "Une nuit coincés ensemble"
+   },
+   {
+    "type": "forme",
+    "etiquette": "dialogues brillants",
+    "formule": "Des chamailleries à deux"
+   },
+   {
+    "type": "theme",
+    "etiquette": "désir et séduction",
+    "formule": "Se plaire malgré tout"
+   },
+   {
+    "type": "theme",
+    "etiquette": "se reconstruire",
+    "formule": "Quitter une vie qui fait mal"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 50030,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 1,
+   "humour": 2,
+   "emotion": 1,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 2,
+   "violence": 0,
+   "etrangete": 2,
+   "reflexion": 2
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre amoureuse",
+    "formule": "Des amants passent de l'un à l'autre"
+   },
+   {
+    "type": "situation",
+    "etiquette": "adultère",
+    "formule": "Épouses, maris et maîtresses se croisent"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "destins croisés",
+    "formule": "Dix amants reliés en cercle"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "séducteur",
+    "formule": "Des charmeurs et des infidèles"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "grande ville",
+    "formule": "Vienne et ses valses"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1900-1910",
+    "formule": "Vienne en 1900"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "second degré",
+    "formule": "Un regard ironique sur l'amour"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "mélancolie",
+    "formule": "Un manège qui tourne sans fin"
+   },
+   {
+    "type": "forme",
+    "etiquette": "adresse au spectateur",
+    "formule": "Un meneur de jeu nous parle"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film à sketches",
+    "formule": "Des tableaux qui s'enchaînent en ronde"
+   },
+   {
+    "type": "theme",
+    "etiquette": "désir et séduction",
+    "formule": "Le désir ne dure jamais"
+   },
+   {
+    "type": "theme",
+    "etiquette": "vie de couple",
+    "formule": "L'infidélité partout"
+   }
+  ],
+  "source": "tmdb",
+  "manque": [
+   {
+    "type": "lieu",
+    "proposition": "autriche"
+   }
+  ]
+ },
+ {
+  "id": 74767,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 2,
+   "emotion": 2,
+   "exigence": 0,
+   "rythme": 2,
+   "spectacle": 2,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "retour aux sources",
+    "formule": "Un héritier relance une vieille scierie"
+   },
+   {
+    "type": "situation",
+    "etiquette": "rivalité",
+    "formule": "Deux scieries en guerre pour le bois"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "bande de bras cassés",
+    "formule": "D'anciens détenus devenus bûcherons"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "deux amis",
+    "formule": "Un patron candide et un dur au passé"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "montagne",
+    "formule": "Les Vosges et leurs sapins"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "forêt",
+    "formule": "Des coupes de bois en pleine nature"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1960",
+    "formule": "Le milieu des années 1960"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "chaleur humaine",
+    "formule": "Une équipe de gaillards qui se soude"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Des bagarres et des repas bien arrosés"
+   },
+   {
+    "type": "forme",
+    "etiquette": "cascades spectaculaires",
+    "formule": "Troncs, camions et bagarres réelles"
+   },
+   {
+    "type": "theme",
+    "etiquette": "amitié",
+    "formule": "Des hommes rudes et fidèles"
+   },
+   {
+    "type": "theme",
+    "etiquette": "rédemption",
+    "formule": "Une seconde chance pour des détenus"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 330298,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 1,
+   "violence": 1,
+   "etrangete": 2,
+   "reflexion": 1
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "réalité qui vacille",
+    "formule": "Des inconnus disent l'avoir déjà vue"
+   },
+   {
+    "type": "situation",
+    "etiquette": "road trip",
+    "formule": "Une fugue en voiture vers la mer"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "portrait de femme",
+    "formule": "Une secrétaire timide et menteuse"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "héros malgré lui",
+    "formule": "Une innocente prise dans un crime"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "sur la route",
+    "formule": "La route de Paris au Midi"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "provence, côte d'azur",
+    "formule": "La mer et les hôtels du Sud"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1970",
+    "formule": "Le début des années 1970"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "paranoïa",
+    "formule": "Tout le monde semble la connaître"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "sensualité",
+    "formule": "Une élégance rétro et troublante"
+   },
+   {
+    "type": "forme",
+    "etiquette": "image stylisée",
+    "formule": "Écrans divisés et couleurs d'époque"
+   },
+   {
+    "type": "forme",
+    "etiquette": "retournement final",
+    "formule": "Une explication longtemps cachée"
+   },
+   {
+    "type": "theme",
+    "etiquette": "folie",
+    "formule": "Se demander si l'on devient folle"
+   },
+   {
+    "type": "theme",
+    "etiquette": "apparences et illusions",
+    "formule": "Un piège fait de faux souvenirs"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 415665,
+  "connu": 2,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 4,
+   "humour": 0,
+   "emotion": 3,
+   "exigence": 1,
+   "rythme": 2,
+   "spectacle": 0,
+   "violence": 2,
+   "etrangete": 0,
+   "reflexion": 3
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "vie scolaire",
+    "formule": "Un lycéen harcelé jusqu'au bout"
+   },
+   {
+    "type": "situation",
+    "etiquette": "compétition sportive",
+    "formule": "Battre un record au huit cents mètres"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "rivaux",
+    "formule": "Un coureur et son harceleur"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "père et fils",
+    "formule": "Un père inquiet et un fils muré"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "lycée",
+    "formule": "Un lycée québécois"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "canada",
+    "formule": "Le Québec d'aujourd'hui"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le milieu des années 2010"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "étouffement",
+    "formule": "Une pression qui ne relâche jamais"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "indignation",
+    "formule": "Des adultes qui ne voient rien"
+   },
+   {
+    "type": "theme",
+    "etiquette": "homosexualité",
+    "formule": "Un secret menacé d'être révélé"
+   },
+   {
+    "type": "theme",
+    "etiquette": "différence et rejet",
+    "formule": "Le harcèlement et ses dégâts"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 1480665,
+  "connu": 1,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 1,
+   "rythme": 3,
+   "spectacle": 2,
+   "violence": 2,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "traque",
+    "formule": "Un bossu recherché par la police"
+   },
+   {
+    "type": "situation",
+    "etiquette": "épidémie",
+    "formule": "Le choléra menace la ville"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "héros solitaire",
+    "formule": "Un tailleur de pierres pris pour un monstre"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "protecteur et protégé",
+    "formule": "Un bossu et une danseuse libre"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Paris et Notre-Dame"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "xixe siècle",
+    "formule": "Paris en 1830"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gothique",
+    "formule": "Une ville sombre et malade"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "souffle épique",
+    "formule": "La révolution gronde dans les rues"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film en costumes",
+    "formule": "Le Paris de 1830 reconstitué"
+   },
+   {
+    "type": "forme",
+    "etiquette": "courses-poursuites",
+    "formule": "Une fuite à travers la ville"
+   },
+   {
+    "type": "theme",
+    "etiquette": "différence et rejet",
+    "formule": "Un homme jugé sur son apparence"
+   },
+   {
+    "type": "theme",
+    "etiquette": "sacrifice",
+    "formule": "Tout risquer pour celle qu'il aime"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 1318335,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 2,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 4
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "ascension et chute",
+    "formule": "Un patron de presse se perd en collaborant"
+   },
+   {
+    "type": "situation",
+    "etiquette": "civils en guerre",
+    "formule": "Paris et ses élites sous l'Occupation"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "père et fille",
+    "formule": "Un père compromis et sa fille actrice"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "gens de pouvoir",
+    "formule": "Un patron de presse et un ambassadeur"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Le Paris mondain occupé"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1940",
+    "formule": "Des années 1930 à la Libération"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gravité",
+    "formule": "Une compromission pas à pas"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "démesure",
+    "formule": "Champagne et fêtes pendant la guerre"
+   },
+   {
+    "type": "forme",
+    "etiquette": "grande fresque",
+    "formule": "Plus de trois heures de récit"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film en costumes",
+    "formule": "Le Paris de l'époque reconstitué"
+   },
+   {
+    "type": "theme",
+    "etiquette": "trahison",
+    "formule": "Des idéaux vendus à l'occupant"
+   },
+   {
+    "type": "theme",
+    "etiquette": "culpabilité",
+    "formule": "Que savait-on, qu'a-t-on laissé faire ?"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 1284460,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 4,
+   "humour": 0,
+   "emotion": 3,
+   "exigence": 3,
+   "rythme": 2,
+   "spectacle": 2,
+   "violence": 3,
+   "etrangete": 4,
+   "reflexion": 3
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "épidémie",
+    "formule": "Un mal change les corps en pierre"
+   },
+   {
+    "type": "situation",
+    "etiquette": "maladie",
+    "formule": "La peur d'être contaminée"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "mère et fille",
+    "formule": "Une mère médecin et son adolescente"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "famille en crise",
+    "formule": "Un oncle malade revient à la maison"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "hôpital",
+    "formule": "Un service débordé et déserté"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "quartier populaire",
+    "formule": "Une ville portuaire sous un ciel ocre"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1990",
+    "formule": "Des années 1980 et 1990 réinventées"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "chagrin",
+    "formule": "Aimer quelqu'un que l'on va perdre"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "malaise",
+    "formule": "Des corps qui se figent"
+   },
+   {
+    "type": "forme",
+    "etiquette": "récit éclaté",
+    "formule": "Deux époques qui se confondent"
+   },
+   {
+    "type": "forme",
+    "etiquette": "effets artisanaux",
+    "formule": "Des peaux devenues marbre"
+   },
+   {
+    "type": "theme",
+    "etiquette": "deuil",
+    "formule": "Laisser partir un proche"
+   },
+   {
+    "type": "theme",
+    "etiquette": "différence et rejet",
+    "formule": "Des malades mis à l'écart"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 1365884,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 2,
+   "exigence": 0,
+   "rythme": 3,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "chronique du quotidien",
+    "formule": "Un tournage où tout part de travers"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "collègues de travail",
+    "formule": "D'anciens agents de stars réunis"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "artiste et entourage",
+    "formule": "Une réalisatrice, des acteurs, des producteurs"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Paris et un plateau de tournage"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Cinq ans après la série"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "humour tendre",
+    "formule": "Des rancunes et de l'affection"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Une équipe contente de se retrouver"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film dans le film",
+    "formule": "Un premier long-métrage en tournage"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film choral",
+    "formule": "Toute une ancienne agence"
+   },
+   {
+    "type": "theme",
+    "etiquette": "création artistique",
+    "formule": "Finir son film coûte que coûte"
+   },
+   {
+    "type": "theme",
+    "etiquette": "amitié",
+    "formule": "De vieux collègues qui se retrouvent"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 44737,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 2,
+   "emotion": 2,
+   "exigence": 0,
+   "rythme": 1,
+   "spectacle": 1,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 1
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "chronique du quotidien",
+    "formule": "La première année de quatre bébés"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "destins croisés",
+    "formule": "Quatre enfants de quatre pays"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "afrique",
+    "formule": "Un village de Namibie"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "grande ville",
+    "formule": "Tokyo et San Francisco"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "La fin des années 2000"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tendresse",
+    "formule": "Des découvertes et des gazouillis"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "dépaysement",
+    "formule": "De la steppe mongole à Tokyo"
+   },
+   {
+    "type": "forme",
+    "etiquette": "presque muet",
+    "formule": "Ni commentaire ni dialogue"
+   },
+   {
+    "type": "forme",
+    "etiquette": "contemplatif",
+    "formule": "La caméra attend et regarde"
+   },
+   {
+    "type": "theme",
+    "etiquette": "enfance",
+    "formule": "Découvrir le monde à quatre pattes"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 15125,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 3,
+   "humour": 0,
+   "emotion": 0,
+   "exigence": 3,
+   "rythme": 1,
+   "spectacle": 2,
+   "violence": 2,
+   "etrangete": 3,
+   "reflexion": 2
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "vie en prison",
+    "formule": "Des détenus cobayes dans l'espace"
+   },
+   {
+    "type": "situation",
+    "etiquette": "expérience qui dérape",
+    "formule": "Des injections testées sur des criminels"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "détenus et gardiens",
+    "formule": "Des condamnés et leurs médecins"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "héros solitaire",
+    "formule": "Un prisonnier muet aux pouvoirs étranges"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "espace",
+    "formule": "Une station au-dessus d'une planète de feu"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "prison",
+    "formule": "Une prison spatiale"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "futur lointain",
+    "formule": "Des mondes colonisés"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "étouffement",
+    "formule": "Des couloirs sans issue"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "étrangeté",
+    "formule": "Un récit aux images mystiques"
+   },
+   {
+    "type": "forme",
+    "etiquette": "huis clos",
+    "formule": "Tout se passe dans la station"
+   },
+   {
+    "type": "forme",
+    "etiquette": "image stylisée",
+    "formule": "Verts, rouges et crânes rasés"
+   },
+   {
+    "type": "theme",
+    "etiquette": "dérives scientifiques",
+    "formule": "Des hommes traités en cobayes"
+   },
+   {
+    "type": "theme",
+    "etiquette": "rédemption",
+    "formule": "Des criminels face à un sauveur"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 64544,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 1,
+   "emotion": 1,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre amoureuse",
+    "formule": "Une timide et le copain de son amie"
+   },
+   {
+    "type": "situation",
+    "etiquette": "chronique du quotidien",
+    "formule": "Baignades, cafés et week-ends"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "entre amies",
+    "formule": "Une réservée et une délurée"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "triangle amoureux",
+    "formule": "Deux amies et deux garçons"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "banlieue résidentielle",
+    "formule": "La ville nouvelle de Cergy-Pontoise"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1980",
+    "formule": "Le milieu des années 1980"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Un jeu léger sur les sentiments"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tendresse",
+    "formule": "Des hésitations touchantes"
+   },
+   {
+    "type": "forme",
+    "etiquette": "dialogues brillants",
+    "formule": "Parler de l'amour sans fin"
+   },
+   {
+    "type": "theme",
+    "etiquette": "désir et séduction",
+    "formule": "Se tromper sur celui que l'on aime"
+   },
+   {
+    "type": "theme",
+    "etiquette": "amitié",
+    "formule": "Que doit-on à une amie ?"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 283330,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 1,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "carrière musicale",
+    "formule": "Vingt ans de la vie d'un DJ"
+   },
+   {
+    "type": "situation",
+    "etiquette": "ascension et chute",
+    "formule": "Le succès, les dettes et la fatigue"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "groupe de musiciens",
+    "formule": "Un duo de DJ et leurs amis"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "bande d'amis",
+    "formule": "Les débuts de la house à Paris"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Clubs et fêtes de la nuit parisienne"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "new york",
+    "formule": "Un passage par New York et Chicago"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "plusieurs époques",
+    "formule": "De 1992 à 2013"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "ambiance de fête",
+    "formule": "Des nuits entières de musique garage"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "mélancolie",
+    "formule": "La fête finit, la vie reste"
+   },
+   {
+    "type": "forme",
+    "etiquette": "bande-son omniprésente",
+    "formule": "De la house du début à la fin"
+   },
+   {
+    "type": "theme",
+    "etiquette": "temps qui passe",
+    "formule": "Avoir vingt ans puis quarante"
+   },
+   {
+    "type": "theme",
+    "etiquette": "désillusion",
+    "formule": "Une passion qui ne suffit pas"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 430916,
+  "connu": 1,
+  "mesures": {
+   "tension": 3,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 0,
+   "exigence": 2,
+   "rythme": 2,
+   "spectacle": 1,
+   "violence": 1,
+   "etrangete": 2,
+   "reflexion": 1
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "réalité qui vacille",
+    "formule": "Un homme se réveille dans une autre vie"
+   },
+   {
+    "type": "situation",
+    "etiquette": "ascension et chute",
+    "formule": "Un patron déchu du jour au lendemain"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "antihéros",
+    "formule": "Un dirigeant arrogant et méprisant"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "couple en crise",
+    "formule": "Un homme odieux et sa compagne"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "bureau",
+    "formule": "Une chaîne de télévision"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Des tours et un bel appartement"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "paranoïa",
+    "formule": "Un complot ou un cauchemar ?"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tension froide",
+    "formule": "Un monde lisse devenu hostile"
+   },
+   {
+    "type": "forme",
+    "etiquette": "retournement final",
+    "formule": "Un doute entretenu jusqu'au bout"
+   },
+   {
+    "type": "theme",
+    "etiquette": "apparences et illusions",
+    "formule": "Quelle vie est la vraie ?"
+   },
+   {
+    "type": "theme",
+    "etiquette": "pouvoir",
+    "formule": "Dominer puis être dominé"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 436334,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 2,
+   "exigence": 1,
+   "rythme": 2,
+   "spectacle": 1,
+   "violence": 1,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "civils en guerre",
+    "formule": "Un musicien tsigane menacé par les nazis"
+   },
+   {
+    "type": "situation",
+    "etiquette": "évasion",
+    "formule": "Fuir vers la Suisse par le lac"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "artiste et entourage",
+    "formule": "Un guitariste, sa mère et sa femme"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "Les salles de spectacle de Paris"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "montagne",
+    "formule": "Thonon et le lac Léman"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "années 1940",
+    "formule": "L'Occupation en 1943"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gravité",
+    "formule": "La persécution oubliée des Tsiganes"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "ambiance de fête",
+    "formule": "Un swing qui fait danser la salle"
+   },
+   {
+    "type": "forme",
+    "etiquette": "bande-son omniprésente",
+    "formule": "Du jazz manouche joué en entier"
+   },
+   {
+    "type": "forme",
+    "etiquette": "film en costumes",
+    "formule": "La France occupée reconstituée"
+   },
+   {
+    "type": "theme",
+    "etiquette": "résistance",
+    "formule": "Refuser de jouer pour l'ennemi"
+   },
+   {
+    "type": "theme",
+    "etiquette": "création artistique",
+    "formule": "La musique malgré la peur"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 603204,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 2,
+   "humour": 0,
+   "emotion": 1,
+   "exigence": 3,
+   "rythme": 0,
+   "spectacle": 0,
+   "violence": 1,
+   "etrangete": 1,
+   "reflexion": 1
+  },
+  "fin": "sombre",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "rencontre amoureuse",
+    "formule": "Deux étrangers se trouvent dans un hôtel"
+   },
+   {
+    "type": "situation",
+    "etiquette": "cavale",
+    "formule": "Fuir le pays sans passeport"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "couple en cavale",
+    "formule": "Une journaliste et un Anglais trouble"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "portrait de femme",
+    "formule": "Une Américaine insolente et coincée"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "amérique latine",
+    "formule": "Un Nicaragua sous surveillance"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "Le début des années 2020"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "sensualité",
+    "formule": "Des corps moites et de la pluie"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "paranoïa",
+    "formule": "Qui est policier, qui est espion ?"
+   },
+   {
+    "type": "forme",
+    "etiquette": "contemplatif",
+    "formule": "Un rythme lent et flottant"
+   },
+   {
+    "type": "theme",
+    "etiquette": "désir et séduction",
+    "formule": "S'accrocher l'un à l'autre"
+   },
+   {
+    "type": "theme",
+    "etiquette": "trahison",
+    "formule": "Vendre quelqu'un pour s'en sortir"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 961077,
+  "connu": 2,
+  "mesures": {
+   "tension": 1,
+   "noirceur": 1,
+   "humour": 1,
+   "emotion": 2,
+   "exigence": 2,
+   "rythme": 1,
+   "spectacle": 0,
+   "violence": 0,
+   "etrangete": 0,
+   "reflexion": 2
+  },
+  "fin": "ouverte",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "quête de soi",
+    "formule": "Une jeune croyante découvre qui elle aime"
+   },
+   {
+    "type": "situation",
+    "etiquette": "passage à l'âge adulte",
+    "formule": "Du lycée de banlieue à la fac"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "portrait de femme",
+    "formule": "Une benjamine sportive et secrète"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "fratrie",
+    "formule": "Trois sœurs joyeuses et soudées"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "quartier populaire",
+    "formule": "Une cité de la banlieue parisienne"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "paris",
+    "formule": "La fac et les nuits parisiennes"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "tendresse",
+    "formule": "Un regard doux, sans jugement"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "sensualité",
+    "formule": "Des premiers désirs filmés de près"
+   },
+   {
+    "type": "forme",
+    "etiquette": "récit intimiste",
+    "formule": "Au plus près d'un visage"
+   },
+   {
+    "type": "theme",
+    "etiquette": "homosexualité",
+    "formule": "Aimer les femmes et le taire"
+   },
+   {
+    "type": "theme",
+    "etiquette": "foi",
+    "formule": "Concilier prière et désirs"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 977331,
+  "connu": 2,
+  "mesures": {
+   "tension": 0,
+   "noirceur": 0,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 0,
+   "rythme": 3,
+   "spectacle": 2,
+   "violence": 0,
+   "etrangete": 1,
+   "reflexion": 0
+  },
+  "fin": "heureuse",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "road trip",
+    "formule": "De Montréal à New York sans leurs animaux"
+   },
+   {
+    "type": "situation",
+    "etiquette": "aventure d'animaux",
+    "formule": "Un chien et un chat livrés à eux-mêmes"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "duo mal assorti",
+    "formule": "Un voleur et une influenceuse"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "bande d'animaux",
+    "formule": "Un chien affectueux et une chatte capricieuse"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "sur la route",
+    "formule": "Les routes entre Canada et États-Unis"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "new york",
+    "formule": "L'arrivée à New York"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "bonne humeur",
+    "formule": "Une aventure pour toute la famille"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "âme d'enfant",
+    "formule": "Des animaux qui parlent"
+   },
+   {
+    "type": "forme",
+    "etiquette": "animation et acteurs",
+    "formule": "Des animaux numériques parmi les acteurs"
+   },
+   {
+    "type": "theme",
+    "etiquette": "lien homme-animal",
+    "formule": "Retrouver son compagnon"
+   },
+   {
+    "type": "theme",
+    "etiquette": "amitié",
+    "formule": "Deux ennemis qui s'attachent"
+   }
+  ],
+  "source": "tmdb"
+ },
+ {
+  "id": 1112466,
+  "connu": 2,
+  "mesures": {
+   "tension": 2,
+   "noirceur": 2,
+   "humour": 3,
+   "emotion": 1,
+   "exigence": 1,
+   "rythme": 3,
+   "spectacle": 1,
+   "violence": 3,
+   "etrangete": 3,
+   "reflexion": 2
+  },
+  "fin": "douce-amère",
+  "facettes": [
+   {
+    "type": "situation",
+    "etiquette": "plan qui tourne mal",
+    "formule": "Un cadavre à faire disparaître"
+   },
+   {
+    "type": "situation",
+    "etiquette": "nuit qui dérape",
+    "formule": "Un verre chez le voisin vire au drame"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "entre amies",
+    "formule": "Trois colocataires inséparables"
+   },
+   {
+    "type": "personnages",
+    "etiquette": "femmes solidaires",
+    "formule": "Des amies liées par un secret"
+   },
+   {
+    "type": "lieu",
+    "etiquette": "provence, côte d'azur",
+    "formule": "Marseille en pleine canicule"
+   },
+   {
+    "type": "epoque",
+    "etiquette": "aujourd'hui",
+    "formule": "De nos jours"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "humour noir",
+    "formule": "On rit au milieu du sang"
+   },
+   {
+    "type": "ambiance",
+    "etiquette": "gore",
+    "formule": "Des morceaux de corps et des fantômes"
+   },
+   {
+    "type": "forme",
+    "etiquette": "comique de situation",
+    "formule": "Cacher un corps par quarante degrés"
+   },
+   {
+    "type": "forme",
+    "etiquette": "image stylisée",
+    "formule": "Couleurs vives et chaleur écrasante"
+   },
+   {
+    "type": "theme",
+    "etiquette": "condition des femmes",
+    "formule": "Dire non et être entendue"
+   },
+   {
+    "type": "theme",
+    "etiquette": "liberté et émancipation",
+    "formule": "Des femmes qui reprennent leur corps"
+   }
+  ],
+  "source": "tmdb"
+ }
+]
