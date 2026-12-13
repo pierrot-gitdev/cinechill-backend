@@ -31,6 +31,7 @@ import {
 } from './cinematch/facettes-store';
 import * as metrics from './metrics';
 import * as series from './series';
+import * as watchTime from './watch-time';
 import * as sharedLink from './shared-link';
 import * as watchlistExpiry from './watchlist-expiry';
 import * as deck from './deck/engine';
@@ -8788,6 +8789,133 @@ const PUBLIC_PROFILE_POSTERS = 12;
 /** Genres détaillés sur l'ADN cinéphile ; le reste tombe dans « Autres ». */
 const PUBLIC_PROFILE_GENRES = 5;
 
+/* ===================================================================== *
+ *  Le temps passé devant l'écran
+ * ===================================================================== */
+
+/** Entrées complétées par appel : au-delà, l'app rappelle. */
+const WATCH_TIME_BATCH = 150;
+/** Le profil public en complète moins : quelqu'un attend devant l'écran. */
+const WATCH_TIME_PUBLIC_BATCH = 100;
+/** Requêtes TMDB menées de front. */
+const WATCH_TIME_PARALLEL = 10;
+
+/**
+ * Demande à TMDB la durée d'une entrée, et rend les champs à écrire.
+ *
+ * Un 404 est une réponse : la durée est inconnue pour de bon. Toute autre
+ * panne laisse l'entrée en attente, pour l'appel suivant.
+ * @param {QueryDocumentSnapshot} doc Entrée de galerie.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<?Record<string, number>>} Les champs, ou null si TMDB
+ *   n'a pas répondu.
+ */
+async function runtimeFields(
+    doc: QueryDocumentSnapshot, ctx: TMDBContext,
+): Promise<Record<string, number> | null> {
+  const tmdbId = positiveInt(doc.get('tmdbId'));
+  if (tmdbId === null) return {runtime: 0};
+  try {
+    if (doc.get('mediaType') !== 'tv') {
+      const detail = await tmdbGET(`/movie/${tmdbId}`, {}, ctx);
+      const runtime = Number(detail.runtime);
+      return {runtime: Number.isFinite(runtime) && runtime > 0 ? runtime : 0};
+    }
+    const season = positiveInt(doc.get('season'));
+    if (season === null) return {runtime: 0};
+    const data = await tmdbGET(`/tv/${tmdbId}/season/${season}`, {}, ctx);
+    const summary = series.summarizeSeason(data.episodes, todayISO());
+    let episodeRuntime = summary.episodeRuntime;
+    if (episodeRuntime === null) {
+      // Des épisodes sans durée : celle que la série déclare.
+      const show = await tmdbGET(`/tv/${tmdbId}`, {}, ctx);
+      episodeRuntime = tvMetaFromDetail(show).episodeRuntime;
+    }
+    return {
+      runtime: 0,
+      episodes: summary.episodes,
+      airedEpisodes: summary.airedEpisodes,
+      ...(episodeRuntime !== null ? {episodeRuntime} : {}),
+    };
+  } catch (error) {
+    if (error instanceof TMDBRequestError && error.status === 404) {
+      return {runtime: 0};
+    }
+    logger.warn('runtimeFields failed', {entry: doc.id, error});
+    return null;
+  }
+}
+
+/**
+ * Complète les durées qui manquent dans une Galerie.
+ *
+ * Une seule porte pour tous les chemins qui écrivent en galerie, et pour les
+ * films rangés avant la fonctionnalité : on n'a pas à les connaître.
+ * @param {QueryDocumentSnapshot[]} docs Entrées de la galerie.
+ * @param {number} limit Entrées traitées au plus.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<Object>} Les entrées à jour, et ce qui reste en attente.
+ */
+async function fillRuntimes(
+    docs: QueryDocumentSnapshot[], limit: number, ctx: TMDBContext,
+): Promise<{
+  entries: watchTime.WatchEntry[];
+  filled: number;
+  remaining: number;
+}> {
+  const entries = docs.map((doc) => doc.data() as watchTime.WatchEntry);
+  const waiting = entries
+      .map((entry, index) => ({entry, index}))
+      .filter(({entry}) => watchTime.needsRuntime(entry));
+  let filled = 0;
+  const batch = waiting.slice(0, limit);
+  for (let start = 0; start < batch.length; start += WATCH_TIME_PARALLEL) {
+    const slice = batch.slice(start, start + WATCH_TIME_PARALLEL);
+    await Promise.all(slice.map(async ({entry, index}) => {
+      const fields = await runtimeFields(docs[index], ctx);
+      if (fields === null) return;
+      // `update` et non `set` : une entrée retirée entretemps ne doit pas
+      // renaître avec une durée pour seul contenu.
+      try {
+        await docs[index].ref.update(fields);
+      } catch (error) {
+        logger.warn('fillRuntimes: entry gone', {
+          entry: docs[index].id, error,
+        });
+      }
+      entries[index] = {...entry, ...fields};
+      filled++;
+    }));
+  }
+  return {entries, filled, remaining: waiting.length - filled};
+}
+
+/**
+ * Complète les durées de sa propre Galerie, pour le bloc du profil.
+ */
+export const fillWatchTime = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const snap = await getAdmin().firestore()
+            .collection('users').doc(uid).collection('gallery').get();
+        const {filled, remaining} = await fillRuntimes(
+            snap.docs, WATCH_TIME_BATCH, tmdb(req, res));
+        res.status(200).json({filled, remaining});
+      } catch (error) {
+        logger.error('fillWatchTime failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
 /**
  * Le profil public d'un utilisateur, enrichi de quoi décider de le suivre.
  *
@@ -8799,7 +8927,7 @@ const PUBLIC_PROFILE_GENRES = 5;
  * soi-même, pas une déclaration publique.
  */
 export const getPublicProfile = onRequest(
-    {invoker: 'public', timeoutSeconds: 60},
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -8816,13 +8944,15 @@ export const getPublicProfile = onRequest(
         }
 
         const db = getAdmin().firestore();
-        const [profileSnap, gallerySnap, blockerSnap] = await Promise.all([
-          db.collection('publicProfiles').doc(targetUid).get(),
-          filmsIn(
-              db.collection('users').doc(targetUid).collection('gallery'),
-          ).get(),
-          targetUid === uid ? null : blockRef(db, targetUid, uid).get(),
-        ]);
+        const targetGallery =
+          db.collection('users').doc(targetUid).collection('gallery');
+        const [profileSnap, gallerySnap, seasonSnap, blockerSnap] =
+          await Promise.all([
+            db.collection('publicProfiles').doc(targetUid).get(),
+            filmsIn(targetGallery).get(),
+            targetGallery.where('mediaType', '==', 'tv').get(),
+            targetUid === uid ? null : blockRef(db, targetUid, uid).get(),
+          ]);
 
         // Qui a été bloqué voit un profil introuvable. Le bloqueur, lui,
         // voit encore le profil qu'il a bloqué : c'est de là qu'il débloque.
@@ -8907,8 +9037,16 @@ export const getPublicProfile = onRequest(
                 row.voteAverage : null,
             }));
 
+        // Des deux totaux seulement : aucun titre de série ne sort. Une
+        // somme encore incomplète se lirait comme juste, on la tait.
+        const watched = await fillRuntimes(
+            [...docs, ...seasonSnap.docs],
+            WATCH_TIME_PUBLIC_BATCH, tmdb(req, res));
+
         res.status(200).json({
           uid: targetUid,
+          watchTime: watched.remaining === 0 ?
+            watchTime.watchTotals(watched.entries) : null,
           handle: profileSnap.get('handle') ?? null,
           displayName: profileSnap.get('displayName') ?? null,
           avatarURL: profileSnap.get('avatarURL') ?? null,
