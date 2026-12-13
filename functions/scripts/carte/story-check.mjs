@@ -51,6 +51,8 @@ const {films} = before;
 const fichesDir = join(here, '..', '..', '..', 'fiches', 'fiches');
 const pack = new Map();
 for (const file of readdirSync(fichesDir).sort()) {
+  // Les séries partagent des identifiants avec les films.
+  if (file.startsWith('serie')) continue;
   const text = readFileSync(join(fichesDir, file), 'utf8');
   const list = file.endsWith('.jsonl') ? text.split('\n').filter(Boolean).map((l) => JSON.parse(l)) :
     file.endsWith('.json') ? JSON.parse(text) : [];

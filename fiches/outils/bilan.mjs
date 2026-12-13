@@ -4,7 +4,9 @@
 //   node outils/bilan.mjs [--assembler]
 //
 // `--assembler` écrit `fiches/toutes.jsonl` : une fiche par ligne, lots
-// validés seulement, chaque fiche estampillée (modèle, versions, date).
+// validés seulement, chaque fiche estampillée (modèle, versions, date). Les
+// séries vont à part, dans `fiches/series.jsonl` : leurs identifiants
+// recoupent ceux des films.
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -79,4 +81,38 @@ if (wanted.length) console.log('étiquettes proposées par le modèle : ' + want
 if (process.argv.includes('--assembler')) {
   writeFileSync(join(root, 'fiches', 'toutes.jsonl'), lines.join('\n') + '\n');
   console.log(`fiches/toutes.jsonl : ${lines.length} fiches`);
+}
+
+// Les séries (`preparer-series.mjs`), comptées et rangées à part.
+const seriesFile = join(root, 'lots', 'series.json');
+if (existsSync(seriesFile)) {
+  const {lots} = JSON.parse(readFileSync(seriesFile, 'utf8'));
+  const ready = lots.filter((l) => state.lots[l.lot]?.valide);
+  const nextSeries = lots.find((l) => !state.lots[l.lot]?.valide);
+  const out = []; const known = {2: 0, 1: 0, 0: 0}; const carried = {}; const missing = new Map(); let labels = 0;
+  for (const l of ready) {
+    const meta = state.lots[l.lot];
+    for (const f of JSON.parse(readFileSync(join(root, 'fiches', `${l.lot}.json`), 'utf8'))) {
+      known[f.connu]++;
+      labels += f.facettes.length;
+      for (const x of f.facettes) carried[`${x.type}|${x.etiquette}`] = (carried[`${x.type}|${x.etiquette}`] ?? 0) + 1;
+      for (const m of f.manque ?? []) {
+        const k = `${m.type} : ${String(m.proposition).toLowerCase()}`;
+        missing.set(k, (missing.get(k) ?? 0) + 1);
+      }
+      out.push(JSON.stringify({...f, _: {lot: l.lot, modele: meta.modele, vocabulaire: meta.vocabulaire,
+        consigne: `${meta.consigne}+resume-1+serie-1`, date: meta.date}}));
+    }
+  }
+  console.log(`\nséries : ${ready.length} lots sur ${lots.length} · ${out.length} séries` +
+    (nextSeries ? ` · prochain : ${nextSeries.lot}` : ' · terminée'));
+  console.log(`bien connues ${known[2]}, vaguement ${known[1]}, inconnues ${known[0]} · ${(labels / (out.length || 1)).toFixed(1)} étiquettes par série`);
+  const top = Object.entries(carried).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${k.split('|')[1]} (${n})`);
+  console.log(`les plus portées : ${top.join(', ')}`);
+  const asked = [...missing].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, n]) => `${k} (${n})`);
+  if (asked.length) console.log(`étiquettes proposées : ${asked.join(' ; ')}`);
+  if (process.argv.includes('--assembler')) {
+    writeFileSync(join(root, 'fiches', 'series.jsonl'), out.join('\n') + '\n');
+    console.log(`fiches/series.jsonl : ${out.length} fiches`);
+  }
 }

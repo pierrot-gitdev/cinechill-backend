@@ -299,3 +299,30 @@ exemple). Ils se fichent avec Opus 5.5, d'après le résumé TMDB, en 185 lots
   cinq servis 1,98 puis 1,91 ; « Un film comme… » 2,14 puis 2,09 ; rang médian
   des coups de cœur cachés inchangé (437). 22 films sur 370 changent, presque
   tous pour un film aussi défendable.
+
+## Les séries, par Opus 5.5
+
+**13 décembre 2026.** 4 189 séries en 85 lots `serie-0001…0085`
+(`lots/series.json`) : celles que CinéMatch peut proposer (fiction, 100 votes
+ou plus), et les séries françaises dès 20 votes, en tête. Elles ne se mélangent
+jamais aux films : leurs identifiants TMDB se recoupent.
+
+- `outils/preparer-series.mjs` découpe les lots et écrit leur contexte ;
+  `consigne-serie.md` s'ajoute aux consignes `consigne.md` et
+  `consigne-resume.md` ; `vocabulaire-series.json` ajoute quelques étiquettes
+  qu'aucun film ne porte (« une affaire par épisode », « sitcom »…).
+- `node outils/lot-opus.mjs ranger serie-0001`, puis `node outils/bilan.mjs
+  --assembler` écrit `fiches/series.jsonl` ; `node
+  scripts/fiches-import.mjs --series --write`, depuis `functions/`, pose
+  `seriesFiches` et `seriesFichesPack/current`.
+- **Terminé** : 3 926 séries bien connues, 259 en partie devinées, 4 sans fiche.
+  Paquet de 204 Kio sur 900.
+- Contrôles à l'aveugle : séries très connues (`s01`), 91 % de mesures
+  identiques et 72 % d'étiquettes communes ; peu connues (`s02`), 81 % et 61 %.
+  Toujours à un point près.
+- Banc `functions/scripts/carte/series-check.mjs` (28 séries de départ, listes
+  écrites avant les fiches) : séries attendues parmi les cinq servies 1,43 sans
+  fiches, 2,13 avec ; « Une série comme… » 1,57 puis 2,04. Note TMDB moyenne
+  8,13 puis 7,93. Sans série de départ, les fiches n'apportaient rien : elles
+  n'y entrent pas.
+- Les nouvelles séries n'ont pas de file automatique, contrairement aux films.

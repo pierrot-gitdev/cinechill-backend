@@ -1,0 +1,601 @@
+{
+ "date": "2026-12-13",
+ "series": 4189,
+ "lots": [
+  {
+   "lot": "serie-0001",
+   "series": 50,
+   "groupe": "fr",
+   "votes_max": 2847,
+   "votes_min": 102
+  },
+  {
+   "lot": "serie-0002",
+   "series": 50,
+   "groupe": "fr",
+   "votes_max": 101,
+   "votes_min": 56
+  },
+  {
+   "lot": "serie-0003",
+   "series": 50,
+   "groupe": "fr",
+   "votes_max": 54,
+   "votes_min": 33
+  },
+  {
+   "lot": "serie-0004",
+   "series": 50,
+   "groupe": "fr",
+   "votes_max": 33,
+   "votes_min": 23
+  },
+  {
+   "lot": "serie-0005",
+   "series": 29,
+   "groupe": "fr",
+   "votes_max": 23,
+   "votes_min": 20
+  },
+  {
+   "lot": "serie-0006",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 28339,
+   "votes_min": 6207
+  },
+  {
+   "lot": "serie-0007",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 6162,
+   "votes_min": 3865
+  },
+  {
+   "lot": "serie-0008",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 3857,
+   "votes_min": 3006
+  },
+  {
+   "lot": "serie-0009",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 2999,
+   "votes_min": 2372
+  },
+  {
+   "lot": "serie-0010",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 2361,
+   "votes_min": 1956
+  },
+  {
+   "lot": "serie-0011",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 1953,
+   "votes_min": 1710
+  },
+  {
+   "lot": "serie-0012",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 1704,
+   "votes_min": 1542
+  },
+  {
+   "lot": "serie-0013",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 1541,
+   "votes_min": 1372
+  },
+  {
+   "lot": "serie-0014",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 1370,
+   "votes_min": 1231
+  },
+  {
+   "lot": "serie-0015",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 1229,
+   "votes_min": 1116
+  },
+  {
+   "lot": "serie-0016",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 1117,
+   "votes_min": 1040
+  },
+  {
+   "lot": "serie-0017",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 1037,
+   "votes_min": 961
+  },
+  {
+   "lot": "serie-0018",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 961,
+   "votes_min": 893
+  },
+  {
+   "lot": "serie-0019",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 893,
+   "votes_min": 823
+  },
+  {
+   "lot": "serie-0020",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 821,
+   "votes_min": 765
+  },
+  {
+   "lot": "serie-0021",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 765,
+   "votes_min": 712
+  },
+  {
+   "lot": "serie-0022",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 711,
+   "votes_min": 668
+  },
+  {
+   "lot": "serie-0023",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 666,
+   "votes_min": 633
+  },
+  {
+   "lot": "serie-0024",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 631,
+   "votes_min": 590
+  },
+  {
+   "lot": "serie-0025",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 590,
+   "votes_min": 552
+  },
+  {
+   "lot": "serie-0026",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 551,
+   "votes_min": 519
+  },
+  {
+   "lot": "serie-0027",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 517,
+   "votes_min": 493
+  },
+  {
+   "lot": "serie-0028",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 493,
+   "votes_min": 469
+  },
+  {
+   "lot": "serie-0029",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 468,
+   "votes_min": 447
+  },
+  {
+   "lot": "serie-0030",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 446,
+   "votes_min": 425
+  },
+  {
+   "lot": "serie-0031",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 424,
+   "votes_min": 407
+  },
+  {
+   "lot": "serie-0032",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 406,
+   "votes_min": 387
+  },
+  {
+   "lot": "serie-0033",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 387,
+   "votes_min": 373
+  },
+  {
+   "lot": "serie-0034",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 373,
+   "votes_min": 360
+  },
+  {
+   "lot": "serie-0035",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 360,
+   "votes_min": 343
+  },
+  {
+   "lot": "serie-0036",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 343,
+   "votes_min": 330
+  },
+  {
+   "lot": "serie-0037",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 330,
+   "votes_min": 318
+  },
+  {
+   "lot": "serie-0038",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 318,
+   "votes_min": 309
+  },
+  {
+   "lot": "serie-0039",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 308,
+   "votes_min": 300
+  },
+  {
+   "lot": "serie-0040",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 300,
+   "votes_min": 288
+  },
+  {
+   "lot": "serie-0041",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 288,
+   "votes_min": 278
+  },
+  {
+   "lot": "serie-0042",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 278,
+   "votes_min": 271
+  },
+  {
+   "lot": "serie-0043",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 270,
+   "votes_min": 262
+  },
+  {
+   "lot": "serie-0044",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 262,
+   "votes_min": 256
+  },
+  {
+   "lot": "serie-0045",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 256,
+   "votes_min": 247
+  },
+  {
+   "lot": "serie-0046",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 248,
+   "votes_min": 239
+  },
+  {
+   "lot": "serie-0047",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 239,
+   "votes_min": 232
+  },
+  {
+   "lot": "serie-0048",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 232,
+   "votes_min": 225
+  },
+  {
+   "lot": "serie-0049",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 225,
+   "votes_min": 220
+  },
+  {
+   "lot": "serie-0050",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 220,
+   "votes_min": 214
+  },
+  {
+   "lot": "serie-0051",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 213,
+   "votes_min": 208
+  },
+  {
+   "lot": "serie-0052",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 208,
+   "votes_min": 202
+  },
+  {
+   "lot": "serie-0053",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 202,
+   "votes_min": 197
+  },
+  {
+   "lot": "serie-0054",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 197,
+   "votes_min": 192
+  },
+  {
+   "lot": "serie-0055",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 192,
+   "votes_min": 187
+  },
+  {
+   "lot": "serie-0056",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 187,
+   "votes_min": 182
+  },
+  {
+   "lot": "serie-0057",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 182,
+   "votes_min": 177
+  },
+  {
+   "lot": "serie-0058",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 177,
+   "votes_min": 173
+  },
+  {
+   "lot": "serie-0059",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 173,
+   "votes_min": 168
+  },
+  {
+   "lot": "serie-0060",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 168,
+   "votes_min": 164
+  },
+  {
+   "lot": "serie-0061",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 165,
+   "votes_min": 161
+  },
+  {
+   "lot": "serie-0062",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 160,
+   "votes_min": 156
+  },
+  {
+   "lot": "serie-0063",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 156,
+   "votes_min": 154
+  },
+  {
+   "lot": "serie-0064",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 154,
+   "votes_min": 151
+  },
+  {
+   "lot": "serie-0065",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 150,
+   "votes_min": 146
+  },
+  {
+   "lot": "serie-0066",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 146,
+   "votes_min": 144
+  },
+  {
+   "lot": "serie-0067",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 144,
+   "votes_min": 142
+  },
+  {
+   "lot": "serie-0068",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 142,
+   "votes_min": 139
+  },
+  {
+   "lot": "serie-0069",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 139,
+   "votes_min": 136
+  },
+  {
+   "lot": "serie-0070",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 136,
+   "votes_min": 133
+  },
+  {
+   "lot": "serie-0071",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 133,
+   "votes_min": 130
+  },
+  {
+   "lot": "serie-0072",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 130,
+   "votes_min": 128
+  },
+  {
+   "lot": "serie-0073",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 128,
+   "votes_min": 126
+  },
+  {
+   "lot": "serie-0074",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 126,
+   "votes_min": 123
+  },
+  {
+   "lot": "serie-0075",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 123,
+   "votes_min": 120
+  },
+  {
+   "lot": "serie-0076",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 120,
+   "votes_min": 118
+  },
+  {
+   "lot": "serie-0077",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 118,
+   "votes_min": 115
+  },
+  {
+   "lot": "serie-0078",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 115,
+   "votes_min": 113
+  },
+  {
+   "lot": "serie-0079",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 113,
+   "votes_min": 111
+  },
+  {
+   "lot": "serie-0080",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 111,
+   "votes_min": 109
+  },
+  {
+   "lot": "serie-0081",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 109,
+   "votes_min": 107
+  },
+  {
+   "lot": "serie-0082",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 107,
+   "votes_min": 105
+  },
+  {
+   "lot": "serie-0083",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 105,
+   "votes_min": 102
+  },
+  {
+   "lot": "serie-0084",
+   "series": 50,
+   "groupe": "reste",
+   "votes_max": 102,
+   "votes_min": 100
+  },
+  {
+   "lot": "serie-0085",
+   "series": 10,
+   "groupe": "reste",
+   "votes_max": 100,
+   "votes_min": 100
+  }
+ ]
+}

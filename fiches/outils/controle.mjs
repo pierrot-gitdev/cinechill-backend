@@ -2,6 +2,7 @@
 // (`controle/tranche-NN-fiches.json`) comparées aux premières.
 //
 //   node outils/controle.mjs 01
+//   node outils/controle.mjs s01   (séries : jamais comparées aux films)
 import {readFileSync, readdirSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,7 +12,8 @@ const n = process.argv[2];
 const second = JSON.parse(readFileSync(join(root, 'controle', `tranche-${n}-fiches.json`), 'utf8'));
 const titles = new Map(JSON.parse(readFileSync(join(root, 'controle', `tranche-${n}-lot.json`), 'utf8')).map((f) => [f.id, f.titre]));
 const first = new Map();
-for (const file of readdirSync(join(root, 'fiches')).filter((f) => /^(lot|plat|opus)-\d{4}\.json$/.test(f))) {
+for (const file of readdirSync(join(root, 'fiches')).filter((f) =>
+  (/^s\d/.test(n) ? /^serie-\d{4}\.json$/ : /^(lot|plat|opus)-\d{4}\.json$/).test(f))) {
   for (const f of JSON.parse(readFileSync(join(root, 'fiches', file), 'utf8'))) first.set(f.id, f);
 }
 const TYPES = ['situation', 'personnages', 'lieu', 'epoque', 'ambiance', 'forme', 'theme'];

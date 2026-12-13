@@ -1,0 +1,537 @@
+{
+ "note": "Listes écrites le 13 décembre 2026, avant toute lecture des fiches de séries et tout calcul. Pour chaque série de départ, des séries qu'on accepterait volontiers. Elles comparent deux réglages du moteur ; elles ne donnent pas un taux de réussite.",
+ "anchors": [
+  {
+   "title": "Breaking Bad",
+   "good": [
+    "Better Call Saul",
+    "Ozark",
+    "Narcos",
+    "The Sopranos",
+    "Fargo",
+    "Sons of Anarchy",
+    "Weeds",
+    "Your Honor",
+    "Peaky Blinders",
+    "The Wire",
+    "Barry",
+    "Snowfall",
+    "Gomorra - La serie",
+    "Mr Inbetween",
+    "Power"
+   ]
+  },
+  {
+   "title": "Game of Thrones",
+   "good": [
+    "House of the Dragon",
+    "Vikings",
+    "The Last Kingdom",
+    "The Witcher",
+    "Rome",
+    "Spartacus",
+    "The Lord of the Rings: The Rings of Power",
+    "Black Sails",
+    "The Wheel of Time",
+    "The Tudors",
+    "Marco Polo",
+    "Shōgun",
+    "Shadow and Bone",
+    "Britannia"
+   ]
+  },
+  {
+   "title": "Friends",
+   "good": [
+    "How I Met Your Mother",
+    "The Big Bang Theory",
+    "New Girl",
+    "Seinfeld",
+    "Will & Grace",
+    "Happy Endings",
+    "Coupling",
+    "That '70s Show",
+    "Frasier",
+    "Two and a Half Men",
+    "Joey",
+    "Cheers",
+    "How I Met Your Father",
+    "Rules of Engagement"
+   ]
+  },
+  {
+   "title": "The Office",
+   "good": [
+    "Parks and Recreation",
+    "Brooklyn Nine-Nine",
+    "Superstore",
+    "Abbott Elementary",
+    "Community",
+    "30 Rock",
+    "Space Force",
+    "What We Do in the Shadows",
+    "Modern Family",
+    "Arrested Development",
+    "Extras",
+    "Silicon Valley",
+    "The IT Crowd",
+    "Scrubs"
+   ]
+  },
+  {
+   "title": "Dark",
+   "good": [
+    "1899",
+    "Stranger Things",
+    "The OA",
+    "Fringe",
+    "Les Revenants",
+    "12 Monkeys",
+    "Severance",
+    "Twin Peaks",
+    "Lost",
+    "Outer Range",
+    "Bodies",
+    "Katla",
+    "Travelers",
+    "The Leftovers"
+   ]
+  },
+  {
+   "title": "The Mentalist",
+   "good": [
+    "Castle",
+    "Lie to Me",
+    "Monk",
+    "Elementary",
+    "Sherlock",
+    "White Collar",
+    "Bones",
+    "Psych",
+    "Perception",
+    "Numb3rs",
+    "Criminal Minds",
+    "Columbo",
+    "Forever",
+    "Limitless"
+   ]
+  },
+  {
+   "title": "Grey's Anatomy",
+   "good": [
+    "ER",
+    "Private Practice",
+    "The Good Doctor",
+    "Chicago Med",
+    "New Amsterdam",
+    "The Resident",
+    "House",
+    "Scrubs",
+    "Station 19",
+    "Nip/Tuck",
+    "Nurse Jackie",
+    "The Night Shift",
+    "Code Black",
+    "Saving Hope"
+   ]
+  },
+  {
+   "title": "True Detective",
+   "good": [
+    "Mindhunter",
+    "The Killing",
+    "Sharp Objects",
+    "Mare of Easttown",
+    "Broadchurch",
+    "Fargo",
+    "Top of the Lake",
+    "Hannibal",
+    "The Sinner",
+    "Bron/Broen",
+    "The Outsider",
+    "Forbrydelsen",
+    "Twin Peaks",
+    "Marcella",
+    "The Fall"
+   ]
+  },
+  {
+   "title": "Black Mirror",
+   "good": [
+    "Love, Death & Robots",
+    "Electric Dreams",
+    "The Twilight Zone",
+    "Severance",
+    "Inside No. 9",
+    "Westworld",
+    "Cabinet of Curiosities",
+    "Maniac",
+    "Years and Years",
+    "Upload",
+    "Dimension 404",
+    "Altered Carbon",
+    "Devs"
+   ]
+  },
+  {
+   "title": "Le Bureau des légendes",
+   "good": [
+    "Homeland",
+    "The Americans",
+    "Fauda",
+    "Slow Horses",
+    "Tehran",
+    "The Night Manager",
+    "Deutschland 83",
+    "Spooks",
+    "Counterpart",
+    "No Man's Land",
+    "The Little Drummer Girl",
+    "Berlin Station",
+    "Jack Ryan",
+    "The Spy"
+   ]
+  },
+  {
+   "title": "Dix pour cent",
+   "good": [
+    "The Studio",
+    "Entourage",
+    "Hacks",
+    "Episodes",
+    "Emily in Paris",
+    "Extras",
+    "The Morning Show",
+    "Younger",
+    "The Marvelous Mrs. Maisel",
+    "Fleabag",
+    "Ugly Betty",
+    "30 Rock"
+   ]
+  },
+  {
+   "title": "Chernobyl",
+   "good": [
+    "The Days",
+    "When They See Us",
+    "Band of Brothers",
+    "The Terror",
+    "Dopesick",
+    "The Pacific",
+    "Unbelievable",
+    "Generation War",
+    "Five Days at Memorial",
+    "The Looming Tower",
+    "Waco",
+    "John Adams",
+    "World on Fire"
+   ]
+  },
+  {
+   "title": "Downton Abbey",
+   "good": [
+    "The Crown",
+    "Bridgerton",
+    "The Gilded Age",
+    "Upstairs, Downstairs",
+    "Pride and Prejudice",
+    "Belgravia",
+    "Victoria",
+    "Poldark",
+    "Call the Midwife",
+    "Outlander",
+    "North & South",
+    "Sanditon",
+    "The Paradise",
+    "Velvet"
+   ]
+  },
+  {
+   "title": "L'Attaque des Titans",
+   "good": [
+    "Fullmetal Alchemist: Brotherhood",
+    "Death Note",
+    "Demon Slayer: Kimetsu no Yaiba",
+    "Vinland Saga",
+    "Tokyo Ghoul",
+    "Jujutsu Kaisen",
+    "Kabaneri of the Iron Fortress",
+    "Code Geass: Lelouch of the Rebellion",
+    "Chainsaw Man",
+    "Parasyte -the maxim-",
+    "Claymore",
+    "The Promised Neverland",
+    "Neon Genesis Evangelion",
+    "86 EIGHTY-SIX"
+   ]
+  },
+  {
+   "title": "Squid Game",
+   "good": [
+    "Alice in Borderland",
+    "Sweet Home",
+    "3%",
+    "All of Us Are Dead",
+    "Hellbound",
+    "The 8 Show",
+    "Kaiji",
+    "Kingdom",
+    "Danganronpa: The Animation",
+    "Future Diary",
+    "Bloodhounds",
+    "Battle Royale",
+    "La casa de papel",
+    "The Platform"
+   ]
+  },
+  {
+   "title": "Sex Education",
+   "good": [
+    "Heartstopper",
+    "Never Have I Ever",
+    "Skins",
+    "Derry Girls",
+    "The End of the F***ing World",
+    "Atypical",
+    "Everything Sucks!",
+    "SKAM",
+    "Mixte",
+    "Euphoria",
+    "I Am Not Okay with This",
+    "Big Mouth",
+    "Love, Victor",
+    "Young Royals",
+    "My Mad Fat Diary"
+   ]
+  },
+  {
+   "title": "Buffy contre les vampires",
+   "good": [
+    "Angel",
+    "Charmed",
+    "Supernatural",
+    "The Vampire Diaries",
+    "Teen Wolf",
+    "Grimm",
+    "Lost Girl",
+    "Wynonna Earp",
+    "Smallville",
+    "The Originals",
+    "Shadowhunters: The Mortal Instruments",
+    "True Blood",
+    "Chilling Adventures of Sabrina",
+    "Sleepy Hollow"
+   ]
+  },
+  {
+   "title": "Succession",
+   "good": [
+    "Billions",
+    "Industry",
+    "Yellowstone",
+    "House of Cards",
+    "The White Lotus",
+    "Empire",
+    "Arrested Development",
+    "Dynasty",
+    "Mad Men",
+    "Dallas",
+    "Big Little Lies",
+    "Ripley",
+    "The Fall of the House of Usher",
+    "Dirty Sexy Money"
+   ]
+  },
+  {
+   "title": "Peaky Blinders",
+   "good": [
+    "Boardwalk Empire",
+    "Gangs of London",
+    "Taboo",
+    "The Sopranos",
+    "Narcos",
+    "Sons of Anarchy",
+    "Ripper Street",
+    "Top Boy",
+    "Godfather of Harlem",
+    "Gomorra - La serie",
+    "A Thousand Blows",
+    "Copper",
+    "Vikings",
+    "Mob City"
+   ]
+  },
+  {
+   "title": "La casa de papel",
+   "good": [
+    "Lupin",
+    "Prison Break",
+    "Berlin",
+    "Kaleidoscope",
+    "Leverage",
+    "Élite",
+    "Squid Game",
+    "Sky Rojo",
+    "Vis a vis",
+    "Hustle",
+    "White Collar",
+    "Money Heist: Korea - Joint Economic Area",
+    "Culprits"
+   ]
+  },
+  {
+   "title": "The Walking Dead",
+   "good": [
+    "Fear the Walking Dead",
+    "The Last of Us",
+    "Black Summer",
+    "Z Nation",
+    "All of Us Are Dead",
+    "Kingdom",
+    "The Walking Dead: World Beyond",
+    "The Walking Dead: Daryl Dixon",
+    "The Walking Dead: The Ones Who Live",
+    "The 100",
+    "The Stand",
+    "Station Eleven",
+    "Daybreak",
+    "Falling Skies",
+    "Jericho",
+    "Survivors"
+   ]
+  },
+  {
+   "title": "Star Trek: The Next Generation",
+   "good": [
+    "Star Trek",
+    "Star Trek: Deep Space Nine",
+    "Star Trek: Voyager",
+    "Star Trek: Enterprise",
+    "Star Trek: Strange New Worlds",
+    "The Orville",
+    "Babylon 5",
+    "Stargate SG-1",
+    "Battlestar Galactica",
+    "Star Trek: Picard",
+    "Farscape",
+    "Star Trek: Discovery",
+    "Andromeda",
+    "Firefly"
+   ]
+  },
+  {
+   "title": "Crash Landing on You",
+   "good": [
+    "Goblin",
+    "Descendants of the Sun",
+    "Business Proposal",
+    "Queen of Tears",
+    "King the Land",
+    "What's Wrong with Secretary Kim",
+    "Hometown Cha-Cha-Cha",
+    "My Love from the Star",
+    "Boys Over Flowers",
+    "Secret Garden",
+    "It's Okay to Not Be Okay",
+    "The Heirs",
+    "Strong Girl Bong-soon",
+    "Legend of the Blue Sea"
+   ]
+  },
+  {
+   "title": "Kaamelott",
+   "good": [
+    "Hero Corp",
+    "Galavant",
+    "Miracle Workers",
+    "Blackadder",
+    "Monty Python's Flying Circus",
+    "Caméra Café",
+    "Black Adder",
+    "Norsemen",
+    "Disenchantment",
+    "Our Flag Means Death",
+    "Les Shadoks",
+    "Le Visiteur du futur"
+   ]
+  },
+  {
+   "title": "Engrenages",
+   "good": [
+    "Braquo",
+    "The Wire",
+    "Spiral",
+    "Mafiosa",
+    "The Shield",
+    "Bron/Broen",
+    "Forbrydelsen",
+    "Police District",
+    "Les Témoins",
+    "La Mante",
+    "Line of Duty",
+    "Le Bureau des légendes",
+    "Paris Police 1900",
+    "Law & Order",
+    "La Crim'",
+    "Le Code"
+   ]
+  },
+  {
+   "title": "BoJack Horseman",
+   "good": [
+    "Rick and Morty",
+    "Tuca & Bertie",
+    "Archer",
+    "F is for Family",
+    "Big Mouth",
+    "Undone",
+    "The Midnight Gospel",
+    "Barry",
+    "Californication",
+    "Futurama",
+    "Final Space",
+    "Louie",
+    "Disenchantment",
+    "Atlanta"
+   ]
+  },
+  {
+   "title": "Stranger Things",
+   "good": [
+    "Dark",
+    "Locke & Key",
+    "The X-Files",
+    "Fringe",
+    "Paper Girls",
+    "Super 8",
+    "It: Welcome to Derry",
+    "I Am Not Okay with This",
+    "The Umbrella Academy",
+    "Twin Peaks",
+    "Chilling Adventures of Sabrina",
+    "Tales from the Loop",
+    "Wednesday",
+    "The OA",
+    "Eerie, Indiana"
+   ]
+  },
+  {
+   "title": "Mad Men",
+   "good": [
+    "Masters of Sex",
+    "The Sopranos",
+    "Halt and Catch Fire",
+    "Boardwalk Empire",
+    "Six Feet Under",
+    "Succession",
+    "The Marvelous Mrs. Maisel",
+    "The Queen's Gambit",
+    "Pan Am",
+    "The Hour",
+    "Vinyl",
+    "Good Girls Revolt",
+    "The Crown"
+   ]
+  }
+ ]
+}

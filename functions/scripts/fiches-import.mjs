@@ -11,6 +11,8 @@
 // (`gcloud auth application-default login`) :
 //   node scripts/fiches-import.mjs           simulation, rien n'est écrit
 //   node scripts/fiches-import.mjs --write   écrit pour de bon
+//   … --series                               les séries : `series.jsonl` vers
+//                                            `seriesFiches` et son paquet
 //
 // Rejouable sans risque : chaque document porte l'empreinte de sa fiche, et
 // une fiche dont l'empreinte n'a pas changé n'est pas réécrite. Un film que le
@@ -29,18 +31,22 @@ import {FieldValue, getFirestore} from 'firebase-admin/firestore';
 // Le paquet est encodé par le code du serveur (`npm run build` avant).
 const require = createRequire(import.meta.url);
 const Q = require('../lib/cinematch/facettes.js');
-const PACK = 'filmFichesPack/current';
+// Les films et les séries ne se mélangent jamais : leurs identifiants TMDB se
+// recoupent.
+const SERIES = process.argv.includes('--series');
+const PACK = SERIES ? 'seriesFichesPack/current' : 'filmFichesPack/current';
 // Un document Firestore tient au plus 1 Mio.
 const PACK_MAX_BYTES = 900 * 1024;
 
 const WRITE = process.argv.includes('--write');
 const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'cinechill-a762b';
-const COLLECTION = 'filmFiches';
+const COLLECTION = SERIES ? 'seriesFiches' : 'filmFiches';
+const WHAT = SERIES ? 'séries' : 'films';
 const BATCH_SIZE = 400;
 const READ_CHUNK = 300;
 
 const source = join(dirname(fileURLToPath(import.meta.url)),
-    '..', '..', 'fiches', 'fiches', 'toutes.jsonl');
+    '..', '..', 'fiches', 'fiches', SERIES ? 'series.jsonl' : 'toutes.jsonl');
 if (!existsSync(source)) {
   console.error(`Introuvable : ${source}\nLancer d'abord, depuis fiches/ : node outils/bilan.mjs --assembler`);
   process.exit(2);
@@ -78,7 +84,7 @@ const unknown = lines.length - documents.length;
 const seen = new Set();
 for (const d of documents) {
   if (seen.has(d.id)) {
-    console.error(`Film en double dans toutes.jsonl : ${d.id}`);
+    console.error(`Identifiant en double : ${d.id}`);
     process.exit(2);
   }
   seen.add(d.id);
@@ -112,9 +118,9 @@ const changed = documents.filter((d) => existing.has(String(d.id)) &&
   existing.get(String(d.id)) !== d.empreinte);
 const same = documents.length - created.length - changed.length;
 
-console.log(`${lines.length} fiches lues, ${unknown} sans document (film inconnu du modèle)`);
+console.log(`${lines.length} fiches lues, ${unknown} sans document (inconnu du modèle)`);
 console.log(`à créer ${created.length}, à remplacer ${changed.length}, inchangées ${same}`);
-console.log(`paquet des moteurs : ${documents.length} films, ${pack.labels.length} étiquettes, ${packBytes} octets`);
+console.log(`paquet des moteurs : ${documents.length} ${WHAT}, ${pack.labels.length} étiquettes, ${packBytes} octets`);
 
 if (!WRITE) {
   console.log('Simulation : rien n\'a été écrit. Relancer avec --write pour écrire.');

@@ -3,6 +3,7 @@
 //   node outils/valider.mjs lot-0001 [--modele claude-fable-5-2]
 //   node outils/valider.mjs plat-0001     (série des plateformes)
 //   node outils/valider.mjs opus-0001     (films restants, par Opus 5.5)
+//   node outils/valider.mjs serie-0001    (séries, par Opus 5.5)
 //
 // Un lot n'est « validé » que sans aucune erreur. Les erreurs s'affichent
 // film par film : on les rend à l'agent, qui corrige son fichier.
@@ -13,16 +14,25 @@ import {fileURLToPath} from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const name = process.argv[2];
 const at = process.argv.indexOf('--modele');
-// La série « opus » est écrite par Opus 5.5, les autres par Fable 5.2.
+// Les lots « opus » et « serie » sont écrits par Opus 5.5, les autres par
+// Fable 5.2.
 const modele = at > 0 ? process.argv[at + 1] :
-  name?.startsWith('opus-') ? 'claude-opus-5-5' : 'claude-fable-5-2';
-if (!/^(lot|plat|res|opus)-\d{4}$/.test(name ?? '')) {
-  console.error('Usage : node outils/valider.mjs lot-0001 (ou plat-0001, res-0001, opus-0001)');
+  /^(opus|serie)-/.test(name ?? '') ? 'claude-opus-5-5' : 'claude-fable-5-2';
+if (!/^(lot|plat|res|opus|serie)-\d{4}$/.test(name ?? '')) {
+  console.error('Usage : node outils/valider.mjs lot-0001 (ou plat-0001, res-0001, opus-0001, serie-0001)');
   process.exit(2);
 }
 const vocab = JSON.parse(readFileSync(join(root, 'vocabulaire.json'), 'utf8'));
+// Les séries ont quelques étiquettes de plus, qu'aucun film ne porte.
+if (name.startsWith('serie-')) {
+  const extra = JSON.parse(readFileSync(join(root, 'vocabulaire-series.json'), 'utf8'));
+  for (const [type, list] of Object.entries(extra.types)) vocab.types[type].push(...list);
+  vocab.version = extra.version;
+}
 const allowed = Object.fromEntries(Object.entries(vocab.types).map(([t, list]) => [t, new Set(list.map((e) => e.nom))]));
 const COUNTS = {situation: [1, 2], personnages: [1, 2], lieu: [1, 2], epoque: [1, 1], ambiance: [1, 2], forme: [0, 2], theme: [1, 2]};
+// Le format d'une série (sitcom, affaires bouclées) s'ajoute à sa manière.
+if (name.startsWith('serie-')) COUNTS.forme = [0, 3];
 const MESURES = ['tension', 'noirceur', 'humour', 'emotion', 'exigence', 'rythme', 'spectacle', 'violence', 'etrangete', 'reflexion'];
 const FINS = ['heureuse', 'douce-amère', 'sombre', 'ouverte'];
 
@@ -70,7 +80,7 @@ if (fiches) {
         const c = per[t] ?? 0;
         if (c < min || c > max) err(`${c} facette(s) \`${t}\`, attendu ${min === max ? min : `${min} à ${max}`}`);
       }
-      if (/^(res|opus)-/.test(name) && f.source !== 'tmdb') err('`source` doit valoir « tmdb »');
+      if (/^(res|opus|serie)-/.test(name) && f.source !== 'tmdb') err('`source` doit valoir « tmdb »');
       if (f.manque !== undefined) {
         if (!Array.isArray(f.manque) || f.manque.length > 3) err('`manque` : un tableau de trois propositions au plus');
         else for (const m of f.manque) if (COUNTS[m?.type] && m.proposition) manques.push({type: m.type, proposition: m.proposition, film: film.titre});
@@ -94,5 +104,5 @@ if (errors.length > 0) {
   for (const e of errors.slice(0, 60)) console.log('  ' + e);
   process.exit(1);
 }
-console.log(`${name} validé : ${lot.length} films, bien connus ${connus[2]}, vaguement ${connus[1]}, inconnus ${connus[0]}, ${manques.length} étiquette(s) proposée(s)`);
+console.log(`${name} validé : ${lot.length} ${name.startsWith('serie-') ? 'séries' : 'films'}, bien connus ${connus[2]}, vaguement ${connus[1]}, inconnus ${connus[0]}, ${manques.length} étiquette(s) proposée(s)`);
 for (const m of manques) console.log(`  manque [${m.type}] ${m.proposition} (${m.film})`);

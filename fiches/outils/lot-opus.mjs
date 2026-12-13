@@ -2,6 +2,7 @@
 // donner à lire et à écrire du JSON coûtait le double pour le même contenu.
 //
 //   node outils/lot-opus.mjs vocabulaire       le vocabulaire en texte
+//   node outils/lot-opus.mjs vocabulaire serie le même, étiquettes des séries en plus
 //   node outils/lot-opus.mjs lire opus-0001    le contexte du lot en texte
 //   node outils/lot-opus.mjs mesures opus-0001 `brut/opus-0001.mes` (id|mesures)
 //                                              remplace les seules mesures
@@ -46,19 +47,23 @@ function check() {
 
 if (command === 'vocabulaire') {
   const {types} = readJson('vocabulaire.json');
+  if (name === 'serie') {
+    for (const [type, list] of Object.entries(readJson('vocabulaire-series.json').types)) types[type].push(...list);
+  }
   for (const [letter, type] of Object.entries(LETTERS)) {
     console.log(`\n## ${letter} (${type})`);
     for (const e of types[type]) console.log(`${e.nom} : ${e.definition}`);
   }
-} else if (!/^opus-\d{4}$/.test(name ?? '')) {
-  console.error('Usage : node outils/lot-opus.mjs vocabulaire | lire opus-0001 | ranger opus-0001');
+} else if (!/^(opus|serie)-\d{4}$/.test(name ?? '')) {
+  console.error('Usage : node outils/lot-opus.mjs vocabulaire | lire opus-0001 | ranger opus-0001 (ou serie-0001)');
   process.exit(2);
 } else if (command === 'lire') {
   for (const c of readJson('contexte', `${name}.json`)) {
     if (c.introuvable) { console.log(`\n#${c.id} introuvable chez TMDB`); continue; }
     const other = c.titre_original && c.titre_original !== c.titre ? ` [${c.titre_original}]` : '';
-    console.log(`\n#${c.id} ${c.titre}${other} (${(c.sortie ?? '').slice(0, 4)}) ${c.realisation.slice(0, 2).join(', ')}` +
-      ` ; ${c.acteurs.slice(0, 4).join(', ')} ; ${c.pays.slice(0, 3).join(' ')} ; ${c.duree ?? '?'} min ; ${c.genres.join(', ')}`);
+    console.log(`\n#${c.id} ${c.titre}${other} (${(c.sortie ?? '').slice(0, 4)}${c.fin ? ` à ${c.fin.slice(0, 4)}` : ''}) ${c.realisation.slice(0, 2).join(', ')}` +
+      ` ; ${c.acteurs.slice(0, 4).join(', ')} ; ${c.pays.slice(0, 3).join(' ')} ; ${c.duree ?? '?'} min ; ${c.genres.join(', ')}` +
+      (c.saisons ? ` ; ${c.saisons} saison(s), ${c.episodes} épisodes, ${c.statut}` : ''));
     if (c.mots_cles.length) console.log(`mots-clés : ${c.mots_cles.join(', ')}`);
     if (c.slogan) console.log(`slogan : ${c.slogan}`);
     console.log(c.resume.replace(/\s+/g, ' ').slice(0, 900) || '(sans résumé)');

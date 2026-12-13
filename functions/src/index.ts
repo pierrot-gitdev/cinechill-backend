@@ -26,7 +26,9 @@ import {
 import * as engine from './cinematch/engine';
 import * as fiche from './cinematch/fiche';
 import * as facettes from './cinematch/facettes';
-import {loadFichePack, readFilmFiche} from './cinematch/facettes-store';
+import {
+  loadFichePack, loadSeriesFichePack, readFilmFiche,
+} from './cinematch/facettes-store';
 import * as metrics from './metrics';
 import * as series from './series';
 import * as sharedLink from './shared-link';
@@ -11438,10 +11440,14 @@ const STARTER_REST_MS = 14 * 24 * 3600 * 1000;
 /** Candidats enrichis avant le classement : un appel de fiche chacun. */
 const PICKS_ENRICH_MAX = 80;
 const SERIES_PICKS_ENRICH_MAX = 50;
+/** Les places gardées, parmi elles, aux séries de la même histoire. */
+const SERIES_STORY_PLACES = 30;
 /** Coups de cœur dont on paie la fiche, au plus, par soirée. */
 const PICKS_LOVED_FETCH = 20;
 /** Coups de cœur récents dont on lit le voisinage, sans film choisi. */
 const PICKS_TASTE_SEEDS = 8;
+/** Sous ce nombre de candidats du style, le style ne filtre plus. */
+const STYLE_MIN_CANDIDATES = 10;
 /**
  * Ce que pèse la source d'un candidat à la présélection. Les films trouvés
  * autour du film choisi passent devant le catalogue général : c'est autour
@@ -12042,8 +12048,8 @@ interface PicksRequest {
   facetBonus?: ((id: number) => number) | null;
   /**
    * Ce que l'histoire partagée avec les films choisis (étiquettes et mesures
-   * des fiches écrites) ajoute à la note du moteur fiche. Null pour une
-   * série, ou si un film choisi n'a pas de fiche.
+   * des fiches écrites) ajoute à la note du moteur fiche. Null si un film
+   * ou une série choisie n'a pas de fiche.
    */
   likeness?: ((id: number) => number) | null;
   /** « Un film comme Prisoners » : la ressemblance d'abord. Sinon null. */
@@ -12120,6 +12126,8 @@ function distinctiveGenres(
  * @param {Map<number, string>} sources Source de chaque ligne.
  * @param {?fiche.Fiche} anchor Le film choisi.
  * @param {number} max Lignes gardées.
+ * @param {?function(number): number} likeness L'histoire partagée avec la
+ *   série choisie, si elle a une fiche.
  * @return {DiscoverRow[]} Lignes à enrichir.
  */
 function preselectPickRows(
@@ -12127,6 +12135,7 @@ function preselectPickRows(
     sources: Map<number, string>,
     anchor: fiche.Fiche | null,
     max: number,
+    likeness: ((id: number) => number) | null = null,
 ): DiscoverRow[] {
   const votes = rows.map((row) => row.vote_count ?? 0).sort((a, b) => a - b);
   const votePercentile = (count: number): number => {
@@ -12137,7 +12146,8 @@ function preselectPickRows(
   };
   const value = (row: DiscoverRow): number =>
     (anchor ? 2 * genreOverlap(row.genre_ids ?? [], anchor.genres) : 0) +
-    0.5 * votePercentile(row.vote_count ?? 0);
+    0.5 * votePercentile(row.vote_count ?? 0) +
+    (likeness ? likeness(row.id) : 0);
   const ranked = rows
       .map((row) => ({row, value: value(row),
         source: sources.get(row.id) ?? 'catalogue'}))
@@ -12160,6 +12170,30 @@ function preselectPickRows(
     if (!taken.has(entry.row.id)) out.push(entry.row);
   }
   return out;
+}
+
+/**
+ * Les candidats du style choisi, quand la personne n'a choisi que lui. Sans
+ * film de départ, rien d'autre ne dit ce qu'elle veut : « Rire » rendait
+ * surtout des drames. Avec un film de départ, c'est lui qui parle. Le
+ * filtre est levé s'il ne laisse pas de quoi choisir.
+ * @param {Array} items Les candidats.
+ * @param {Function} genresOf Les genres d'un candidat, null si on ne les
+ *   connaît pas encore : il est alors gardé.
+ * @param {boolean} anchored Vrai si un film de départ est choisi.
+ * @param {?fiche.StyleKey} style Le style choisi.
+ * @return {Array} Les candidats du style, ou tous.
+ */
+function keepStyle<T>(
+    items: T[], genresOf: (item: T) => number[] | null,
+    anchored: boolean, style: fiche.StyleKey | null,
+): T[] {
+  if (anchored || style === null) return items;
+  const kept = items.filter((item) => {
+    const genres = genresOf(item);
+    return genres === null || fiche.inStyle(genres, style);
+  });
+  return kept.length >= STYLE_MIN_CANDIDATES ? kept : items;
 }
 
 /**
@@ -12305,10 +12339,11 @@ async function buildFilmPickPool(
     if (keepListed(row)) takePickRow(rows, sources, row, 'watchlist');
   }
 
-  const servable = (await servableRows(
+  const servable = keepStyle((await servableRows(
       getAdmin().firestore(), [...rows.values()], ctx))
       .filter((row) =>
-        !engine.isResting(setup.exposure.get(row.id), setup.now));
+        !engine.isResting(setup.exposure.get(row.id), setup.now)),
+  (row) => row.genre_ids ?? null, anchor !== null, style);
   const shortlist =
     preselectPickRows(servable, sources, anchor, PICKS_ENRICH_MAX);
   const enrichedList = await enrichRows(shortlist, ctx);
@@ -12334,6 +12369,39 @@ async function buildFilmPickPool(
   return {films, fiches, sources, enriched};
 }
 
+/** Les séries fichées, vues depuis la série choisie. */
+interface SeriesStory {
+  /** Les plus proches, la meilleure d'abord. */
+  nearest: number[];
+  /** La ressemblance à la série choisie. */
+  likeness: (id: number) => number;
+}
+
+/** Les séries proches gardées : de quoi remplir les places, vues ôtées. */
+const SERIES_STORY_KEPT = 80;
+
+/**
+ * Les séries fichées les plus proches de la série choisie. Sans série de
+ * départ, rien : partir des coups de cœur n'en retrouvait pas un de plus
+ * (`scripts/carte/series-check.mjs`, 13 décembre 2026).
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches des séries.
+ * @param {?function(number): number} likeness La ressemblance à la série
+ *   choisie, ou null sans fiche.
+ * @return {?SeriesStory} Les proches, ou null.
+ */
+function seriesStoryOf(
+    pack: Map<number, facettes.FilmFiche> | null,
+    likeness: ((id: number) => number) | null,
+): SeriesStory | null {
+  if (!pack || !likeness) return null;
+  const nearest = [...pack.keys()]
+      .map((id) => ({id, value: likeness(id)}))
+      .sort((a, b) => b.value - a.value || a.id - b.id)
+      .slice(0, SERIES_STORY_KEPT)
+      .map((entry) => entry.id);
+  return {nearest, likeness};
+}
+
 /**
  * Les candidats d'une soirée de séries : même principe que pour les films,
  * sur `/discover/tv` et les fiches `tvMeta`.
@@ -12344,6 +12412,8 @@ async function buildFilmPickPool(
  * @param {?fiche.StyleKey} style Le style choisi.
  * @param {boolean} relaxed Aller chercher hors durée et plateformes.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @param {?SeriesStory} story Les séries fichées proches de la série
+ *   choisie ; null sans fiches.
  * @return {Promise<PickPool<TvMeta>>} Candidats enrichis.
  */
 async function buildSeriesPickPool(
@@ -12354,6 +12424,7 @@ async function buildSeriesPickPool(
     style: fiche.StyleKey | null,
     relaxed: boolean,
     ctx: TMDBContext,
+    story: SeriesStory | null,
 ): Promise<PickPool<TvMeta>> {
   const {situation, gallery} = setup;
   const base = seriesDiscoverParams(situation, relaxed);
@@ -12435,10 +12506,26 @@ async function buildSeriesPickPool(
     takePickRow(rows, sources, rows.get(id) as DiscoverRow, 'watchlist');
   }
 
-  const candidates = [...rows.values()].filter((row) =>
-    !engine.isResting(setup.exposure.get(row.id), setup.now));
-  const shortlist = preselectPickRows(
-      candidates, sources, anchor, SERIES_PICKS_ENRICH_MAX);
+  const rested = (id: number): boolean =>
+    !engine.isResting(setup.exposure.get(id), setup.now);
+  // Les séries qui racontent la même histoire, que TMDB les rapproche ou
+  // non : sans elles, une parenté que ses recommandations ignorent n'avait
+  // aucune chance d'être proposée.
+  const told: DiscoverRow[] = [];
+  for (const id of story?.nearest ?? []) {
+    if (told.length >= SERIES_STORY_PLACES) break;
+    if (id === anchor?.id || id === second?.id || excluded.has(id) ||
+        gallery.seenIds.has(id) || !rested(id)) continue;
+    told.push(rows.get(id) ?? {id, media_type: 'tv'});
+    if (!rows.has(id)) sources.set(id, 'story');
+  }
+  const toldIds = new Set(told.map((row) => row.id));
+  const shortlist = [...told, ...preselectPickRows(
+      keepStyle([...rows.values()].filter((row) =>
+        rested(row.id) && !toldIds.has(row.id)),
+      (row) => row.genre_ids ?? null, anchor !== null, style),
+      sources, anchor, SERIES_PICKS_ENRICH_MAX - told.length,
+      story?.likeness ?? null)];
   const metas = await loadTvMeta(
       db, shortlist.map((row) => row.id), ctx, shortlist.length);
 
@@ -12448,11 +12535,21 @@ async function buildSeriesPickPool(
   for (const row of shortlist) {
     const meta = metas.get(row.id);
     if (!meta || !isKeptSeries(meta) || !meta.fiche) continue;
+    // Une fiche écrite ne dit ni les votes ni où voir la série : sans ce
+    // contrôle, Dix pour cent menait à des séries russes jamais sorties en
+    // France (13 décembre 2026).
+    if (toldIds.has(row.id) &&
+        (meta.voteCount < SERIES_CINEMATCH_VOTE_FLOOR ||
+        (situation.watchRegion === 'FR' && meta.providerIds.length === 0))) {
+      continue;
+    }
     enriched.set(row.id, meta);
     fiches.set(row.id, meta.fiche);
     films.push(engineSeriesFrom(meta, setup.watchlistIds.has(row.id)));
   }
-  return {films, fiches, sources, enriched};
+  // Une série de « À voir » arrive sans ses genres : on les connaît ici.
+  return {films: keepStyle(films, (film) => film.genreIds, anchor !== null,
+      style), fiches, sources, enriched};
 }
 
 /**
@@ -12668,6 +12765,13 @@ async function runSeriesPicks(
     request: PicksRequest,
     ctx: TMDBContext,
 ): Promise<PicksResult<TvMeta>> {
+  const pack = await loadSeriesFichePack(db).catch((error) => {
+    logger.error('loadSeriesFichePack failed', {error});
+    return null;
+  });
+  // Sans paquet, ou sans fiche pour la série choisie, la soirée se classe
+  // comme avant.
+  const likeness = ficheLikenessTo(pack, request);
   const entries = setup.gallery.entries;
   const lovedIds = entries
       .filter((entry) => entry.film.loved)
@@ -12695,18 +12799,20 @@ async function runSeriesPicks(
       releaseDate: entry.releaseDate,
     }));
 
+  const story = seriesStoryOf(pack, likeness);
+
   const constrained = setup.situation.duration !== 'any' ||
     setup.situation.platformIds.length > 0;
   let pool = await buildSeriesPickPool(
-      db, setup, anchor, second, request.style, false, ctx);
+      db, setup, anchor, second, request.style, false, ctx, story);
   const like = request.like ?? null;
   let ranked = rankPickPool(pool, setup, anchor, loved, reference,
-      request.count, refine, null, like);
+      request.count, refine, null, like, [], likeness);
   if (ranked.picks.length < Math.min(3, request.count) && constrained) {
     pool = await buildSeriesPickPool(
-        db, setup, anchor, second, request.style, true, ctx);
+        db, setup, anchor, second, request.style, true, ctx, story);
     ranked = rankPickPool(pool, setup, anchor, loved, reference,
-        request.count, refine, null, like);
+        request.count, refine, null, like, [], likeness);
   }
   return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched};
 }
@@ -13414,6 +13520,8 @@ interface CarteFilterInput {
   avoid?: ((film: engine.EngineFilm) => boolean) | null;
   /** Vrai pour laisser revenir un film montré il y a moins de 14 jours. */
   allowShown?: boolean;
+  /** Le style choisi : il ne filtre que sans film de départ. */
+  style?: fiche.StyleKey | null;
 }
 
 /** Les films de la carte qui passent les filtres du soir. */
@@ -13466,6 +13574,8 @@ function carteCandidateRows(
   const received = rows.filter((row) =>
     rt.reception[row] >= PICK_MIN_RECEPTION);
   if (received.length >= input.count * 2) rows = received;
+  rows = keepStyle(rows, (row) => carte.films[row].genres,
+      input.anchor !== null, input.style ?? null);
   if (input.anchor && input.tweak) {
     const anchor = input.anchor;
     const tweak = input.tweak;
@@ -13743,6 +13853,7 @@ async function runCartePicks(
     seenMakers: carteSeenMakers(rt, gallery.seen),
     count: request.count,
     avoid: setup.avoid ?? null,
+    style: request.anchorId === null ? request.style : null,
   });
   const candidates = carteCandidates(rt, filtered, chosen, pack, request.tweak,
       request.facetBonus ?? null);

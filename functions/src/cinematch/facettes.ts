@@ -446,11 +446,14 @@ export function singleFacetBonus(
 const GEOGRAPHIC = new Set([
   'afrique', 'allemagne', 'amérique latine', 'angleterre',
   'asie du sud-est', 'australie', 'californie', 'campagne française',
-  'canada', 'chicago', 'chine', 'corée', 'côte d\'azur', 'espagne',
+  'canada', 'chicago', 'chine', 'corée', 'espagne',
   'europe de l\'est', 'floride', 'france', 'inde', 'irlande et écosse',
   'italie', 'japon', 'las vegas', 'londres', 'los angeles', 'mexique',
-  'moyen-orient', 'new york', 'nouvelle-angleterre', 'paris', 'provence',
+  'moyen-orient', 'new york', 'nouvelle-angleterre', 'paris',
+  'provence, côte d\'azur',
   'russie', 'scandinavie', 'sud des états-unis', 'texas',
+  // Les étiquettes des séries (`fiches/vocabulaire-series.json`).
+  'belgique', 'grèce', 'maghreb', 'turquie', 'washington',
 ]);
 
 /**

@@ -1,0 +1,30 @@
+{
+ "version": "1+series-1",
+ "note": "Les étiquettes ajoutées pour les séries seulement. Elles s'ajoutent à vocabulaire.json, qui ne change pas : aucune fiche de film ne les porte.",
+ "types": {
+  "situation": [
+   {"nom": "chasse aux monstres", "definition": "traquer démons, vampires, fantômes ou créatures, affaire après affaire"},
+   {"nom": "combats en série", "definition": "des combattants affrontent des adversaires toujours plus forts, s'entraînent et progressent"},
+   {"nom": "faux couple", "definition": "un mariage arrangé, un contrat ou un mensonge qui oblige deux personnes à jouer le couple"},
+   {"nom": "lutte pour le pouvoir", "definition": "des clans, des héritiers ou des rivaux se disputent un trône, une entreprise ou un pays"},
+   {"nom": "métier sous pression", "definition": "le quotidien d'un métier intense : urgences, pompiers, avocats, cuisine, rédaction"}
+  ],
+  "personnages": [
+   {"nom": "équipe d'enquêteurs", "definition": "une brigade, un labo ou un service qui enquête ensemble, à plus de deux"}
+  ],
+  "lieu": [
+   {"nom": "belgique", "definition": "la Belgique : Bruxelles, Wallonie, Flandre, Ardennes"},
+   {"nom": "grèce", "definition": "la Grèce, ses îles et ses villes, à toute époque"},
+   {"nom": "maghreb", "definition": "Maroc, Algérie, Tunisie"},
+   {"nom": "turquie", "definition": "la Turquie : Istanbul, Anatolie, empire ottoman compris"},
+   {"nom": "washington", "definition": "Washington et ses lieux de pouvoir : Maison-Blanche, Congrès, agences"}
+  ],
+  "forme": [
+   {"nom": "anthologie", "definition": "une histoire et des personnages nouveaux à chaque saison ou à chaque épisode"},
+   {"nom": "feuilleton sentimental", "definition": "passions, trahisons et rebondissements familiaux sur de très nombreux épisodes"},
+   {"nom": "fins à suspense", "definition": "chaque épisode s'arrête sur un rebondissement, on enchaîne sans pouvoir s'arrêter"},
+   {"nom": "sitcom", "definition": "comédie en épisodes courts, mêmes décors et mêmes personnages, une blague après l'autre"},
+   {"nom": "une affaire par épisode", "definition": "chaque épisode boucle sa propre enquête, son cas ou son aventure"}
+  ]
+ }
+}
