@@ -292,5 +292,10 @@ exemple). Ils se fichent avec Opus 5.5, d'après le résumé TMDB, en 185 lots
 - Contrôles croisés avec Fable (`controle/tranche-o01…o03`) : mesures identiques
   à 63 %, puis 81 % et 73 % une fois les mesures nommées et des films repères
   donnés, toujours à un point près ; 58 à 63 % d'étiquettes communes.
-- **En pause** : 99 lots validés (0001 à 0098, et 0102). À reprendre à 0099 ;
-  0103 et 0107 sont à refaire. Ensuite `bilan.mjs --assembler` et l'import.
+- **Terminé** le 13 décembre 2026 : 185 lots validés, 17 816 films fichés, soit
+  toute la carte. Paquet des moteurs : 813 Kio sur 900 au plus, la place
+  d'environ 1 900 films de plus.
+- Banc `story-check.mjs`, 13 565 fiches puis 17 816 : films attendus parmi les
+  cinq servis 1,98 puis 1,91 ; « Un film comme… » 2,14 puis 2,09 ; rang médian
+  des coups de cœur cachés inchangé (437). 22 films sur 370 changent, presque
+  tous pour un film aussi défendable.
