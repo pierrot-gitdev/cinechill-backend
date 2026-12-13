@@ -1,0 +1,159 @@
+{
+  "note": "Listes écrites le 13 décembre 2026, avant tout calcul du mode « like ». Pour chaque film choisi, les films qu'un ami cinéphile pourrait conseiller à qui demande « un film un peu comme ». Les films de la même saga et ceux que la carte ne contient pas ne comptent pas. « reglage » : films sur lesquels les poids ont été choisis ; « controle » : films jugés après un premier réglage, puis joints à lui ; « validation » : films écrits avant le second réglage et jugés une seule fois, à la fin, avec les listes de `reference-lists.json` absentes des deux autres séries.",
+  "anchors": [
+    {"title": "Heat", "year": 1995, "set": "reglage", "good": [
+      ["Collateral", 2004], ["The Town", 2010], ["Thief", 1981], ["Sicario", 2015], ["Hell or High Water", 2016],
+      ["Miami Vice", 2006], ["Ronin", 1998], ["The Departed", 2006], ["Point Break", 1991], ["Den of Thieves", 2018],
+      ["The Usual Suspects", 1995], ["Reservoir Dogs", 1992], ["Public Enemies", 2009], ["Inside Man", 2006],
+      ["L.A. Confidential", 1997], ["Drive", 2011], ["Training Day", 2001], ["American Gangster", 2007],
+      ["Carlito's Way", 1993], ["Donnie Brasco", 1997], ["Widows", 2018], ["Baby Driver", 2017],
+      ["To Live and Die in L.A.", 1985], ["The French Connection", 1971], ["Infernal Affairs", 2002]]},
+    {"title": "Spirited Away", "year": 2001, "set": "reglage", "good": [
+      ["Howl's Moving Castle", 2004], ["Princess Mononoke", 1997], ["My Neighbor Totoro", 1988], ["Kiki's Delivery Service", 1989],
+      ["Ponyo", 2008], ["Castle in the Sky", 1986], ["The Boy and the Heron", 2023], ["Nausicaä of the Valley of the Wind", 1984],
+      ["Wolf Children", 2012], ["Your Name.", 2016], ["Coraline", 2009], ["Song of the Sea", 2014], ["Suzume", 2022],
+      ["Whisper of the Heart", 1995], ["The Cat Returns", 2002], ["Arrietty", 2010], ["When Marnie Was There", 2014],
+      ["Mary and the Witch's Flower", 2017], ["The Boy and the Beast", 2015], ["A Letter to Momo", 2012], ["Weathering with You", 2019],
+      ["Children Who Chase Lost Voices", 2011], ["The Tale of The Princess Kaguya", 2013], ["Kubo and the Two Strings", 2016],
+      ["Alice in Wonderland", 1951], ["Mirai", 2018], ["Wolfwalkers", 2020], ["Tales from Earthsea", 2006]]},
+    {"title": "The Intouchables", "year": 2011, "set": "reglage", "good": [
+      ["The Specials", 2019], ["Samba", 2014], ["C'est la vie!", 2017], ["Green Book", 2018], ["The Upside", 2019],
+      ["Scent of a Woman", 1992], ["Me Before You", 2016], ["The Bucket List", 2007], ["The Bélier Family", 2014], ["CODA", 2021],
+      ["Driving Miss Daisy", 1989], ["The Best Is Yet to Come", 2019], ["Little White Lies", 2010], ["The Chorus", 2004],
+      ["Welcome to the Sticks", 2008], ["Good Will Hunting", 1997], ["Rain Man", 1988], ["The Sea Inside", 2004],
+      ["The Fundamentals of Caring", 2016], ["St. Vincent", 2014], ["Philomena", 2013], ["Patients", 2017],
+      ["Two Is a Family", 2016], ["The Climb", 2017], ["A Little Something Extra", 2024], ["A Man Called Ove", 2015], ["Sink or Swim", 2018],
+      ["The Peanut Butter Falcon", 2019], ["Champions", 2018]]},
+    {"title": "Hereditary", "year": 2018, "set": "reglage", "good": [
+      ["Midsommar", 2019], ["The Witch", 2015], ["The Babadook", 2014], ["Rosemary's Baby", 1968], ["The Exorcist", 1973],
+      ["Relic", 2020], ["It Comes at Night", 2017], ["The Conjuring", 2013], ["Sinister", 2012], ["Insidious", 2010], ["The Shining", 1980],
+      ["Saint Maud", 2019], ["The Dark and the Wicked", 2020], ["The Blackcoat's Daughter", 2015], ["Talk to Me", 2022], ["Smile", 2022],
+      ["It Follows", 2015], ["The Killing of a Sacred Deer", 2017], ["The Wailing", 2016], ["Longlegs", 2024], ["Goodnight Mommy", 2014],
+      ["The Lodge", 2019], ["Get Out", 2017], ["The Autopsy of Jane Doe", 2016], ["The Omen", 1976], ["Suspiria", 2018], ["The Orphanage", 2007],
+      ["Bring Her Back", 2025], ["Paranormal Activity", 2007], ["Oculus", 2013]]},
+    {"title": "Superbad", "year": 2007, "set": "reglage", "good": [
+      ["Booksmart", 2019], ["American Pie", 1999], ["Project X", 2012], ["Knocked Up", 2007], ["The 40 Year Old Virgin", 2005],
+      ["Pineapple Express", 2008], ["The Hangover", 2009], ["21 Jump Street", 2012], ["Easy A", 2010], ["Adventureland", 2009],
+      ["Forgetting Sarah Marshall", 2008], ["Good Boys", 2019], ["Dazed and Confused", 1993], ["Road Trip", 2000], ["Porky's", 1981],
+      ["EuroTrip", 2004], ["Fast Times at Ridgemont High", 1982], ["The Inbetweeners Movie", 2011], ["Can't Hardly Wait", 1998],
+      ["This Is the End", 2013], ["Step Brothers", 2008], ["Accepted", 2006], ["Blockers", 2018], ["I Love You, Beth Cooper", 2009],
+      ["The Girl Next Door", 2004], ["Sex Drive", 2008], ["Harold & Kumar Go to White Castle", 2004], ["Bottoms", 2023], ["Napoleon Dynamite", 2004],
+      ["Youth in Revolt", 2009], ["Old School", 2003], ["The DUFF", 2015]]},
+    {"title": "Whiplash", "year": 2014, "set": "reglage", "good": [
+      ["Black Swan", 2010], ["La La Land", 2016], ["Birdman or (The Unexpected Virtue of Ignorance)", 2014], ["The Social Network", 2010],
+      ["Nightcrawler", 2014], ["Amadeus", 1984], ["Uncut Gems", 2019], ["TÁR", 2022], ["Dead Poets Society", 1989],
+      ["Good Will Hunting", 1997], ["Sound of Metal", 2020], ["Shine", 1996], ["Foxcatcher", 2014], ["The Wrestler", 2008],
+      ["The Pianist", 2002], ["The Piano Teacher", 2001], ["I, Tonya", 2017], ["Inside Llewyn Davis", 2013], ["The Red Shoes", 1948],
+      ["Bohemian Rhapsody", 2018], ["Full Metal Jacket", 1987], ["Finding Forrester", 2000], ["The Perfection", 2019], ["Frank", 2014],
+      ["Ray", 2004], ["Million Dollar Baby", 2004], ["The Novice", 2021], ["Walk the Line", 2005], ["Bird", 1988], ["Marty Supreme", 2025]]},
+    {"title": "Titanic", "year": 1997, "set": "reglage", "good": [
+      ["The Notebook", 2004], ["Romeo + Juliet", 1996], ["Pearl Harbor", 2001], ["Atonement", 2007], ["A Walk to Remember", 2002],
+      ["The English Patient", 1996], ["Out of Africa", 1985], ["Gone with the Wind", 1939], ["Doctor Zhivago", 1965],
+      ["Moulin Rouge!", 2001], ["Ghost", 1990], ["Pompeii", 2014], ["Australia", 2008], ["Cold Mountain", 2003], ["The Great Gatsby", 2013],
+      ["Pride & Prejudice", 2005], ["Legends of the Fall", 1994], ["Dear John", 2010], ["The Age of Adaline", 2015], ["Brooklyn", 2015],
+      ["City of Angels", 1998], ["The Poseidon Adventure", 1972], ["Casablanca", 1943], ["Revolutionary Road", 2008], ["Me Before You", 2016],
+      ["Water for Elephants", 2011], ["A Night to Remember", 1958], ["The Finest Hours", 2016], ["Poseidon", 2006], ["Anna Karenina", 2012]]},
+    {"title": "John Wick", "year": 2014, "set": "reglage", "good": [
+      ["Nobody", 2021], ["Atomic Blonde", 2017], ["The Equalizer", 2014], ["Taken", 2008], ["Man on Fire", 2004], ["The Raid", 2011],
+      ["Kill Bill: Vol. 1", 2003], ["Extraction", 2020], ["Bullet Train", 2022], ["Léon: The Professional", 1994], ["Payback", 1999],
+      ["Dredd", 2012], ["Polar", 2019], ["Wrath of Man", 2021], ["Hitman", 2007], ["The Man from Nowhere", 2010], ["Monkey Man", 2024],
+      ["The Accountant", 2016], ["The Punisher", 2004], ["Sin City", 2005], ["Wanted", 2008], ["Equilibrium", 2002], ["Hard Boiled", 1992],
+      ["The Killer", 1989], ["Colombiana", 2011], ["Crank", 2006], ["Shoot 'Em Up", 2007], ["Death Wish", 2018], ["The Beekeeper", 2024],
+      ["Law Abiding Citizen", 2009], ["The Matrix", 1999], ["The Transporter", 2002], ["Lucky Number Slevin", 2006], ["Ballerina", 2025],
+      ["The Mechanic", 2011], ["Gunpowder Milkshake", 2021], ["Kate", 2021]]},
+    {"title": "The Father", "year": 2020, "set": "reglage", "good": [
+      ["Still Alice", 2014], ["Amour", 2012], ["Away from Her", 2007], ["The Son", 2022], ["Iris", 2001], ["Vortex", 2021],
+      ["Supernova", 2020], ["Relic", 2020], ["The Savages", 2007], ["Nebraska", 2013], ["Memento", 2000], ["Manchester by the Sea", 2016],
+      ["The Whale", 2022], ["Marriage Story", 2019], ["On Golden Pond", 1981], ["Florida", 2015], ["Wild Strawberries", 1957],
+      ["The Notebook", 2004], ["Aftersun", 2022], ["Pieces of a Woman", 2020], ["The Iron Lady", 2011], ["A Separation", 2011],
+      ["Remember", 2015], ["Synecdoche, New York", 2008], ["Falling", 2020], ["Tokyo Story", 1953], ["Mass", 2021], ["August: Osage County", 2013]]},
+
+    {"title": "Prisoners", "year": 2013, "set": "controle", "good": [
+      ["Zodiac", 2007], ["Gone Girl", 2014], ["Mystic River", 2003], ["Se7en", 1995], ["Sicario", 2015], ["Gone Baby Gone", 2007],
+      ["The Silence of the Lambs", 1991], ["Memories of Murder", 2003], ["Shutter Island", 2010], ["Enemy", 2013], ["Wind River", 2017],
+      ["Incendies", 2010], ["The Girl with the Dragon Tattoo", 2011], ["Nightcrawler", 2014], ["The Pledge", 2001], ["Big Bad Wolves", 2013],
+      ["The Lovely Bones", 2009], ["The Vanishing", 1988], ["Changeling", 2008], ["The Hunt", 2012], ["The Little Things", 2021],
+      ["Searching", 2018], ["The Captive", 2014], ["The Night of the 12th", 2022], ["I Saw the Devil", 2010], ["Mother", 2009],
+      ["The Secret in Their Eyes", 2009], ["Three Billboards Outside Ebbing, Missouri", 2017], ["The Call", 2013], ["Dark Places", 2015],
+      ["Devil's Knot", 2013], ["7 Days", 2010], ["Missing", 2023], ["Insomnia", 2002], ["The Clovehitch Killer", 2018]]},
+    {"title": "Interstellar", "year": 2014, "set": "controle", "good": [
+      ["Arrival", 2016], ["Gravity", 2013], ["The Martian", 2015], ["Contact", 1997], ["Inception", 2010],
+      ["2001: A Space Odyssey", 1968], ["Ad Astra", 2019], ["Sunshine", 2007], ["Moon", 2009], ["Dune", 2021],
+      ["Blade Runner 2049", 2017], ["Annihilation", 2018], ["Solaris", 1972], ["Solaris", 2002], ["Close Encounters of the Third Kind", 1977],
+      ["Tenet", 2020], ["First Man", 2018], ["Proxima", 2019], ["Apollo 13", 1995], ["The Midnight Sky", 2020], ["Passengers", 2016],
+      ["High Life", 2018], ["Mission to Mars", 2000], ["Deep Impact", 1998], ["Armageddon", 1998], ["Project Hail Mary", 2026], ["Event Horizon", 1997], ["2010", 1984]]},
+    {"title": "La La Land", "year": 2016, "set": "controle", "good": [
+      ["Whiplash", 2014], ["Singin' in the Rain", 1952], ["The Umbrellas of Cherbourg", 1964], ["Once", 2007], ["Begin Again", 2013],
+      ["Moulin Rouge!", 2001], ["A Star Is Born", 2018], ["Sing Street", 2016], ["Before Sunrise", 1995], ["Crazy, Stupid, Love.", 2011],
+      ["Chicago", 2002], ["Babylon", 2022], ["(500) Days of Summer", 2009], ["Past Lives", 2023], ["The Greatest Showman", 2017],
+      ["The Young Girls of Rochefort", 1967], ["New York, New York", 1977], ["The Artist", 2011], ["An American in Paris", 1951],
+      ["Café Society", 2016], ["tick, tick... BOOM!", 2021], ["West Side Story", 2021], ["West Side Story", 1961], ["Everyone Says I Love You", 1996],
+      ["Midnight in Paris", 2011], ["Eternal Sunshine of the Spotless Mind", 2004], ["Grease", 1978], ["All That Jazz", 1979], ["Music and Lyrics", 2007], ["The Broadway Melody", 1929], ["Guy and Madeline on a Park Bench", 2009], ["Across the Universe", 2007], ["The Band Wagon", 1953]]},
+    {"title": "The Grand Budapest Hotel", "year": 2014, "set": "controle", "good": [
+      ["Moonrise Kingdom", 2012], ["The Royal Tenenbaums", 2001], ["Fantastic Mr. Fox", 2009], ["The French Dispatch of the Liberty, Kansas Evening Sun", 2021],
+      ["Isle of Dogs", 2018], ["Amélie", 2001], ["Asteroid City", 2023], ["The Darjeeling Limited", 2007], ["Rushmore", 1998],
+      ["The Life Aquatic with Steve Zissou", 2004], ["Big Fish", 2003], ["Hugo", 2011], ["Paddington 2", 2017], ["Knives Out", 2019],
+      ["Midnight in Paris", 2011], ["The Phoenician Scheme", 2025], ["Jojo Rabbit", 2019], ["Hail, Caesar!", 2016], ["O Brother, Where Art Thou?", 2000],
+      ["The Hundred-Year-Old Man Who Climbed Out the Window and Disappeared", 2013], ["The Fall", 2008], ["Delicatessen", 1991], ["Poor Things", 2023],
+      ["The Great Dictator", 1940], ["To Be or Not to Be", 1942], ["The Adventures of Baron Munchausen", 1988], ["The Death of Stalin", 2017], ["The Wonderful Story of Henry Sugar and Three More", 2024],
+      ["The Brothers Bloom", 2009], ["Bottle Rocket", 1996], ["Youth", 2015], ["Micmacs", 2009], ["Lemony Snicket's A Series of Unfortunate Events", 2004], ["Burn After Reading", 2008], ["Murder on the Orient Express", 1974]]},
+    {"title": "Saving Private Ryan", "year": 1998, "set": "controle", "good": [
+      ["1917", 2019], ["Dunkirk", 2017], ["Hacksaw Ridge", 2016], ["Fury", 2014], ["The Thin Red Line", 1998], ["Platoon", 1986],
+      ["Full Metal Jacket", 1987], ["Apocalypse Now", 1979], ["Black Hawk Down", 2001], ["Letters from Iwo Jima", 2006], ["Flags of Our Fathers", 2006],
+      ["Enemy at the Gates", 2001], ["We Were Soldiers", 2002], ["The Longest Day", 1962], ["A Bridge Too Far", 1977], ["Schindler's List", 1993],
+      ["Band of Brothers", 2001], ["Lone Survivor", 2013], ["Das Boot", 1981], ["Stalingrad", 1993], ["The Big Red One", 1980], ["Patton", 1970],
+      ["Cross of Iron", 1977], ["All Quiet on the Western Front", 2022], ["The Bridge on the River Kwai", 1957], ["Windtalkers", 2002], ["Inglourious Basterds", 2009], ["Hamburger Hill", 1987], ["Come and See", 1985], ["Greyhound", 2020], ["The Great Escape", 1963], ["The Dirty Dozen", 1967], ["Midway", 2019], ["When Trumpets Fade", 1998]]},
+    {"title": "What's in a Name?", "year": 2012, "set": "controle", "good": [
+      ["The Dinner Game", 1998], ["Carnage", 2011], ["C'est la vie!", 2017], ["Little White Lies", 2010], ["The Intouchables", 2011],
+      ["Sink or Swim", 2018], ["Perfect Strangers", 2016], ["The Best Is Yet to Come", 2019], ["Daddy or Mommy", 2015], ["Nothing to Hide", 2018],
+      ["Serial (Bad) Weddings", 2014], ["The Taste of Others", 2000], ["Barbecue", 2014], ["Nothing to Declare", 2010], ["The Party", 2017],
+      ["Family Resemblances", 1996], ["Look at Me", 2004], ["The Closet", 2001], ["Tanguy", 2001], ["Babysitting", 2014], ["The Valet", 2006], ["Father and Sons", 2015], ["French Fried Vacation", 1978], ["Santa Claus Is a Stinker", 1982], ["The Big Picture", 2010], ["The Crazy Stranger", 1997], ["Heartbreaker", 2010], ["Le Père Noël est une ordure", 1982], ["The Country Teacher", 2008], ["Cuisine et dépendances", 1993], ["We Are Family", 2016], ["Rabbit Without Ears", 2007], ["Family Is Family", 2018], ["Just a Breath Away", 2018]]},
+    {"title": "The Night of the 12th", "year": 2022, "set": "controle", "good": [
+      ["Memories of Murder", 2003], ["Zodiac", 2007], ["Polisse", 2011], ["The Stronghold", 2021], ["Prisoners", 2013], ["Anatomy of a Fall", 2023],
+      ["Case 137", 2025], ["Only the Animals", 2019], ["Harry, He's Here to Help", 2000], ["The Pledge", 2001], ["Wind River", 2017], ["Black Tide", 2018],
+      ["Mystic River", 2003], ["The Goldman Case", 2023], ["Conviction", 2019], ["Tell No One", 2006], ["Les Misérables", 2019],
+      ["Saint Omer", 2022], ["The Connection", 2014], ["SK1", 2014], ["The Young Lieutenant", 2005], ["L.627", 1992], ["36th Precinct", 2004], ["Mother", 2009], ["The Beasts", 2022], ["Custody", 2017], ["Holy Spider", 2022], ["Bac Nord", 2021], ["November", 2022], ["Oh Mercy!", 2019], ["In the Fade", 2017], ["Three Billboards Outside Ebbing, Missouri", 2017], ["The Teachers' Lounge", 2023], ["The Guilty", 2018], ["Burning", 2018], ["Bye Bye Morons", 2020]]},
+    {"title": "Paddington", "year": 2014, "set": "controle", "good": [
+      ["Peter Rabbit", 2018], ["Stuart Little", 1999], ["Babe", 1995], ["Mary Poppins", 1964], ["Mary Poppins Returns", 2018], ["Christopher Robin", 2018],
+      ["Nanny McPhee", 2005], ["The Muppets", 2011], ["Wonka", 2023], ["Ted", 2012], ["Charlotte's Web", 2006], ["Wallace & Gromit: The Curse of the Were-Rabbit", 2005],
+      ["Shaun the Sheep Movie", 2015], ["Alvin and the Chipmunks", 2007], ["The BFG", 2016], ["Hop", 2011], ["Garfield: The Movie", 2004], ["Fantastic Mr. Fox", 2009],
+      ["Ernest & Celestine", 2012], ["Matilda", 1996], ["Harry Potter and the Philosopher's Stone", 2001], ["Clifford the Big Red Dog", 2021], ["Winnie the Pooh", 2011], ["Home Alone", 1990], ["E.T. the Extra-Terrestrial", 1982], ["Elf", 2003], ["Yogi Bear", 2010], ["The Kid Who Would Be King", 2019], ["Charlie and the Chocolate Factory", 2005], ["IF", 2024], ["Beethoven", 1992], ["Ratatouille", 2007], ["Cats & Dogs", 2001], ["Brother Bear", 2003], ["The Jungle Book", 1967]]},
+    {"title": "Compartment No. 6", "year": 2021, "set": "controle", "good": [
+      ["Before Sunrise", 1995], ["Fallen Leaves", 2023], ["The Happiest Day in the Life of Olli Mäki", 2016], ["Lost in Translation", 2003], ["Aftersun", 2022],
+      ["The Worst Person in the World", 2021], ["Past Lives", 2023], ["Drive My Car", 2021], ["Le Havre", 2011], ["The Other Side of Hope", 2017], ["The Man Without a Past", 2002], ["Leave No Trace", 2018],
+      ["American Honey", 2016], ["Nomadland", 2020], ["The Darjeeling Limited", 2007], ["Leviathan", 2014], ["Toni Erdmann", 2016], ["Microhabitat", 2017], ["In the Mood for Love", 2000], ["Kikujiro", 1999],
+      ["The Motorcycle Diaries", 2004], ["Alice in the Cities", 1974], ["Once", 2007], ["Loveless", 2017], ["Certain Women", 2016], ["Paterson", 2016], ["Corsage", 2022], ["Two Days, One Night", 2014], ["Moscow Does Not Believe in Tears", 1980], ["Tandem", 1987], ["Western", 2017], ["The Straight Story", 1999], ["Wild", 2014], ["Central Station", 1998], ["Stranger Than Paradise", 1984], ["Transit", 2018], ["Stations of the Cross", 2014], ["Undine", 2020], ["A Coffee in Berlin", 2012]]},
+    {"title": "The Sleeping Car Murder", "id": 4311, "year": 1965, "set": "controle", "absent": true, "good": [
+      ["Murder on the Orient Express", 1974], ["Elevator to the Gallows", 1958], ["Le Doulos", 1962], ["Le Samouraï", 1967], ["Le Cercle Rouge", 1970],
+      ["The Sicilian Clan", 1969], ["Any Number Can Win", 1963], ["Diabolique", 1955], ["Z", 1969], ["The Lady Vanishes", 1938], ["Strangers on a Train", 1951],
+      ["Inspector Maigret", 1958], ["Maigret Sets a Trap", 1958], ["The Sicilian Connection", 1972], ["Purple Noon", 1960], ["Touchez Pas au Grisbi", 1954], ["Rififi", 1955], ["Quai des Orfèvres", 1947],
+      ["Classe Tous Risques", 1960], ["Le Deuxième Souffle", 1966], ["Bob le Flambeur", 1956], ["Max and the Junkmen", 1971], ["The Night Caller", 1975], ["Garde à Vue", 1981], ["The Murderer Lives at Number 21", 1942],
+      ["The Bride Wore Black", 1968], ["Death on the Nile", 1978], ["Rider on the Rain", 1970], ["The Burglars", 1971], ["Un Flic", 1972], ["Death Rite", 1976], ["The Cop", 1970], ["Pierrot le Fou", 1965], ["High and Low", 1963], ["Murder on the Orient Express", 2017]]},
+    {"title": "A World Without Pity", "id": 43281, "year": 1989, "set": "controle", "absent": true, "good": [
+      ["The Mother and the Whore", 1973], ["Breathless", 1960], ["Stolen Kisses", 1968], ["Bed and Board", 1970], ["Love on the Run", 1979], ["Boy Meets Girl", 1984], ["The Lovers on the Bridge", 1991],
+      ["Mauvais Sang", 1986], ["Full Moon in Paris", 1984], ["Boyfriends and Girlfriends", 1987], ["My Sex Life... or How I Got into an Argument", 1996], ["L'Auberge Espagnole", 2002], ["Frances Ha", 2013], ["The Worst Person in the World", 2021],
+      ["Love in the Afternoon", 1972], ["Reality Bites", 1994], ["Before Sunrise", 1995], ["Love Songs", 2007], ["Paris, 13th District", 2021], ["Subway", 1985], ["Betty Blue", 1986], ["The Green Ray", 1986], ["Oslo, August 31st", 2011], ["Regular Lovers", 2005],
+      ["The Discreet", 1990], ["Love Lasts Three Years", 2012], ["A Coffee in Berlin", 2012], ["Le Péril jeune", 1994], ["Good Old Daze", 1994], ["The Dreamers", 2003], ["Masculin Féminin", 1966], ["Nelly & Monsieur Arnaud", 1995], ["A Summer's Tale", 1996], ["Un Homme qui dort", 1974], ["Goodbye First Love", 2011]]},
+    {"title": "Gone Girl", "year": 2014, "set": "validation", "good": [
+      ["The Girl on the Train", 2016], ["Prisoners", 2013], ["The Girl with the Dragon Tattoo", 2011], ["Zodiac", 2007], ["Basic Instinct", 1992], ["A Simple Favor", 2018],
+      ["Shutter Island", 2010], ["Side Effects", 2013], ["Nocturnal Animals", 2016], ["Fatal Attraction", 1987], ["Se7en", 1995], ["Sharp Objects", 2018], ["Before I Go to Sleep", 2014],
+      ["Double Indemnity", 1944], ["The Invisible Guest", 2016], ["Searching", 2018], ["Nightcrawler", 2014], ["Mystic River", 2003], ["Dark Places", 2015], ["Anatomy of a Fall", 2023],
+      ["The Talented Mr. Ripley", 1999], ["Rebecca", 1940], ["Vertigo", 1958], ["Promising Young Woman", 2020], ["The Vanishing", 1988], ["What Lies Beneath", 2000], ["The Body", 2012], ["Body Heat", 1981], ["Presumed Innocent", 1990], ["Primal Fear", 1996], ["Eyes Wide Shut", 1999], ["The Woman in the Window", 2021], ["The Housemaid", 2025], ["The Handmaiden", 2016]]},
+    {"title": "The Devil Wears Prada", "year": 2006, "set": "validation", "good": [
+      ["Confessions of a Shopaholic", 2009], ["The Intern", 2015], ["Legally Blonde", 2001], ["Sex and the City", 2008], ["27 Dresses", 2008], ["The Proposal", 2009], ["Morning Glory", 2010], ["Working Girl", 1988],
+      ["How to Lose a Guy in 10 Days", 2003], ["Bridget Jones's Diary", 2001], ["Coco Before Chanel", 2009], ["Cruella", 2021], ["Mean Girls", 2004], ["13 Going on 30", 2004], ["Pretty Woman", 1990], ["The Princess Diaries", 2001],
+      ["Miss Congeniality", 2000], ["Eat Pray Love", 2010], ["Julie & Julia", 2009], ["Ocean's Eight", 2018], ["The Dressmaker", 2015], ["Crazy Rich Asians", 2018], ["The Holiday", 2006], ["Swimming with Sharks", 1995], ["Funny Face", 1957], ["The September Issue", 2009], ["House of Gucci", 2021], ["Clueless", 1995], ["I Don't Know How She Does It", 2011], ["The Nanny Diaries", 2007], ["Mrs. Harris Goes to Paris", 2022], ["Late Night", 2019], ["My Salinger Year", 2021], ["Second Act", 2018], ["Set It Up", 2018]]},
+    {"title": "Gladiator", "year": 2000, "set": "validation", "good": [
+      ["Braveheart", 1995], ["Troy", 2004], ["Kingdom of Heaven", 2005], ["300", 2006], ["Spartacus", 1960], ["Ben-Hur", 1959], ["The Last Samurai", 2003], ["The Last Duel", 2021], ["King Arthur", 2004], ["Alexander", 2004],
+      ["The Patriot", 2000], ["Robin Hood", 2010], ["The Eagle", 2011], ["Centurion", 2010], ["Pompeii", 2014], ["Master and Commander: The Far Side of the World", 2003], ["Cleopatra", 1963], ["The Northman", 2022], ["Apocalypto", 2006], ["Conan the Barbarian", 1982],
+      ["Rob Roy", 1995], ["Exodus: Gods and Kings", 2014], ["Quo Vadis", 1951], ["The Fall of the Roman Empire", 1964], ["The Count of Monte Cristo", 2002], ["The Revenant", 2015], ["Outlaw King", 2018], ["The King", 2019], ["Hero", 2002], ["Agora", 2009], ["The Last Legion", 2007], ["Ben-Hur", 2016], ["Dune", 2021], ["The Woman King", 2022]]},
+    {"title": "Dead Poets Society", "year": 1989, "set": "validation", "good": [
+      ["Good Will Hunting", 1997], ["The Holdovers", 2023], ["The Emperor's Club", 2002], ["Mona Lisa Smile", 2003], ["Scent of a Woman", 1992], ["Finding Forrester", 2000], ["The Chorus", 2004], ["Freedom Writers", 2007], ["Stand by Me", 1986], ["The Perks of Being a Wallflower", 2012],
+      ["Goodbye, Mr. Chips", 1939], ["To Sir, with Love", 1967], ["Dangerous Minds", 1995], ["Mr. Holland's Opus", 1995], ["School Ties", 1992], ["Detachment", 2011], ["The History Boys", 2006], ["Lean on Me", 1989], ["Stand and Deliver", 1988], ["The Class", 2008], ["If....", 1968], ["Kill Your Darlings", 2013],
+      ["Monsieur Lazhar", 2011], ["A Separate Peace", 1972], ["The Prime of Miss Jean Brodie", 1969], ["The Breakfast Club", 1985], ["The Teachers' Lounge", 2023], ["Awakenings", 1990], ["Another Country", 1984], ["Goodbye, Children", 1987], ["Like Stars on Earth", 2007], ["Whiplash", 2014], ["Song for a Raggy Boy", 2003], ["Bright Star", 2009]]},
+    {"title": "Welcome to the Sticks", "year": 2008, "set": "validation", "good": [
+      ["Nothing to Declare", 2010], ["Serial (Bad) Weddings", 2014], ["The Intouchables", 2011], ["Supercondriaque", 2014], ["The Dinner Game", 1998], ["Camping", 2006], ["Les Tuche", 2011], ["Asterix & Obelix: Mission Cleopatra", 2002], ["Family Is Family", 2018], ["Welcome to the South", 2010], ["The Valet", 2006],
+      ["Daddy or Mommy", 2015], ["French Fried Vacation", 1978], ["The Visitors", 1993], ["OSS 117: Cairo, Nest of Spies", 2006], ["The House", 2007], ["Babysitting", 2014], ["Raid: Special Unit", 2016], ["Like Brothers", 2012], ["Two Is a Family", 2016], ["The African Doctor", 2016], ["Happiness Never Comes Alone", 2012], ["Knock", 2017], ["Microbe et Gasoline", 2015],
+      ["C'est la vie!", 2017], ["The Country Doctor", 2016], ["Good Morning, Vietnam", 1987], ["La grande vadrouille", 1966], ["Holy Cow", 2024], ["The Closet", 2001], ["Barbecue", 2014], ["What's in a Name?", 2012], ["Our Happy Holiday", 2006], ["Those Happy Days", 2006], ["Heartbreaker", 2010]]}
+  ]
+}

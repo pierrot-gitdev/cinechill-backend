@@ -11,6 +11,8 @@ import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
 const F = require('../lib/cinematch/fiche.js');
+const Q = require('../lib/cinematch/facettes.js');
+const S = require('../lib/carte/session.js');
 
 let failures = 0;
 let checks = 0;
@@ -284,6 +286,55 @@ check('second film : ce qui ressemble aux deux passe devant',
     withSecond[0].terms.similarity < 0.5);
 check('sans second film, rien ne change',
     F.rankPicks(refinedPool, pivot, [], nearCmp)[0].terms.tweak === 0);
+
+/* ------------------------------------------------------------------ *
+ *  « Un film comme Prisoners » : le mode `like`
+ * ------------------------------------------------------------------ */
+
+const lovedElsewhere = film(440, {genres: [35], keywords: [91], makers: [92]});
+const likePool = [sameMaker1, unrelated, ...crowd.slice(0, 6)]
+    .map((f) => ({fiche: f, listed: false, shift: 0}));
+const likeOrder = (loved) => F.rankPicks(likePool, pivot, loved, nearCmp,
+    {like: true}).map((p) => p.fiche.id).join();
+check('like : les coups de cœur ne changent rien',
+    likeOrder([]) === likeOrder([lovedElsewhere, unrelated]));
+check('sans like, les parts d\'aujourd\'hui',
+    F.rankPicks(likePool, pivot, [], nearCmp)
+        .every((p, i) => p.score === F.rankPicks(likePool, pivot, [], nearCmp,
+            {like: false})[i].score));
+
+const written = (id, labels, level) => ({id, connu: 2, fin: '',
+  mesures: Object.fromEntries(Q.MEASURES.map((m) => [m, level])),
+  facettes: labels.map((etiquette) =>
+    ({type: 'theme', etiquette, formule: `${etiquette} de ${id}`}))});
+const kidnap = written(1, ['enlèvement', 'deuil', 'amitié'], 3);
+const twin = written(2, ['enlèvement', 'deuil'], 3);
+const comedy = written(3, ['amitié'], 1);
+const others = Array.from({length: 40}, (_, i) =>
+  written(10 + i, i % 2 ? ['amitié'] : ['argent'], 2));
+const packed = new Q.FacetIndex([kidnap, twin, comedy, ...others]);
+const portrait = Q.portraitOf([{fiche: kidnap, weight: 1}]);
+check('portrait : deux étiquettes rares valent plus qu\'une banale',
+    Q.labelLikeness(portrait, twin, packed) >
+      Q.labelLikeness(portrait, comedy, packed));
+check('portrait : un film se ressemble entièrement',
+    Math.abs(Q.labelLikeness(portrait, kidnap, packed) - 1) < 1e-9 &&
+    Q.measureGap(portrait, kidnap) === 0);
+check('portrait de voisins : l\'étiquette commune ressort',
+    Q.portraitOf([{fiche: kidnap, weight: 1}, {fiche: twin, weight: 1}])
+        .labels.get('theme|deuil') === 1);
+check('portrait : rien sans film', Q.portraitOf([]) === null);
+const reasonWith = (like) => Q.reasonFor({candidate: twin,
+  anchor: written(4, ['argent'], 2), facet: null, index: packed,
+  formulas: true, loved: [{id: 1, title: 'Aimé', fiche: kidnap}], like});
+check('like : un coup de cœur n\'est jamais la raison',
+    reasonWith(false)?.kind === 'loved' && reasonWith(true) === null);
+
+// « À voir plus tard » : au journal, jamais un refus.
+const eveningRequest = {anchorId: 7, secondId: null, refusedIds: []};
+check('later : ne déplace pas le point du soir', JSON.stringify(
+    S.touchesFromJournal([{type: 'later', id: 8}], eveningRequest)) ===
+    JSON.stringify(S.touchesFromJournal([], eveningRequest)));
 
 /* ------------------------------------------------------------------ *
  *  Performance : une soirée réelle compare ~70 candidats à ~30 films

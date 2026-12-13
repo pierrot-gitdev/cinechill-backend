@@ -405,7 +405,7 @@ function standardizeInto(
  * @param {number} count Nombre voulu.
  * @return {Int32Array} Indices.
  */
-function largest(values: Float64Array, count: number): Int32Array {
+export function largest(values: Float64Array, count: number): Int32Array {
   const size = Math.min(count, values.length);
   const heap = new Int32Array(size);
   // Vrai si `a` se classe après `b` : le dernier classé est en haut du tas.
@@ -548,8 +548,8 @@ const COMPOSE_SHORTLIST = 200;
  * @return {number[]} Indices dans `c.rows`, dans l'ordre.
  */
 export function compose(
-    carte: Carte, c: Candidates, notes: Float64Array, count: number,
-    params: EveningParams,
+    carte: Carte, c: Pick<Candidates, 'rows' | 'norms'>, notes: Float64Array,
+    count: number, params: EveningParams,
 ): number[] {
   const noted: number[] = [];
   for (let i = 0; i < notes.length; i++) {

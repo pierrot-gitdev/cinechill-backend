@@ -435,6 +435,109 @@ export function singleFacetBonus(
 }
 
 /* --------------------------------------------------------------------- *
+ *  « Un film comme Prisoners » : la ressemblance de deux fiches
+ *
+ *  Le mode `like` (voir `carte/like.ts`) compare toutes les étiquettes d'un
+ *  film à celles d'un autre, et leurs dix mesures. Le film de départ y est un
+ *  portrait : sa fiche, ou à défaut la moyenne de ses plus proches voisins.
+ * --------------------------------------------------------------------- */
+
+/** Ce qu'on cherche à retrouver d'un film. */
+export interface Portrait {
+  /** La part de chaque étiquette : 1 pour un film fiché. */
+  labels: Map<string, number>;
+  mesures: Record<string, number>;
+}
+
+/**
+ * Le portrait d'un groupe de films, chacun comptant selon son poids. Pour un
+ * film fiché, le groupe se réduit à lui. Un film sans fiche emprunte le
+ * portrait de ses voisins : leurs étiquettes communes ressortent, celles d'un
+ * seul s'effacent.
+ * @param {Array<{fiche: FilmFiche, weight: number}>} films Les films.
+ * @return {?Portrait} Le portrait, ou null sans film.
+ */
+export function portraitOf(
+    films: {fiche: FilmFiche; weight: number}[],
+): Portrait | null {
+  const total = films.reduce((sum, film) => sum + film.weight, 0);
+  if (!(total > 0)) return null;
+  const labels = new Map<string, number>();
+  const mesures: Record<string, number> = {};
+  for (const key of MEASURES) mesures[key] = 0;
+  for (const {fiche, weight} of films) {
+    const part = weight / total;
+    for (const key of new Set(fiche.facettes.map(facetKey))) {
+      labels.set(key, (labels.get(key) ?? 0) + part);
+    }
+    for (const key of MEASURES) mesures[key] += part * fiche.mesures[key];
+  }
+  return {labels, mesures};
+}
+
+/**
+ * Les étiquettes qu'un film partage avec un portrait, chacune pesée par sa
+ * rareté : partager « enlèvement » dit plus que partager « aujourd'hui ».
+ * Cosinus : un film aux nombreuses étiquettes n'y gagne rien.
+ * @param {Portrait} portrait Le portrait.
+ * @param {FilmFiche} film La fiche du film.
+ * @param {FacetIndex} index Les porteurs parmi tous les films fichés.
+ * @return {number} De 0 à 1.
+ */
+export function labelLikeness(
+    portrait: Portrait, film: FilmFiche, index: FacetIndex,
+): number {
+  let shared = 0;
+  let wanted = 0;
+  let carried = 0;
+  for (const [key, part] of portrait.labels) {
+    wanted += part * part * index.rarity(key);
+  }
+  for (const key of new Set(film.facettes.map(facetKey))) {
+    const rarity = index.rarity(key);
+    carried += rarity;
+    shared += (portrait.labels.get(key) ?? 0) * rarity;
+  }
+  const norm = Math.sqrt(wanted * carried);
+  return norm > 0 ? shared / norm : 0;
+}
+
+/**
+ * L'écart entre la soirée d'un film et celle d'un portrait : la distance de
+ * leurs dix mesures. Au carré, pour qu'un grand écart (une comédie face à un
+ * drame) compte plus que plusieurs petits.
+ * @param {Portrait} portrait Le portrait.
+ * @param {FilmFiche} film La fiche du film.
+ * @return {number} Distance, 0 pour deux soirées identiques.
+ */
+export function measureGap(portrait: Portrait, film: FilmFiche): number {
+  let gap = 0;
+  for (const key of MEASURES) {
+    gap += (portrait.mesures[key] - film.mesures[key]) ** 2;
+  }
+  return Math.sqrt(gap);
+}
+
+/**
+ * Ce que la ressemblance des fiches ajoute à la note du moteur fiche en mode
+ * `like`, quand la carte ne peut pas servir. Mesuré le 13 décembre 2026 sur
+ * dix-sept films : 53 films attendus parmi les dix premiers sans elle, 67
+ * avec.
+ * @param {Portrait} portrait Le film choisi.
+ * @param {?FilmFiche} film La fiche du candidat, s'il en a une.
+ * @param {FacetIndex} index Les porteurs parmi tous les films fichés.
+ * @return {number} Le décalage, en unités de note.
+ */
+export function ficheLikeness(
+    portrait: Portrait, film: FilmFiche | null, index: FacetIndex,
+): number {
+  // Sans fiche, l'écart d'un candidat moyen : ni favorisé, ni écarté.
+  if (film === null) return -0.4 * 4;
+  return 4 * labelLikeness(portrait, film, index) -
+    0.4 * measureGap(portrait, film);
+}
+
+/* --------------------------------------------------------------------- *
  *  La ligne de raison sous chacun des cinq films
  *
  *  Décidée par Pierre le 13 novembre 2026 : sous chaque film, une ligne dit
@@ -460,6 +563,13 @@ const REASON_MAX_SHARE = 0.03;
  * passent, trois étiquettes banales non.
  */
 const REASON_MIN_LOVED = 6;
+/**
+ * En mode `like`, la part au-delà de laquelle une étiquette ne dit rien est
+ * plus large : le film est là parce qu'il ressemble au film choisi, et la
+ * raison la plus rare passe toujours d'abord. « Aujourd'hui » et « bonne
+ * humeur », portées par un film sur huit ou plus, restent dehors.
+ */
+const LIKE_REASON_MAX_SHARE = 0.08;
 
 /**
  * La raison d'un film.
@@ -474,6 +584,8 @@ const REASON_MIN_LOVED = 6;
  *   peuvent s'afficher.
  * @param {Set<string>} input.used Les étiquettes déjà données en raison à
  *   un autre des cinq : on en prend une autre s'il y en a.
+ * @param {boolean} input.like Vrai en mode `like` : seul le film choisi est
+ *   une raison, jamais un coup de cœur.
  * @return {?FilmReason} La raison, ou null.
  */
 export function reasonFor(input: {
@@ -484,9 +596,11 @@ export function reasonFor(input: {
   index: FacetIndex;
   formulas: boolean;
   used?: Set<string>;
+  like?: boolean;
 }): FilmReason | null {
   const {candidate, anchor, facet, loved, index, formulas} = input;
   const used = input.used ?? new Set<string>();
+  const maxShare = input.like ? LIKE_REASON_MAX_SHARE : REASON_MAX_SHARE;
   if (candidate === null) return null;
   const formuleOf = (key: string): string | null => {
     const found = candidate.facettes.find((f) => facetKey(f) === key);
@@ -502,7 +616,7 @@ export function reasonFor(input: {
     const shared = [...new Set(candidate.facettes.map(facetKey))]
         .filter((key) => anchorKeys.has(key) && key !== facet &&
           index.count(key) > 0 &&
-          index.count(key) <= REASON_MAX_SHARE * index.total)
+          index.count(key) <= maxShare * index.total)
         .sort((a, b) => Number(used.has(a)) - Number(used.has(b)) ||
           index.count(a) - index.count(b));
     for (const key of shared) {
@@ -513,6 +627,7 @@ export function reasonFor(input: {
       }
     }
   }
+  if (input.like) return null;
   const keys = new Set(candidate.facettes.map(facetKey));
   let best: {id: number; title: string; score: number} | null = null;
   for (const film of loved) {
@@ -545,6 +660,7 @@ export function reasonsFor(
       loved: {id: number; title: string; fiche: FilmFiche}[];
       index: FacetIndex;
       formulas: boolean;
+      like?: boolean;
     },
 ): (FilmReason | null)[] {
   const used = new Set<string>();

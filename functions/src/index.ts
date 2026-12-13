@@ -30,12 +30,14 @@ import {loadFichePack, readFilmFiche} from './cinematch/facettes-store';
 import * as metrics from './metrics';
 import * as series from './series';
 import * as sharedLink from './shared-link';
+import * as watchlistExpiry from './watchlist-expiry';
 import * as deck from './deck/engine';
 import {
   CARTE_DETAIL_APPEND, DiscoverPage, ficheOfCarteFilm, includedProviders,
 } from './carte/catalog';
 import * as carteAxes from './carte/axes';
 import * as carteEvening from './carte/evening';
+import * as carteLike from './carte/like';
 import * as carteModel from './carte/model';
 import {CarteSource} from './carte/pipeline';
 import * as carteSession from './carte/session';
@@ -1159,9 +1161,13 @@ export const setNextEpisode = onRequest(
           return;
         }
 
+        const now = Timestamp.now();
         await ref.set({
           nextEpisode: next,
-          nextEpisodeAt: Timestamp.now(),
+          nextEpisodeAt: now,
+          // Avancer dans une saison, c'est la regarder : ses 90 jours
+          // repartent.
+          expiresAt: watchlistExpiry.deadlineFor({mediaType: 'tv'}, now),
         }, {merge: true});
         res.status(200).json({ok: true});
       } catch (error) {
@@ -1376,6 +1382,18 @@ export const setMediaStatus = onRequest(
           return;
         }
 
+        // « Garder 90 jours de plus » ne touche qu'à l'échéance : réécrire
+        // l'entrée perdrait sa date d'ajout, ses recommandeurs et ses vidéos.
+        // Une entrée qui vient de partir se recrée par le chemin habituel.
+        if (status === 'toWatch' && req.body?.renew === true) {
+          const kept = await watchlistExpiry.renew(
+              getAdmin().firestore().collection('users').doc(uid), item.id);
+          if (kept !== 'gone') {
+            res.status(200).json({ok: true, alreadySeen: kept === 'seen'});
+            return;
+          }
+        }
+
         // Une série se range saison par saison, jamais entière : `tv-1399`
         // seul est refusé, `tv-1399-s2` est accepté. Les champs de la saison
         // viennent de TMDB, pas du client.
@@ -1459,7 +1477,9 @@ export const setMediaStatus = onRequest(
           // Le coup de cœur ne suit pas : il ne vit que sur un film de la
           // Galerie, et « à voir » contredit « vu et adoré ». Choix assumé,
           // le même que dans recordSwipes.
-          batch.set(watchlistRef, data);
+          batch.set(watchlistRef, {
+            ...data, expiresAt: watchlistExpiry.deadlineFor(item, now),
+          });
         } else if (status === 'seen') {
           batch.set(galleryRef, {
             ...data,
@@ -2472,9 +2492,9 @@ export const recordDeceptionGrid = onRequest(
 );
 
 /**
- * Ce qu'une séance des cinq a donné : le film lancé (« Je le regarde ») ou un
- * film écarté (« Pas celui-là »). L'avis du lendemain passe par
- * `setFilmVerdict`.
+ * Ce qu'une séance des cinq a donné : le film lancé (« Je le regarde »), un
+ * film écarté (« Pas celui-là ») ou mis de côté (« À voir plus tard »).
+ * L'avis du lendemain passe par `setFilmVerdict`.
  */
 export const recordSessionOutcome = onRequest(
     {invoker: 'public', timeoutSeconds: 20},
@@ -2529,6 +2549,20 @@ export const recordSessionOutcome = onRequest(
           res.status(400).json({error: 'invalid_tmdb_id'});
           return;
         }
+        // « À voir plus tard » : le film part dans la watchlist (l'app l'y
+        // range elle-même). C'est un intérêt, pas un refus : il n'entre pas
+        // dans `passes`, et aucun lecteur du journal ne le prend pour un
+        // film écarté (`eveningAvoid`, `touchesFromJournal`).
+        if (body.kind === 'later') {
+          await Promise.all([
+            journalEvening(userRef, format, eveningId,
+                {type: 'later', id: tmdbId}),
+            metrics.countActivity(userRef, {laters: 1}),
+          ]);
+          res.status(200).json({ok: true});
+          return;
+        }
+
         const historySnap = await userRef.collection(store.history)
             .orderBy('createdAt', 'desc').limit(20).get();
 
@@ -3773,9 +3807,8 @@ async function buildFilmLot(
   const french = ctx.language === 'fr-FR';
   const pendingFilms = args.pending.filter((d) => d.item.mediaType === 'movie');
   const model = modelWithPending(args.profileSnap, pendingFilms, french);
-  const pendingSeenIds = pendingFilms
-      .filter((d) => d.decision === 'seen')
-      .map((d) => d.item.tmdbId);
+  const pendingSeen = pendingFilms.filter((d) => d.decision === 'seen');
+  const pendingSeenIds = pendingSeen.map((d) => d.item.tmdbId);
   const gallerySize = exclusions.galleryDocs.length + pendingSeenIds.length;
   const phase = deck.phaseOf(model, gallerySize);
 
@@ -3789,7 +3822,9 @@ async function buildFilmLot(
     mode: args.mode,
     excluded: exclusions.excluded,
     galleryDocs: exclusions.galleryDocs,
-    pendingSeenIds,
+    // Un « pas aimé » en route est vu, mais ne sème pas (voir `deckSeeds`).
+    pendingSeenIds: pendingSeen.filter((d) => !d.disliked)
+        .map((d) => d.item.tmdbId),
     counters: parseSwipeCounters(args.profileSnap),
     declared,
     watchlistSize: exclusions.watchlistSize,
@@ -4960,6 +4995,8 @@ interface SwipeDecisionPayload {
   /** Le second cran du balayage droite : vu ET adoré. Un modificateur de
    * « seen », pas un quatrième verbe — la liste des décisions reste fermée. */
   loved: boolean;
+  /** L'autre second cran : vu ET pas aimé. Jamais avec `loved`, qui gagne. */
+  disliked: boolean;
   /**
    * Une case laissée vide dans une mosaïque ou une feuille : un demi-« pas
    * vu » pour le modèle, sans cooldown ni compteur. Rien n'est écrit en
@@ -5046,6 +5083,8 @@ function parseSwipeDecisions(value: unknown): SwipeDecisionPayload[] {
     decisions.push({
       decision,
       loved: decision === 'seen' && entry.loved === true,
+      disliked: decision === 'seen' && entry.disliked === true &&
+        entry.loved !== true,
       soft: decision === 'skipped' && entry.soft === true,
       via: SWIPE_VIAS.find((v) => v === entry.via) ?? 'deck',
       log: parseSwipeLog(entry.log),
@@ -5173,7 +5212,9 @@ export const recordSwipes = onRequest(
 
         const batch = db.batch();
 
-        for (const {decision, loved, soft, via, log, item} of decisions) {
+        for (const {
+          decision, loved, disliked, soft, via, log, item,
+        } of decisions) {
           const galleryRef = userRef.collection('gallery').doc(item.id);
           const watchlistRef = userRef.collection('watchlist').doc(item.id);
           const skipRef = userRef.collection('swipeSkips').doc(item.id);
@@ -5192,6 +5233,7 @@ export const recordSwipes = onRequest(
               tmdbId: item.tmdbId,
               decision,
               loved,
+              disliked,
               soft,
               via,
               voteCount: item.voteCount ?? null,
@@ -5258,10 +5300,14 @@ export const recordSwipes = onRequest(
           batch.delete(skipRef);
           if (decision === 'seen') {
             const previous = previousGallery.get(item.id);
-            const lovedAt = loved ? now : previous?.lovedAt ?? null;
-            // Un cœur au swipe contredit un « pas aimé » antérieur : le geste
-            // le plus récent gagne.
-            const dislikedAt = loved ? null : previous?.dislikedAt ?? null;
+            // Un cœur au swipe contredit un « pas aimé » antérieur, et
+            // l'inverse : le geste le plus récent gagne. Sans l'un ni
+            // l'autre, l'avis déjà posé reste.
+            const lovedAt = loved ? now :
+              disliked ? null : previous?.lovedAt ?? null;
+            // Redire « pas aimé » ne rajeunit pas sa date.
+            const dislikedAt = loved ? null :
+              previous?.dislikedAt ?? (disliked ? now : null);
             batch.delete(watchlistRef);
             batch.set(galleryRef, {
               ...data,
@@ -5284,13 +5330,28 @@ export const recordSwipes = onRequest(
             // « je veux le voir » contredit « je l'ai vu et adoré ». Le pays
             // d'origine repart aussi ; l'enrichissement le rapprendra.
             batch.delete(galleryRef);
-            batch.set(watchlistRef, data);
+            batch.set(watchlistRef, {
+              ...data, expiresAt: watchlistExpiry.deadlineFor(item, now),
+            });
             if (isFilm) {
               for (const genreId of genreIds) {
                 bump('genreWanted', String(genreId));
               }
             }
           }
+        }
+
+        // « Pas aimé » répond à la question des planches : le film compte
+        // comme passé en revue pour « Tes déceptions ». Les films seuls,
+        // cette étape n'existe pas pour les séries.
+        const reviewed = decisions
+            .filter((d) => d.disliked && d.item.mediaType === 'movie')
+            .map((d) => d.item.tmdbId);
+        if (reviewed.length > 0) {
+          batch.set(deceptionsRef(userRef), {
+            reviewed: FieldValue.arrayUnion(...reviewed),
+            updatedAt: now,
+          }, {merge: true});
         }
 
         // Les opus déduits : `merge` et pas de `skipCount`, pour qu'un vrai
@@ -6642,17 +6703,23 @@ export const addSharedToWatchlist = onRequest(
           if (queued.exists) {
             const previous = queued.get('socialSources');
             const list = Array.isArray(previous) ? previous : [];
-            if (stamped && !list.some((entry) => entry?.url === stamped.url)) {
-              tx.update(watchlistRef, {
+            const fresh = stamped &&
+              !list.some((entry) => entry?.url === stamped.url);
+            // Partager de nouveau un titre, c'est encore vouloir le voir.
+            tx.update(watchlistRef, {
+              expiresAt: watchlistExpiry.deadlineFor(
+                  watchlistExpiry.datedTitle(queued), now),
+              ...(fresh ? {
                 socialSources: [stamped, ...list]
                     .slice(0, SHARED_SOURCES_MAX),
-              });
-            }
+              } : {}),
+            });
             return 'alreadyQueued';
           }
           tx.set(watchlistRef, {
             ...mediaEntryFields({...item, id: entryId}, now),
             ...seasonExtras,
+            expiresAt: watchlistExpiry.deadlineFor(item, now),
             ...(stamped ? {socialSources: [stamped]} : {}),
           });
           return 'added';
@@ -8577,6 +8644,8 @@ export const respondToSuggestion = onRequest(
           if (watchlistSnap.exists) {
             tx.update(watchlistRef, {
               recommendedBy: FieldValue.arrayUnion(recommender),
+              expiresAt: watchlistExpiry.deadlineFor(
+                  watchlistExpiry.datedTitle(watchlistSnap), now),
             });
           } else {
             tx.set(watchlistRef, {
@@ -8590,6 +8659,7 @@ export const respondToSuggestion = onRequest(
               genreIds: item.genreIds ?? [],
               releaseDate: item.releaseDate,
               addedAt: now,
+              expiresAt: watchlistExpiry.deadlineFor(item, now),
               recommendedBy: [recommender],
             });
           }
@@ -9442,13 +9512,14 @@ const DEAD_TOKEN_ERRORS = new Set([
 ]);
 
 type PushType =
-  'suggestion' | 'suggestionAccepted' | 'recommendedSeen' | 'follower';
+  'suggestion' | 'suggestionAccepted' | 'recommendedSeen' | 'follower' |
+  'watchlistExpiry';
 
 /** Une notification, rédigée dans chacune des langues de l'app. */
 interface PushMessage {
   type: PushType;
-  /** L'autre personne, dont le geste déclenche l'envoi. */
-  fromUid: string;
+  /** L'autre personne, dont le geste déclenche l'envoi. Null sans elle. */
+  fromUid: string | null;
   text: Record<DeviceLanguage, {title: string; body: string}>;
   /** Les champs de données, en chaînes, que l'app lit au toucher. */
   data: Record<string, string>;
@@ -9545,15 +9616,16 @@ async function notify(uid: string, message: PushMessage): Promise<void> {
  * @return {Promise<void>}
  */
 async function deliverPush(uid: string, message: PushMessage): Promise<void> {
-  if (uid === message.fromUid) return;
+  const {fromUid} = message;
+  if (uid === fromUid) return;
   const db = getAdmin().firestore();
   const userRef = db.collection('users').doc(uid);
   const [prefSnap, blockSnaps, devicesSnap] = await Promise.all([
     userRef.collection('preferences').doc('notifications').get(),
-    db.getAll(
-        blockRef(db, uid, message.fromUid),
-        blockRef(db, message.fromUid, uid),
-    ),
+    fromUid ? db.getAll(
+        blockRef(db, uid, fromUid),
+        blockRef(db, fromUid, uid),
+    ) : [],
     userRef.collection('devices').get(),
   ]);
   // Absent vaut oui : seul un « non » explicite coupe.
@@ -9623,7 +9695,7 @@ async function deliverPush(uid: string, message: PushMessage): Promise<void> {
     // Les tests lisent ce journal : rien ne part vers FCM depuis un poste.
     await db.collection('notificationLog').add({
       to: uid,
-      from: message.fromUid,
+      from: fromUid,
       type: message.type,
       data: message.data,
       threadId: message.threadId,
@@ -10583,6 +10655,25 @@ async function loadRefusedForever(
 }
 
 /**
+ * Les films écartés ce soir et non repris depuis. Les autres moteurs les
+ * laissent de côté parce qu'ils viennent d'être montrés ; le mode `like`, qui
+ * remontre un film déjà montré, doit les connaître.
+ * @param {Array<Object>} events Les événements de la soirée, dans l'ordre.
+ * @return {number[]} Leurs identifiants.
+ */
+function refusedTonight(events: Record<string, unknown>[]): number[] {
+  const refused = new Set<number>();
+  for (const event of events) {
+    if (event.type === 'pass') refused.add(Number(event.id));
+    if (event.type === 'unpass') refused.delete(Number(event.id));
+    if (event.type === 'replace') {
+      for (const id of parseTmdbIdList(event.refusedIds, 5)) refused.add(id);
+    }
+  }
+  return [...refused];
+}
+
+/**
  * La noirceur d'un film d'après sa fiche : noirceur, tension et violence,
  * de 0 à 12.
  * @param {facettes.FilmFiche} fiche La fiche.
@@ -10734,8 +10825,24 @@ const DARK_FROM = 6;
 const fiveTones = new Map<number, 'dark' | 'light'>();
 
 /** L'index des étiquettes de tout le paquet, calculé une fois par paquet. */
-const reasonIndexes = new WeakMap<Map<number, facettes.FilmFiche>,
+const packIndexes = new WeakMap<Map<number, facettes.FilmFiche>,
   facettes.FacetIndex>();
+
+/**
+ * Les porteurs de chaque étiquette parmi tous les films fichés.
+ * @param {Map<number, facettes.FilmFiche>} pack Le paquet.
+ * @return {facettes.FacetIndex} L'index.
+ */
+function packIndex(
+    pack: Map<number, facettes.FilmFiche>,
+): facettes.FacetIndex {
+  let index = packIndexes.get(pack);
+  if (!index) {
+    index = new facettes.FacetIndex([...pack.values()]);
+    packIndexes.set(pack, index);
+  }
+  return index;
+}
 
 /**
  * La ligne de raison de chacun des cinq (voir `facettes.reasonsFor`). Sans
@@ -10748,12 +10855,13 @@ const reasonIndexes = new WeakMap<Map<number, facettes.FilmFiche>,
  * @param {?string} context.facet La facette retenue.
  * @param {CineMatchGalleryEntry[]} context.entries La galerie.
  * @param {string} context.language La langue de l'app.
+ * @param {boolean} context.like Vrai en mode `like`.
  * @return {Promise<Map<number, facettes.FilmReason>>} Les raisons trouvées.
  */
 async function fiveReasons(
     db: Firestore, ids: number[],
     context: {anchorId: number | null; facet: string | null;
-      entries: CineMatchGalleryEntry[]; language: string},
+      entries: CineMatchGalleryEntry[]; language: string; like?: boolean},
 ): Promise<Map<number, facettes.FilmReason>> {
   const out = new Map<number, facettes.FilmReason>();
   try {
@@ -10765,11 +10873,7 @@ async function fiveReasons(
         fiveTones.set(id, darknessOf(sheet) >= DARK_FROM ? 'dark' : 'light');
       }
     }
-    let index = reasonIndexes.get(pack);
-    if (!index) {
-      index = new facettes.FacetIndex([...pack.values()]);
-      reasonIndexes.set(pack, index);
-    }
+    const index = packIndex(pack);
     const snaps = await db.getAll(...ids.map((id) =>
       db.collection('filmFiches').doc(String(id))));
     const full = snaps.map((snap) =>
@@ -10787,6 +10891,7 @@ async function fiveReasons(
       loved,
       index,
       formulas: context.language === 'fr-FR',
+      like: context.like ?? false,
     });
     ids.forEach((id, i) => {
       const reason = reasons[i];
@@ -11928,6 +12033,19 @@ interface PicksRequest {
    * à la note d'un film, à l'échelle de la carte. Null sans facette.
    */
   facetBonus?: ((id: number) => number) | null;
+  /** « Un film comme Prisoners » : la ressemblance d'abord. Sinon null. */
+  like?: LikeRequest | null;
+}
+
+/** Ce que le mode `like` ajoute à une demande (voir `carte/like.ts`). */
+interface LikeRequest {
+  /** Les films gardés d'un remplacement : leur saga ne revient pas. */
+  keepIds: number[];
+  /**
+   * Sans la carte, ce que les fiches écrites ajoutent à la note d'un film.
+   * Null pour une série ou un film sans fiche.
+   */
+  likeness: ((id: number) => number) | null;
 }
 
 /** Les candidats d'une soirée, prêts à classer. */
@@ -12340,6 +12458,8 @@ async function buildSeriesPickPool(
  * @param {fiche.RefineOptions} refine Second film et retouche.
  * @param {?function(number): number} facetBonus Ce que la facette retenue
  *   ajoute à la note d'un film, à l'échelle de la carte.
+ * @param {?LikeRequest} like La demande du mode `like`, ou null.
+ * @param {Array<?number>} keptSagas Les sagas des films gardés.
  * @return {Object} Les films retenus et ce qui a été élargi.
  */
 function rankPickPool<E>(
@@ -12351,6 +12471,8 @@ function rankPickPool<E>(
     count: number,
     refine: fiche.RefineOptions,
     facetBonus: ((id: number) => number) | null = null,
+    like: LikeRequest | null = null,
+    keptSagas: (number | null)[] = [],
 ): {
   picks: fiche.RankedPick[];
   ranked: fiche.RankedPick[];
@@ -12393,6 +12515,7 @@ function rankPickPool<E>(
     if (facetBonus) {
       shift += facettes.DEFAULT_FACET_PARAMS.ficheScale * facetBonus(film.id);
     }
+    if (like?.likeness) shift += like.likeness(film.id);
     candidates.push({fiche: sheet, listed: film.listed, shift});
   }
   // La rareté se mesure sur la galerie et le catalogue général, jamais sur
@@ -12415,14 +12538,33 @@ function rankPickPool<E>(
   // Trois de plus que le nombre voulu suffisent : exiger le double laissait
   // « Plus sombre » sans effet sur le Voyage de Chihiro (neuf films sombres
   // parmi soixante-dix-sept).
-  const ranked = fiche.rankPicks(
+  const scored = fiche.rankPicks(
       tweaked.length >= count + 3 ? tweaked : usable,
-      anchor, loved, comparer, refine);
+      anchor, loved, comparer, {...refine, like: like !== null});
+  const ranked = like ? onePerSaga(scored, keptSagas) : scored;
   return {
     picks: fiche.composePicks(ranked, comparer, count, anchor === null),
     ranked,
     widened: filtered.widened,
   };
+}
+
+/**
+ * Un seul film par saga dans un classement : le mieux placé.
+ * @param {fiche.RankedPick[]} ranked Le classement.
+ * @param {Array<?number>} taken Les sagas déjà proposées.
+ * @return {fiche.RankedPick[]} Le classement sans les autres opus.
+ */
+function onePerSaga(
+    ranked: fiche.RankedPick[], taken: (number | null)[],
+): fiche.RankedPick[] {
+  const sagas = new Set(taken);
+  return ranked.filter(({fiche: sheet}) => {
+    if (sheet.collection === null) return true;
+    if (sagas.has(sheet.collection)) return false;
+    sagas.add(sheet.collection);
+    return true;
+  });
 }
 
 /**
@@ -12482,13 +12624,17 @@ async function runFilmPicks(
     setup.situation.platformIds.length > 0;
   let pool = firstPool;
   const facetBonus = request.facetBonus ?? null;
+  const like = request.like ?? null;
+  const keptSagas = like && like.keepIds.length > 0 ?
+    [...(await loadMovieFiches(db, like.keepIds, ctx, like.keepIds.length))
+        .values()].map((sheet) => sheet.collection) : [];
   let ranked = rankPickPool(pool, setup, anchor, loved, reference,
-      request.count, refine, facetBonus);
+      request.count, refine, facetBonus, like, keptSagas);
   if (ranked.picks.length < Math.min(3, request.count) && constrained) {
     pool = await buildFilmPickPool(
         setup, anchor, second, request.style, true, ctx);
     ranked = rankPickPool(pool, setup, anchor, loved, reference,
-        request.count, refine, facetBonus);
+        request.count, refine, facetBonus, like, keptSagas);
   }
   return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched};
 }
@@ -12538,13 +12684,14 @@ async function runSeriesPicks(
     setup.situation.platformIds.length > 0;
   let pool = await buildSeriesPickPool(
       db, setup, anchor, second, request.style, false, ctx);
-  let ranked = rankPickPool(
-      pool, setup, anchor, loved, reference, request.count, refine);
+  const like = request.like ?? null;
+  let ranked = rankPickPool(pool, setup, anchor, loved, reference,
+      request.count, refine, null, like);
   if (ranked.picks.length < Math.min(3, request.count) && constrained) {
     pool = await buildSeriesPickPool(
         db, setup, anchor, second, request.style, true, ctx);
-    ranked = rankPickPool(
-        pool, setup, anchor, loved, reference, request.count, refine);
+    ranked = rankPickPool(pool, setup, anchor, loved, reference,
+        request.count, refine, null, like);
   }
   return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched};
 }
@@ -12629,15 +12776,20 @@ export const getCineMatchPicks = onRequest(
         const anchorRaw = Number(body.anchorId);
         const anchorId = Number.isInteger(anchorRaw) && anchorRaw > 0 ?
           anchorRaw : null;
-        const style = fiche.styleKeyOf(body.style);
+        // « Un film comme Prisoners » : la ressemblance au film choisi, et
+        // rien d'autre. Pas de style, de second film, de retouche ni de
+        // facette : ce sont les questions que ce mode saute.
+        const like = anchorId !== null && body.mode === 'like';
+        const style = like ? null : fiche.styleKeyOf(body.style);
         // Le second film et la retouche n'ont de sens qu'avec un film choisi.
+        const refines = anchorId !== null && !like;
         const secondRaw = Number(body.secondId);
-        const secondId = anchorId !== null && Number.isInteger(secondRaw) &&
+        const secondId = refines && Number.isInteger(secondRaw) &&
           secondRaw > 0 && secondRaw !== anchorId ? secondRaw : null;
-        const tweak = anchorId !== null ? fiche.tweakKeyOf(body.tweak) : null;
+        const tweak = refines ? fiche.tweakKeyOf(body.tweak) : null;
         // La facette (« Tu veux retrouver quoi de Heat ? »), avec un film
         // choisi et sans second film : elle remplace son écran.
-        const facet = anchorId !== null && secondId === null ?
+        const facet = refines && secondId === null ?
           facettes.facetKeyOf(body.facet) : null;
         const situation = parseCineMatchSituation(body.situation);
         const replace = parsePicksReplace(body.replace);
@@ -12648,6 +12800,8 @@ export const getCineMatchPicks = onRequest(
           style,
           count: replace ?
             replace.seenIds.length + (replace.refusedIds?.length ?? 0) : 5,
+          like: like ?
+            {keepIds: replace?.keepIds ?? [], likeness: null} : null,
         };
         const withReplace = (setup: CineMatchSetup): CineMatchSetup =>
           replace ? {
@@ -12661,6 +12815,7 @@ export const getCineMatchPicks = onRequest(
           } : setup;
         const answers = {
           situation, anchorId, secondId, tweak, style, facet, engine: 'fiche',
+          ...(like ? {mode: 'like'} : {}),
         };
         const eveningId = eveningIdOf(body.eveningId);
         const picksEvent = (
@@ -12737,7 +12892,7 @@ export const getCineMatchPicks = onRequest(
           }),
           enginesRead,
           enginesRead.then((kept) =>
-            kept !== 'fiche' && carteServes(situation) ?
+            (like || kept !== 'fiche') && carteServes(situation) ?
               loadCarteRuntime(db).catch((error) => {
                 logger.error('loadCarteRuntime failed', {error});
                 return null;
@@ -12789,14 +12944,38 @@ export const getCineMatchPicks = onRequest(
           request.count += dropped.length;
         }
         const droppedField = replace ? {dropped} : {};
-        const [result, fromCarte] = await Promise.all([
-          runFilmPicks(db, setup, request, ctx),
-          rt ? runCartePicks(db, rt, uid, setup, request,
-              replace?.refusedIds ?? [], eveningId, ctx).catch((error) => {
-            logger.error('runCartePicks failed', {error});
+        if (request.like && anchorId !== null) {
+          request.like.keepIds = request.like.keepIds
+              .filter((id) => !dropped.includes(id));
+          setup.extraExcludedIds = [
+            ...(setup.extraExcludedIds ?? []), ...refusedTonight(events)];
+          const anchorFiche = pack?.get(anchorId);
+          const portrait = anchorFiche ?
+            facettes.portraitOf([{fiche: anchorFiche, weight: 1}]) : null;
+          if (pack && portrait) {
+            const index = packIndex(pack);
+            request.like.likeness = (id) => facettes.ficheLikeness(
+                portrait, pack.get(id) ?? null, index);
+          }
+        }
+        // En mode `like`, la carte seule : ses quatre signaux comprennent
+        // déjà la fiche, et entrelacer deux classements ne mesurerait rien.
+        // La fiche sert si la carte manque ou n'a rien trouvé.
+        const fromLike = like && rt ?
+          await runLikePicks(db, rt, setup, request, pack, replace !== null,
+              ctx).catch((error) => {
+            logger.error('runLikePicks failed', {error});
             return null;
-          }) : Promise.resolve(null),
-        ]);
+          }) : null;
+        const [result, fromCarte] = fromLike ? [NO_FICHE_PICKS, fromLike] :
+          await Promise.all([
+            runFilmPicks(db, setup, request, ctx),
+            rt && !like ? runCartePicks(db, rt, uid, setup, request,
+                replace?.refusedIds ?? [], eveningId, ctx).catch((error) => {
+              logger.error('runCartePicks failed', {error});
+              return null;
+            }) : Promise.resolve(null),
+          ]);
         if (rt && fromCarte && fromCarte.ordered.length > 0) {
           // La carte seule : le tirage par équipes ne reçoit rien de la
           // fiche, et tous les films viennent de la carte.
@@ -12814,21 +12993,25 @@ export const getCineMatchPicks = onRequest(
             }
             return;
           }
+          // Le mode `like` a son propre nom au journal : la mesure B ne
+          // compare que des soirées entrelacées.
+          const engineName = like ? 'like' : 'interleaved';
+          const served = like ? mixed.served.map((film) =>
+            ({...film, team: 'like'})) : mixed.served;
           // Les raisons se lisent pendant que la soirée s'enregistre.
           const reasonsRead = fiveReasons(db,
-              mixed.drafted.map((entry) => entry.id), {anchorId, facet,
+              mixed.drafted.map((entry) => entry.id), {anchorId, facet, like,
                 entries: setup.gallery.entries, language: ctx.language});
           const sessionId = await writeFiveHistory(
               userRef.collection('recommendationHistory'),
               replace,
               mixed.drafted.map((entry) => entry.id),
-              mixed.served,
-              {...answers, engine: 'interleaved'},
+              served,
+              {...answers, engine: engineName},
           );
           await Promise.all([
             journalEvening(userRef, 'film', eveningId,
-                picksEvent(sessionId, mixed.served, mixed.widened,
-                    'interleaved')),
+                picksEvent(sessionId, served, mixed.widened, engineName)),
             metrics.countActivity(userRef, {served: 1}),
           ]);
           const debug = process.env.FUNCTIONS_EMULATOR === 'true' &&
@@ -12864,7 +13047,7 @@ export const getCineMatchPicks = onRequest(
           return;
         }
         const reasonsRead = fiveReasons(db,
-            picks.map((pick) => pick.fiche.id), {anchorId, facet,
+            picks.map((pick) => pick.fiche.id), {anchorId, facet, like,
               entries: setup.gallery.entries, language: ctx.language});
         const servedFilms = picksHistoryFilms(picks, result.sources,
             (id) => result.enriched.get(id)?.title ?? null);
@@ -13027,6 +13210,8 @@ const CARTE_FOLD_FETCH = 6;
  * quand il a fallu élargir la durée ou les plateformes.
  */
 const CARTE_CONFORMING_BONUS = 1;
+/** La même en mode `like`, dont la note s'étale environ deux fois plus. */
+const LIKE_CONFORMING_BONUS = 2;
 /** κ : de combien d'écarts types « Plus sombre » déplace la note. */
 const CARTE_AXIS_SHIFT = 1;
 
@@ -13210,6 +13395,8 @@ interface CarteFilterInput {
   count: number;
   /** Ce que les refus motivés de la soirée écartent. */
   avoid?: ((film: engine.EngineFilm) => boolean) | null;
+  /** Vrai pour laisser revenir un film montré il y a moins de 14 jours. */
+  allowShown?: boolean;
 }
 
 /** Les films de la carte qui passent les filtres du soir. */
@@ -13247,7 +13434,8 @@ function carteCandidateRows(
       .filter((row) => {
         const film = carte.films[row];
         const shown = input.exposure.get(film.id)?.lastShownAt ?? null;
-        if (shown !== null && input.now - shown < CARTE_REST_MS) return false;
+        if (!input.allowShown && shown !== null &&
+            input.now - shown < CARTE_REST_MS) return false;
         // Un film récent qui n'est sur aucune plateforme est sans doute
         // encore en salle : la vérification de `servableRows` tranchera
         // pour les autres, après l'enrichissement.
@@ -13356,15 +13544,15 @@ function carteCandidates(
  * Les auteurs des films vus (réalisation, scénario), pour reconnaître le
  * remake d'un film vu.
  * @param {CarteRuntime} rt La carte.
- * @param {CarteGallery} gallery La galerie.
+ * @param {Set<number>} seen Les films vus.
  * @return {Set<number>} Les auteurs.
  */
-function carteSeenMakers(rt: CarteRuntime, gallery: CarteGallery): Set<number> {
+function carteSeenMakers(rt: CarteRuntime, seen: Set<number>): Set<number> {
   const out = new Set<number>();
-  for (const mark of gallery.marks) {
-    const row = rt.carte.index.get(mark.id);
+  for (const id of seen) {
+    const row = rt.carte.index.get(id);
     if (row === undefined) continue;
-    for (const id of rt.fiches[row].makers) out.add(id);
+    for (const maker of rt.fiches[row].makers) out.add(maker);
   }
   return out;
 }
@@ -13473,7 +13661,7 @@ async function runCartePicks(
     now: setup.now,
     anchor: request.anchorId !== null ? chosen[0] ?? null : null,
     tweak: request.tweak,
-    seenMakers: carteSeenMakers(rt, gallery),
+    seenMakers: carteSeenMakers(rt, gallery.seen),
     count: request.count,
     avoid: setup.avoid ?? null,
   });
@@ -13499,6 +13687,89 @@ async function runCartePicks(
     propensity,
     widened: filtered.widened,
   };
+}
+
+/** Le moteur fiche n'a rien à ajouter : en mode `like`, la carte sert seule. */
+const NO_FICHE_PICKS: PicksResult<EnrichedCandidate> = {
+  picks: [], ranked: [], widened: null, anchor: null, sources: new Map(),
+  enriched: new Map(),
+};
+
+/**
+ * « Un film comme Prisoners » : les films de la carte qui lui ressemblent le
+ * plus (voir `carte/like.ts`). Le film choisi peut être vu ou non, sur la
+ * carte ou non. La galerie ne sert qu'à retirer les films vus.
+ *
+ * Un film montré la semaine dernière peut revenir : la même demande rend la
+ * même réponse, et cacher le meilleur voisin d'un film parce qu'il est passé
+ * mardi serait une réponse fausse. Un remplacement, lui, écarte tout ce qui
+ * vient d'être montré.
+ * @param {Firestore} db Firestore.
+ * @param {CarteRuntime} rt La carte.
+ * @param {CineMatchSetup} setup La soirée (exposition, exclusions).
+ * @param {PicksRequest} request Film choisi, nombre voulu.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
+ * @param {boolean} replacing Vrai pour un remplacement.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<?CartePicks>} Les films, ou null s'il n'y en a pas.
+ */
+async function runLikePicks(
+    db: Firestore, rt: CarteRuntime, setup: CineMatchSetup,
+    request: PicksRequest, pack: Map<number, facettes.FilmFiche> | null,
+    replacing: boolean, ctx: TMDBContext,
+): Promise<CartePicks | null> {
+  const {carte} = rt;
+  const anchorId = request.anchorId as number;
+  const [anchor] = await chosenFiches(db, rt, [anchorId], ctx);
+  if (!anchor) return null;
+  const similarityTo = (row: number) =>
+    rt.comparer.similarity(anchor, rt.fiches[row]);
+  const anchorRow = carte.index.get(anchorId) ?? null;
+  const {seenIds} = setup.gallery;
+  const filtered = carteCandidateRows(rt, {
+    situation: setup.situation,
+    excluded: new Set(
+        [...seenIds, anchorId, ...(setup.extraExcludedIds ?? [])]),
+    exposure: setup.exposure,
+    now: setup.now,
+    anchor,
+    tweak: null,
+    seenMakers: carteSeenMakers(rt, seenIds),
+    count: request.count,
+    avoid: setup.avoid ?? null,
+    allowShown: !replacing,
+  });
+  // La saga d'un film gardé ne revient pas dans ses remplaçants.
+  const keptSagas = new Set((request.like?.keepIds ?? []).map((id) => {
+    const row = carte.index.get(id);
+    return row !== undefined ? carte.films[row].collection : null;
+  }));
+  const slate = carteLike.likeSlate({
+    carte,
+    rows: filtered.rows.filter((row) => {
+      const saga = carte.films[row].collection;
+      return saga === null || !keptSagas.has(saga);
+    }),
+    anchorRow,
+    vector: anchorRow !== null ? carteEvening.vectorOf(carte, anchorRow) :
+      carteEvening.foldIn(carte, similarityTo),
+    similarityTo,
+    fiche: pack?.get(anchorId) ?? null,
+    pack,
+    index: pack ? packIndex(pack) : null,
+    receptionOf: (row) => rt.reception[row],
+    bonusOf: filtered.widened ? (row) =>
+      filtered.conforming.has(carte.films[row].id) ?
+        LIKE_CONFORMING_BONUS : 0 : null,
+    count: request.count,
+  });
+  const order = [...new Set([...slate.rows, ...slate.ranked])]
+      .map((row) => carte.films[row].id);
+  const enriched = await servableCarteFilms(db, order, setup.situation,
+      request.count + 4, ctx);
+  const ordered = order.filter((id) => enriched.has(id));
+  return ordered.length === 0 ? null :
+    {ordered, enriched, propensity: new Map(), widened: filtered.widened};
 }
 
 /**
@@ -13725,7 +13996,7 @@ async function carteNear(
     now: Date.now(),
     anchor,
     tweak: null,
-    seenMakers: carteSeenMakers(rt, gallery),
+    seenMakers: carteSeenMakers(rt, gallery.seen),
     count: 5,
   });
   const candidates = carteCandidates(rt, filtered, [anchor]);
@@ -13786,7 +14057,7 @@ async function carteNear(
           now: Date.now(),
           anchor,
           tweak,
-          seenMakers: carteSeenMakers(rt, gallery),
+          seenMakers: carteSeenMakers(rt, gallery.seen),
           count: 5,
         });
         if (kept.rows.length === filtered.rows.length) return false;
@@ -13873,7 +14144,7 @@ async function carteDaily(
     now,
     anchor: null,
     tweak: null,
-    seenMakers: carteSeenMakers(rt, gallery),
+    seenMakers: carteSeenMakers(rt, gallery.seen),
     count: 5,
   });
   const slate = carteEvening.drawSlate(rt.carte,
@@ -14058,7 +14329,7 @@ export const recordAxisAnswer = onRequest(
  * le serveur écarte celle qui suit la précédente de moins de 30 minutes.
  */
 export const recordVisit = onRequest(
-    {invoker: 'public', timeoutSeconds: 20},
+    {invoker: 'public', timeoutSeconds: 60},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -14070,6 +14341,14 @@ export const recordVisit = onRequest(
         const version = (req.body as Record<string, unknown> | undefined)
             ?.appVersion;
         const db = getAdmin().firestore();
+        // L'app qui sait montrer le délai de la watchlist le dit à chaque
+        // visite, comptée ou non. Un échec ici ne coûte pas la visite : la
+        // suivante réessaie.
+        if (req.body?.watchlistExpiry === true) {
+          await watchlistExpiry.activate(db.collection('users').doc(uid))
+              .catch((error) =>
+                logger.error('watchlist activation failed', {uid, error}));
+        }
         const counted = await metrics.countVisit(db,
             db.collection('users').doc(uid),
             typeof version === 'string' ? version.slice(0, 32) : null);
@@ -14095,5 +14374,45 @@ export const computeDailyMetrics = onSchedule(
       const result = await metrics.runDailyMetrics(firestore(), auth());
       logger.info('computeDailyMetrics done',
           {day: result.day, accounts: result.accounts});
+    },
+);
+
+/* ===================================================================== *
+ *  Les 90 jours de la watchlist (voir `watchlist-expiry.ts`)
+ * ===================================================================== */
+
+/**
+ * Retire les titres arrivés au bout de leurs 90 jours et annonce ceux qui
+ * partent dans trois jours ou moins.
+ *
+ * À 18 h : hors de la nuit des notifications, avant le choix du film du soir,
+ * et une heure avant la question du lendemain que l'app programme à 19 h.
+ */
+export const expireWatchlists = onSchedule(
+    {
+      schedule: 'every day 18:00',
+      timeZone: 'Europe/Paris',
+      secrets: [tmdbApiKey],
+      timeoutSeconds: 540,
+      memory: '512MiB',
+      retryCount: 2,
+    },
+    async () => {
+      const ctx = {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE};
+      const result = await watchlistExpiry.sweep(getAdmin().firestore(), {
+        season: async (tvId, season) => series.summarizeSeason(
+            (await tmdbGET(`/tv/${tvId}/season/${season}`, {}, ctx)).episodes,
+            todayISO()),
+        announce: (uid, {count, text}) => notify(uid, {
+          type: 'watchlistExpiry',
+          fromUid: null,
+          text,
+          data: {type: 'watchlistExpiry', route: 'watchlist',
+            count: String(count)},
+          threadId: 'watchlist',
+          collapseId: 'watchlist-expiry',
+        }),
+      });
+      logger.info('expireWatchlists done', result);
     },
 );

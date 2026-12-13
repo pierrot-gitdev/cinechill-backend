@@ -45,6 +45,8 @@ export const ACTIVITY_FIELDS = [
   'launches',
   /** Propositions du jour lancées. */
   'dailyLaunches',
+  /** Films proposés mis de côté (« À voir plus tard »). */
+  'laters',
   /** Soirées closes par « Rien ne me tente ». */
   'nothing',
   /** Soirées quittées en route. */

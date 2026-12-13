@@ -591,6 +591,8 @@ export interface RefineOptions {
   second?: Fiche | null;
   /** La retouche de « Comme Heat, mais… ? ». */
   tweak?: TweakKey | null;
+  /** Vrai en mode `like` : la ressemblance au film choisi, sans le goût. */
+  like?: boolean;
 }
 
 export interface RankedPick {
@@ -617,6 +619,12 @@ const LISTED_BONUS = 0.3;
  * à 10 %, Hacker (5,4/10) passait devant Collateral (7,2/10) pour Heat.
  */
 const SHARES_WITH_ANCHOR = {anchor: 0.6, taste: 0.2, reception: 0.2};
+/**
+ * « Un film comme Prisoners » (mode `like`) : le goût n'entre plus, la
+ * réception en prend la moitié. Ce classement ne sert que sans la carte : les
+ * séries, et les films hors de France (voir `carte/like.ts`).
+ */
+const SHARES_LIKE = {anchor: 0.7, taste: 0, reception: 0.3};
 /**
  * Sans film choisi, la réception pèse davantage : le goût seul, lu dans les
  * voisinages des coups de cœur, ramenait des films faibles (Mortal Engines,
@@ -681,7 +689,7 @@ export function rankPicks(
     comparer: FicheComparer,
     refine: RefineOptions = {},
 ): RankedPick[] {
-  const shares = anchor ? SHARES_WITH_ANCHOR :
+  const shares = anchor ? refine.like ? SHARES_LIKE : SHARES_WITH_ANCHOR :
     loved.length > 0 ? SHARES_WITHOUT_ANCHOR : SHARES_RECEPTION_ONLY;
   const second = anchor ? refine.second ?? null : null;
   const tweak = anchor ? refine.tweak ?? null : null;
