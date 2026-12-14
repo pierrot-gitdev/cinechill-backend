@@ -1,6 +1,7 @@
 import {setGlobalOptions} from 'firebase-functions/v2/options';
 import {onRequest, Request} from 'firebase-functions/v2/https';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
+import {onDocumentWritten} from 'firebase-functions/v2/firestore';
 import {defineSecret, defineString} from 'firebase-functions/params';
 import * as logger from 'firebase-functions/logger';
 import {Response} from 'express';
@@ -71,6 +72,10 @@ function getAdmin(): typeof adminServices {
   if (getApps().length === 0) initializeApp();
   return adminServices;
 }
+
+// Un déclencheur Firestore reconstruit son événement avec l'app par défaut
+// avant d'appeler la moindre ligne d'ici : elle doit exister au chargement.
+getAdmin();
 
 setGlobalOptions({maxInstances: 10, region: 'europe-west1'});
 
@@ -8793,125 +8798,57 @@ const PUBLIC_PROFILE_GENRES = 5;
  *  Le temps passé devant l'écran
  * ===================================================================== */
 
-/** Entrées complétées par appel : au-delà, l'app rappelle. */
-const WATCH_TIME_BATCH = 150;
-/** Le profil public en complète moins : quelqu'un attend devant l'écran. */
-const WATCH_TIME_PUBLIC_BATCH = 100;
-/** Requêtes TMDB menées de front. */
-const WATCH_TIME_PARALLEL = 10;
-
 /**
- * Demande à TMDB la durée d'une entrée, et rend les champs à écrire.
+ * Écrit la durée d'un titre à son entrée en Galerie.
  *
- * Un 404 est une réponse : la durée est inconnue pour de bon. Toute autre
- * panne laisse l'entrée en attente, pour l'appel suivant.
- * @param {QueryDocumentSnapshot} doc Entrée de galerie.
- * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
- * @return {Promise<?Record<string, number>>} Les champs, ou null si TMDB
- *   n'a pas répondu.
+ * Un déclencheur plutôt qu'un ajout dans chaque chemin d'écriture : la fiche,
+ * le deck, la grille de départ et les chemins à venir passent tous par là,
+ * sans que l'ajout attende TMDB. Une panne passagère fait rejouer l'événement.
  */
-async function runtimeFields(
-    doc: QueryDocumentSnapshot, ctx: TMDBContext,
-): Promise<Record<string, number> | null> {
-  const tmdbId = positiveInt(doc.get('tmdbId'));
-  if (tmdbId === null) return {runtime: 0};
-  try {
-    if (doc.get('mediaType') !== 'tv') {
-      const detail = await tmdbGET(`/movie/${tmdbId}`, {}, ctx);
-      const runtime = Number(detail.runtime);
-      return {runtime: Number.isFinite(runtime) && runtime > 0 ? runtime : 0};
-    }
-    const season = positiveInt(doc.get('season'));
-    if (season === null) return {runtime: 0};
-    const data = await tmdbGET(`/tv/${tmdbId}/season/${season}`, {}, ctx);
-    const summary = series.summarizeSeason(data.episodes, todayISO());
-    let episodeRuntime = summary.episodeRuntime;
-    if (episodeRuntime === null) {
-      // Des épisodes sans durée : celle que la série déclare.
-      const show = await tmdbGET(`/tv/${tmdbId}`, {}, ctx);
-      episodeRuntime = tvMetaFromDetail(show).episodeRuntime;
-    }
-    return {
-      runtime: 0,
-      episodes: summary.episodes,
-      airedEpisodes: summary.airedEpisodes,
-      ...(episodeRuntime !== null ? {episodeRuntime} : {}),
-    };
-  } catch (error) {
-    if (error instanceof TMDBRequestError && error.status === 404) {
-      return {runtime: 0};
-    }
-    logger.warn('runtimeFields failed', {entry: doc.id, error});
-    return null;
-  }
-}
+export const recordRuntime = onDocumentWritten(
+    {
+      document: 'users/{uid}/gallery/{entryId}',
+      secrets: [tmdbApiKey],
+      retry: true,
+      cpu: 1,
+      concurrency: 40,
+    },
+    async (event) => {
+      const after = event.data?.after;
+      const entry = after?.data() as watchTime.WatchEntry | undefined;
+      // Un retrait, ou l'écriture que cette fonction vient de faire.
+      if (!after || !entry || !watchTime.needsRuntime(entry)) return;
 
-/**
- * Complète les durées qui manquent dans une Galerie.
- *
- * Une seule porte pour tous les chemins qui écrivent en galerie, et pour les
- * films rangés avant la fonctionnalité : on n'a pas à les connaître.
- * @param {QueryDocumentSnapshot[]} docs Entrées de la galerie.
- * @param {number} limit Entrées traitées au plus.
- * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
- * @return {Promise<Object>} Les entrées à jour, et ce qui reste en attente.
- */
-async function fillRuntimes(
-    docs: QueryDocumentSnapshot[], limit: number, ctx: TMDBContext,
-): Promise<{
-  entries: watchTime.WatchEntry[];
-  filled: number;
-  remaining: number;
-}> {
-  const entries = docs.map((doc) => doc.data() as watchTime.WatchEntry);
-  const waiting = entries
-      .map((entry, index) => ({entry, index}))
-      .filter(({entry}) => watchTime.needsRuntime(entry));
-  let filled = 0;
-  const batch = waiting.slice(0, limit);
-  for (let start = 0; start < batch.length; start += WATCH_TIME_PARALLEL) {
-    const slice = batch.slice(start, start + WATCH_TIME_PARALLEL);
-    await Promise.all(slice.map(async ({entry, index}) => {
-      const fields = await runtimeFields(docs[index], ctx);
-      if (fields === null) return;
+      const key = watchTime.runtimeKey(entry);
+      const shared = key === null ? null :
+        getAdmin().firestore().collection(watchTime.RUNTIMES).doc(key);
+      let fields = (await shared?.get())?.data();
+      if (!fields) {
+        const ctx = {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE};
+        const resolved = await watchTime.resolveRuntime(
+            entry,
+            async (path) => {
+              try {
+                return await tmdbGET(path, {}, ctx);
+              } catch (error) {
+                if (error instanceof TMDBRequestError &&
+                  error.status === 404) return null;
+                throw error;
+              }
+            },
+            todayISO(),
+        );
+        fields = resolved.fields;
+        if (resolved.shared) await shared?.set(fields);
+      }
+
       // `update` et non `set` : une entrée retirée entretemps ne doit pas
       // renaître avec une durée pour seul contenu.
       try {
-        await docs[index].ref.update(fields);
+        await after.ref.update(fields);
       } catch (error) {
-        logger.warn('fillRuntimes: entry gone', {
-          entry: docs[index].id, error,
-        });
-      }
-      entries[index] = {...entry, ...fields};
-      filled++;
-    }));
-  }
-  return {entries, filled, remaining: waiting.length - filled};
-}
-
-/**
- * Complète les durées de sa propre Galerie, pour le bloc du profil.
- */
-export const fillWatchTime = onRequest(
-    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
-    async (req: Request, res: Response) => {
-      try {
-        if (req.method !== 'POST') {
-          res.status(405).json({error: 'method_not_allowed'});
-          return;
-        }
-        const uid = await verifyAuth(req, res);
-        if (!uid) return;
-
-        const snap = await getAdmin().firestore()
-            .collection('users').doc(uid).collection('gallery').get();
-        const {filled, remaining} = await fillRuntimes(
-            snap.docs, WATCH_TIME_BATCH, tmdb(req, res));
-        res.status(200).json({filled, remaining});
-      } catch (error) {
-        logger.error('fillWatchTime failed', {error});
-        res.status(500).json({error: 'internal_error'});
+        // 5 : NOT_FOUND.
+        if ((error as {code?: unknown}).code !== 5) throw error;
       }
     },
 );
@@ -8927,7 +8864,7 @@ export const fillWatchTime = onRequest(
  * soi-même, pas une déclaration publique.
  */
 export const getPublicProfile = onRequest(
-    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
+    {invoker: 'public', timeoutSeconds: 60},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -9037,16 +8974,12 @@ export const getPublicProfile = onRequest(
                 row.voteAverage : null,
             }));
 
-        // Des deux totaux seulement : aucun titre de série ne sort. Une
-        // somme encore incomplète se lirait comme juste, on la tait.
-        const watched = await fillRuntimes(
-            [...docs, ...seasonSnap.docs],
-            WATCH_TIME_PUBLIC_BATCH, tmdb(req, res));
-
         res.status(200).json({
           uid: targetUid,
-          watchTime: watched.remaining === 0 ?
-            watchTime.watchTotals(watched.entries) : null,
+          // Deux totaux seulement : aucun titre de série ne sort.
+          watchTime: watchTime.watchTotals(
+              [...docs, ...seasonSnap.docs]
+                  .map((doc) => doc.data() as watchTime.WatchEntry)),
           handle: profileSnap.get('handle') ?? null,
           displayName: profileSnap.get('displayName') ?? null,
           avatarURL: profileSnap.get('avatarURL') ?? null,

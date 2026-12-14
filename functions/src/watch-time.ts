@@ -5,13 +5,21 @@
  * (durée médiane d'un épisode) et son nombre d'épisodes. `runtime: 0` veut
  * dire « demandé à TMDB, qui ne sait pas » : on ne le redemande pas.
  *
+ * La durée s'écrit à l'ajout (`recordRuntime`) : l'app n'a plus qu'à sommer.
+ * Le rattrapage des galeries antérieures est dans
+ * `scripts/runtime-backfill.mjs`.
+ *
  * L'app refait la même addition de son côté (`WatchTime.swift`) : toute règle
  * changée ici change aussi là-bas.
  */
 
+import * as series from './series';
+
 /** Les champs d'une entrée de galerie que ce calcul lit. */
 export interface WatchEntry {
   mediaType?: unknown;
+  tmdbId?: unknown;
+  season?: unknown;
   runtime?: unknown;
   episodeRuntime?: unknown;
   airedEpisodes?: unknown;
@@ -73,4 +81,97 @@ export function watchTotals(entries: WatchEntry[]): WatchTotals {
     }
   }
   return totals;
+}
+
+/**
+ * La table des durées, commune à tous les comptes : un titre n'est demandé à
+ * TMDB qu'une fois, quel que soit le nombre de galeries qui le contiennent.
+ */
+export const RUNTIMES = 'titleRuntimes';
+
+/** Une lecture TMDB : le corps de la réponse, ou null sur un 404. */
+export type TMDBRead = (path: string) =>
+  Promise<Record<string, unknown> | null>;
+
+/** Ce qu'on écrit sur l'entrée, et si les autres comptes peuvent le relire. */
+export interface Resolved {
+  fields: Record<string, number>;
+  shared: boolean;
+}
+
+/**
+ * Un identifiant TMDB ou un numéro de saison.
+ * @param {unknown} value Champ lu.
+ * @return {?number} L'entier positif, ou null.
+ */
+function positive(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ?
+    value : null;
+}
+
+/**
+ * La clé d'un titre dans la table commune.
+ * @param {WatchEntry} entry Entrée de galerie.
+ * @return {?string} La clé, ou null si l'entrée n'est pas identifiable.
+ */
+export function runtimeKey(entry: WatchEntry): string | null {
+  const id = positive(entry.tmdbId);
+  if (id === null) return null;
+  if (entry.mediaType !== 'tv') return `movie-${id}`;
+  const season = positive(entry.season);
+  return season === null ? null : `tv-${id}-s${season}`;
+}
+
+/**
+ * La durée d'épisode qu'une série déclare, quand ses épisodes n'en ont pas.
+ * @param {Record<string, unknown>} show Réponse de `/tv/{id}`.
+ * @return {?number} Des minutes, ou null.
+ */
+function showEpisodeRuntime(show: Record<string, unknown>): number | null {
+  const declared = Array.isArray(show.episode_run_time) ?
+    (show.episode_run_time as unknown[]).map(minutes).filter((v) => v > 0) :
+    [];
+  const last = show.last_episode_to_air as {runtime?: unknown} | null;
+  return series.median(declared) ?? (minutes(last?.runtime) || null);
+}
+
+/**
+ * Demande à TMDB la durée d'un titre.
+ *
+ * `runtime: 0` sur l'entrée veut dire « demandé, inconnu ». Seule une durée
+ * connue et définitive entre dans la table commune : une saison en cours de
+ * diffusion compterait encore ses épisodes d'il y a six mois.
+ * @param {WatchEntry} entry Entrée de galerie.
+ * @param {TMDBRead} read Lecture TMDB. Une panne doit lever une erreur.
+ * @param {string} today Date du jour, `YYYY-MM-DD`.
+ * @return {Promise<Resolved>} Les champs à écrire.
+ */
+export async function resolveRuntime(
+    entry: WatchEntry, read: TMDBRead, today: string,
+): Promise<Resolved> {
+  const unknown = {fields: {runtime: 0}, shared: false};
+  if (runtimeKey(entry) === null) return unknown;
+  if (entry.mediaType !== 'tv') {
+    const detail = await read(`/movie/${entry.tmdbId}`);
+    const runtime = minutes(detail?.runtime);
+    return {fields: {runtime}, shared: runtime > 0};
+  }
+  const data = await read(`/tv/${entry.tmdbId}/season/${entry.season}`);
+  if (data === null) return unknown;
+  const summary = series.summarizeSeason(data.episodes, today);
+  let episodeRuntime = summary.episodeRuntime;
+  if (episodeRuntime === null) {
+    const show = await read(`/tv/${entry.tmdbId}`);
+    episodeRuntime = show === null ? null : showEpisodeRuntime(show);
+  }
+  return {
+    fields: {
+      runtime: 0,
+      episodes: summary.episodes,
+      airedEpisodes: summary.airedEpisodes,
+      ...(episodeRuntime !== null ? {episodeRuntime} : {}),
+    },
+    shared: episodeRuntime !== null && summary.episodes > 0 &&
+      summary.airedEpisodes === summary.episodes,
+  };
 }
