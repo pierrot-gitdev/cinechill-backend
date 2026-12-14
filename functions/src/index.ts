@@ -15,6 +15,7 @@ import {
   CollectionReference,
   DocumentReference,
   DocumentSnapshot,
+  FieldPath,
   FieldValue,
   Firestore,
   getFirestore,
@@ -34,6 +35,7 @@ import * as metrics from './metrics';
 import * as series from './series';
 import * as watchTime from './watch-time';
 import * as sharedLink from './shared-link';
+import * as titleSearch from './title-search';
 import * as watchlistExpiry from './watchlist-expiry';
 import * as deck from './deck/engine';
 import {
@@ -6439,6 +6441,257 @@ export const searchTitles = onRequest(
 );
 
 // ===========================================================================
+// Recherche filtrée — browseTitles
+// ===========================================================================
+
+/** Titres par page. C'est la taille d'une page TMDB. */
+const BROWSE_PAGE_SIZE = 20;
+/** TMDB refuse toute page au-delà. */
+const BROWSE_PAGE_MAX = 500;
+/**
+ * Pages de `/search` lues quand un titre est tapé avec des filtres. Cent
+ * résultats : au-delà, TMDB ne rend plus que des titres lointains.
+ */
+const BROWSE_SEARCH_PAGES = 5;
+/** Fiches lues en parallèle pour connaître le pays d'un film. */
+const BROWSE_DETAIL_CONCURRENCY = 10;
+
+/** Une page de titres filtrés. */
+interface BrowsePage {
+  rows: DiscoverRow[];
+  total: number;
+  hasMore: boolean;
+}
+
+/**
+ * Met une ligne `/discover` ou `/search` d'un seul format à la forme
+ * commune : ces listes ne portent pas `media_type`, et les séries y ont
+ * leurs propres noms de champs.
+ *
+ * Les genres restent ceux du format : les filtres se comparent à eux. Ils
+ * sont ramenés aux genres de films à l'envoi (voir `browseRowToJSON`).
+ * @param {DiscoverRow} row Ligne brute.
+ * @param {titleSearch.TitleFormat} format Format de la liste.
+ * @return {DiscoverRow} La ligne.
+ */
+function browseRow(
+    row: DiscoverRow, format: titleSearch.TitleFormat,
+): DiscoverRow {
+  if (format === 'movie') return {...row, media_type: 'movie'};
+  const raw = row as DiscoverRow & {name?: string; first_air_date?: string};
+  return {
+    ...raw,
+    media_type: 'tv',
+    title: raw.name,
+    release_date: raw.first_air_date ?? null,
+  };
+}
+
+/**
+ * Une ligne filtrée, prête à envoyer.
+ * @param {DiscoverRow} row Ligne, avec les genres de son format.
+ * @return {Record<string, unknown>} La ligne envoyée.
+ */
+function browseRowToJSON(row: DiscoverRow): Record<string, unknown> {
+  return homeRowToJSON(row.media_type === 'tv' ?
+    {...row, genre_ids: series.normalizeTvGenres(row.genre_ids)} : row);
+}
+
+/**
+ * Les lignes d'une page TMDB qui ont un titre à afficher.
+ * @param {Record<string, unknown>} payload Réponse de TMDB.
+ * @param {titleSearch.TitleFormat} format Format de la liste.
+ * @return {DiscoverRow[]} Les lignes.
+ */
+function browseRowsOf(
+    payload: Record<string, unknown>, format: titleSearch.TitleFormat,
+): DiscoverRow[] {
+  const results = Array.isArray(payload.results) ?
+    payload.results as DiscoverRow[] : [];
+  return results.map((row) => browseRow(row, format))
+      .filter((row) => !!row.title?.trim());
+}
+
+/**
+ * Les titres qui passent les filtres, sans titre tapé : TMDB fait tout.
+ * @param {titleSearch.TitleFormat} format Film ou série.
+ * @param {titleSearch.TitleFilters} filters Filtres lus.
+ * @param {number} page Page demandée.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<BrowsePage>} La page.
+ */
+async function browseByFilters(
+    format: titleSearch.TitleFormat,
+    filters: titleSearch.TitleFilters,
+    page: number,
+    ctx: TMDBContext,
+): Promise<BrowsePage> {
+  const payload = await tmdbGET(
+      `/discover/${format}`,
+      titleSearch.discoverParams(format, filters, page), ctx,
+  );
+  const total = Number(payload.total_results) || 0;
+  const pages = Math.min(Number(payload.total_pages) || 0, BROWSE_PAGE_MAX);
+  return {
+    rows: browseRowsOf(payload, format), total, hasMore: page < pages,
+  };
+}
+
+/**
+ * Les pays d'origine d'un titre. TMDB les donne avec une série trouvée par
+ * son titre, jamais avec un film : il faut alors lire sa fiche.
+ * @param {DiscoverRow} row Ligne trouvée.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<string[]>} Les codes, vides si la fiche est illisible.
+ */
+async function originOf(
+    row: DiscoverRow, ctx: TMDBContext,
+): Promise<string[]> {
+  if (row.media_type === 'tv') return row.origin_country ?? [];
+  try {
+    const detail = await tmdbGET(`/movie/${row.id}`, {}, ctx);
+    return Array.isArray(detail.origin_country) ?
+      detail.origin_country as string[] : [];
+  } catch (error) {
+    logger.warn('originOf failed', {id: row.id, error});
+    return [];
+  }
+}
+
+/**
+ * Les titres qui portent ce qui est tapé et passent les filtres.
+ *
+ * Le titre exact passe devant, comme dans `searchTitles`.
+ * @param {titleSearch.TitleFormat} format Film ou série.
+ * @param {string} query Titre tapé.
+ * @param {titleSearch.TitleFilters} filters Filtres lus.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<DiscoverRow[]>} Tous les titres trouvés, classés.
+ */
+async function searchWithFilters(
+    format: titleSearch.TitleFormat,
+    query: string,
+    filters: titleSearch.TitleFilters,
+    ctx: TMDBContext,
+): Promise<DiscoverRow[]> {
+  const read = (page: number) => tmdbGET(`/search/${format}`, {
+    query, include_adult: 'false', page: String(page),
+  }, ctx);
+  const first = await read(1);
+  const pages = Math.min(
+      Number(first.total_pages) || 1, BROWSE_SEARCH_PAGES,
+  );
+  const rest = await Promise.all(
+      Array.from({length: Math.max(0, pages - 1)}, (_, i) => read(i + 2)),
+  );
+
+  const seen = new Set<number>();
+  const candidates = [first, ...rest]
+      .flatMap((payload) => browseRowsOf(payload, format))
+      .filter((row) => {
+        if (seen.has(row.id)) return false;
+        seen.add(row.id);
+        return titleSearch.matchesDateAndGenres(row, filters);
+      });
+
+  let kept = candidates;
+  if (filters.countries.length > 0) {
+    const wanted = new Set(titleSearch.originCodes(filters.countries));
+    const origins = await mapWithConcurrency(
+        candidates, BROWSE_DETAIL_CONCURRENCY, (row) => originOf(row, ctx),
+    );
+    kept = candidates.filter((_, index) =>
+      origins[index].some((code) => wanted.has(code)));
+  }
+
+  const typed = normalizeSearchText(query);
+  const isExact = (row: DiscoverRow) =>
+    Number(normalizeSearchText(row.title ?? '') === typed);
+  // Tri stable : à égalité, l'ordre de pertinence de TMDB reste.
+  return [...kept].sort((a, b) => isExact(b) - isExact(a));
+}
+
+/**
+ * Cherche des films ou des séries par période, genre et pays, avec ou sans
+ * titre.
+ *
+ * Quand rien ne passe, `relaxed` dit combien de titres rendrait le retrait
+ * de chaque filtre : l'app le propose au lieu d'un écran sans issue.
+ */
+export const browseTitles = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const format = body.format;
+        const page = body.page ?? 1;
+        const filters = titleSearch.parseFilters(body);
+        if ((format !== 'movie' && format !== 'tv') || !filters ||
+            typeof page !== 'number' || !Number.isInteger(page) ||
+            page < 1 || page > BROWSE_PAGE_MAX) {
+          res.status(400).json({error: 'invalid_request'});
+          return;
+        }
+        const active = titleSearch.activeFilters(filters);
+        if (active.length === 0) {
+          res.status(400).json({error: 'missing_filter'});
+          return;
+        }
+        const query = typeof body.query === 'string' ?
+          body.query.trim().slice(0, SEARCH_TITLES_QUERY_MAX) : '';
+        const ctx = tmdb(req, res);
+
+        const run = async (
+            wanted: titleSearch.TitleFilters, at: number,
+        ): Promise<BrowsePage> => {
+          if (!query) return browseByFilters(format, wanted, at, ctx);
+          const found = await searchWithFilters(format, query, wanted, ctx);
+          const end = at * BROWSE_PAGE_SIZE;
+          return {
+            rows: found.slice(end - BROWSE_PAGE_SIZE, end),
+            total: found.length,
+            hasMore: end < found.length,
+          };
+        };
+
+        const result = await run(filters, page);
+        const relaxed = result.total > 0 ? [] : await Promise.all(
+            active.map(async (name) => {
+              const wider = titleSearch.withoutFilter(filters, name);
+              // Le dernier filtre retiré, il ne reste rien à compter sans
+              // titre : ce serait le catalogue entier.
+              if (!query && active.length === 1) return {name, total: 0};
+              return {name, total: (await run(wider, 1)).total};
+            }),
+        );
+
+        // Les saisons ne s'écrivent que dans la liste, celle qu'on voit
+        // avec un titre. La grille d'affiches n'en montre pas.
+        const rows = query ?
+          await withSeasonCounts(result.rows, ctx) : result.rows;
+        res.status(200).json({
+          results: rows.map(browseRowToJSON),
+          page,
+          total: result.total,
+          hasMore: result.hasMore,
+          relaxed: relaxed.filter((entry) => entry.total > 0),
+        });
+      } catch (error) {
+        if (sendTMDBError(error, res)) return;
+        logger.error('browseTitles failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+// ===========================================================================
 // Partage d'une vidéo — resolveSharedLink, addSharedToWatchlist
 //
 // L'extension de partage, ou le champ « Ajouter depuis une vidéo » de l'app,
@@ -8383,6 +8636,95 @@ export const dismissFollowSuggestion = onRequest(
         res.status(200).json({ok: true});
       } catch (error) {
         logger.error('dismissFollowSuggestion failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+// ---------------------------------------------------------------------------
+// Tous les profils — listProfiles.
+//
+// La liste complète, sous les profils à suivre. Elle passe par le serveur et
+// non par Firestore, que l'app sait pourtant lire : seul le serveur sait qui
+// m'a bloqué, et ces comptes ne doivent pas me remontrer la personne.
+// ---------------------------------------------------------------------------
+
+/** Profils par page. */
+const PROFILE_PAGE_SIZE = 20;
+/**
+ * Lectures enchaînées au plus pour remplir une page. Au-delà, la page part
+ * incomplète, avec son curseur : l'app demande la suite.
+ */
+const PROFILE_PAGE_READS = 5;
+
+/**
+ * Les profils publics, du plus au moins fourni en films vus.
+ *
+ * Ceux que je suis y figurent : une liste « tous les profils » qui en
+ * cacherait serait fausse. Le curseur porte le compte de films et
+ * l'identifiant du dernier profil lu, pas un numéro de page : un profil qui
+ * change de rang entre deux pages ne décale pas les autres.
+ */
+export const listProfiles = onRequest(
+    {invoker: 'public', timeoutSeconds: 30},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const raw = req.body?.cursor as
+          {count?: unknown; uid?: unknown} | null | undefined;
+        let cursor: {count: number; uid: string} | null = null;
+        if (raw !== undefined && raw !== null) {
+          const {count, uid: last} = raw;
+          if (
+            typeof count !== 'number' || !Number.isFinite(count) ||
+            typeof last !== 'string' || !last ||
+            last.includes('/') || last.length > 128
+          ) {
+            res.status(400).json({error: 'invalid_cursor'});
+            return;
+          }
+          cursor = {count, uid: last};
+        }
+
+        const db = getAdmin().firestore();
+        const hidden = await blockedSet(db, uid);
+        hidden.add(uid);
+
+        const profiles: Record<string, unknown>[] = [];
+        let hasMore = true;
+        for (
+          let reads = 0;
+          hasMore && profiles.length < PROFILE_PAGE_SIZE &&
+            reads < PROFILE_PAGE_READS;
+          reads++
+        ) {
+          const wanted = PROFILE_PAGE_SIZE - profiles.length;
+          let query = db.collection('publicProfiles')
+              .orderBy('galleryCount', 'desc')
+              .orderBy(FieldPath.documentId(), 'desc');
+          if (cursor) query = query.startAfter(cursor.count, cursor.uid);
+          // Une lecture de plus que voulu, pour savoir s'il reste une suite
+          // sans annoncer une page qui serait vide.
+          const snap = await query.limit(wanted + 1).get();
+          const docs = snap.docs.slice(0, wanted);
+          hasMore = snap.size > wanted;
+          for (const doc of docs) {
+            cursor = {count: doc.get('galleryCount') as number, uid: doc.id};
+            if (hidden.has(doc.id)) continue;
+            const fields = suggestionProfileFields(doc);
+            if (fields) profiles.push({uid: doc.id, ...fields});
+          }
+        }
+
+        res.status(200).json({profiles, cursor: hasMore ? cursor : null});
+      } catch (error) {
+        logger.error('listProfiles failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
     },
