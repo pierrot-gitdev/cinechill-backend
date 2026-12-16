@@ -28,6 +28,17 @@
           "queryScope": "COLLECTION_GROUP"
         }
       ]
+    },
+    {
+      "collectionGroup": "tmdbCache",
+      "fieldPath": "body",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "tmdbCache",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

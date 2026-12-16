@@ -37,6 +37,8 @@ import * as watchTime from './watch-time';
 import * as sharedLink from './shared-link';
 import * as titleSearch from './title-search';
 import * as watchlistExpiry from './watchlist-expiry';
+import * as hallOfFame from './hall-of-fame';
+import * as tmdbStore from './tmdb-store';
 import * as deck from './deck/engine';
 import {
   CARTE_DETAIL_APPEND, DiscoverPage, ficheOfCarteFilm, includedProviders,
@@ -268,25 +270,70 @@ async function tmdbGET(
   const params = new URLSearchParams({language: ctx.language, ...query});
   const url = `${TMDB_BASE}${path}?${params.toString()}`;
 
-  // Le jeton ne fait pas partie de la clé : il est le même pour tout le monde,
-  // et l'y mettre n'aurait fait que dupliquer chaque entrée à sa rotation.
+  return cached(url, cacheTTLFor(path), () => tmdbFetch(url, ctx.token));
+}
+
+/**
+ * L'appel à TMDB lui-même, sans cache.
+ *
+ * Le jeton ne fait pas partie de l'URL, donc d'aucune clé de cache : il est
+ * le même pour tout le monde, et l'y mettre n'aurait fait que dupliquer
+ * chaque entrée à sa rotation.
+ * @param {string} url Adresse complète, langue comprise.
+ * @param {string} token Jeton TMDB.
+ * @return {Promise<Record<string, unknown>>} Decoded JSON payload.
+ */
+async function tmdbFetch(
+    url: string, token: string,
+): Promise<Record<string, unknown>> {
+  // Sans délai, une réponse TMDB qui ne vient jamais gardait la fonction
+  // ouverte jusqu'à son propre délai, et sa promesse dans le cache.
+  const tmdbRes = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
+  });
+
+  if (!tmdbRes.ok) {
+    const details = await tmdbRes.text();
+    throw new TMDBRequestError(tmdbRes.status, details);
+  }
+
+  return await tmdbRes.json() as Record<string, unknown>;
+}
+
+/**
+ * `tmdbGET`, gardé aussi dans Firestore pour toutes les instances (voir
+ * `tmdb-store.ts`).
+ *
+ * Pour ce qu'un écran affiche : une fiche, une liste commune. Pas pour les
+ * lectures de masse, ni pour une requête que chacun tape différemment : on
+ * paierait une écriture que personne ne relirait.
+ * @param {string} path TMDB endpoint path.
+ * @param {Record<string, string>} query Query parameters.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<Record<string, unknown>>} Decoded JSON payload.
+ */
+async function tmdbShared(
+    path: string,
+    query: Record<string, string>,
+    ctx: TMDBContext,
+): Promise<Record<string, unknown>> {
+  const params = new URLSearchParams({language: ctx.language, ...query});
+  const url = `${TMDB_BASE}${path}?${params.toString()}`;
   return cached(url, cacheTTLFor(path), async () => {
-    // Sans délai, une réponse TMDB qui ne vient jamais gardait la fonction
-    // ouverte jusqu'à son propre délai, et sa promesse dans le cache.
-    const tmdbRes = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${ctx.token}`,
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
-    });
-
-    if (!tmdbRes.ok) {
-      const details = await tmdbRes.text();
-      throw new TMDBRequestError(tmdbRes.status, details);
-    }
-
-    return await tmdbRes.json() as Record<string, unknown>;
+    const served = await tmdbStore.serve(
+        getAdmin().firestore(), url, path,
+        () => tmdbFetch(url, ctx.token),
+        (error) => error instanceof TMDBRequestError && error.status === 404,
+        (message, error) => logger.warn(message, {path, error}),
+    );
+    // Une réponse périmée dépanne cette requête, pas les six heures qui
+    // suivent : la prochaine retente TMDB.
+    if (served.stale) tmdbCache.delete(url);
+    return served.payload;
   });
 }
 
@@ -505,6 +552,9 @@ async function cached<T>(
   return value;
 }
 
+/** Les pages d'une liste que Firestore garde pour tout le monde. */
+const SHARED_LIST_PAGES = 3;
+
 export const getPopularMovies = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public'},
     async (req: Request, res: Response) => {
@@ -547,7 +597,9 @@ export const getPopularMovies = onRequest(
         }
 
         const ctx = tmdb(req, res);
-        const data = await tmdbGET(path, query, ctx);
+        // Au-delà des premières pages, presque personne ne relira la réponse.
+        const read = page <= SHARED_LIST_PAGES ? tmdbShared : tmdbGET;
+        const data = await read(path, query, ctx);
         const rows = Array.isArray(data.results) ?
           data.results as DiscoverRow[] : [];
 
@@ -585,7 +637,7 @@ async function keepIncludedOn(
     ctx: TMDBContext,
 ): Promise<DiscoverRow[]> {
   const offers = await Promise.allSettled(rows.map((row) =>
-    tmdbGET(`/movie/${row.id}/watch/providers`, {}, ctx)));
+    tmdbShared(`/movie/${row.id}/watch/providers`, {}, ctx)));
   return rows.filter((row, i) => {
     const read = offers[i];
     return read.status !== 'fulfilled' ||
@@ -611,38 +663,18 @@ export const getMovieDetails = onRequest(
         }
 
         const id = Math.floor(idRaw);
-        // Seul appel qui n'emprunte pas `tmdbGET` : la lecture qui suit est
-        // écrite contre le JSON brut. La langue, elle, ne peut plus être
-        // gravée dans l'URL — c'est la requête entrante qui la porte.
-        const language = requestedLanguage(req, res);
-        const url =
-          `https://api.themoviedb.org/3/movie/${id}` +
-          `?language=${encodeURIComponent(language)}` +
-          '&append_to_response=credits,videos,watch%2Fproviders';
-
-        // La fiche d'un film ouverte par quelqu'un le sera par d'autres :
-        // c'est la page la plus partagée de l'app. L'erreur est levée plutôt
-        // que renvoyée sur place, pour qu'un échec ne soit jamais mis en cache.
-        // Le seul appel qui garde son enveloppe explicite, faute de passer par
-        // `tmdbGET`. La clé reste l'URL, comme partout ailleurs.
-        const data = await cached(
-            url, CACHE_TTL_LISTING,
-            async () => {
-              const tmdbRes = await fetch(url, {
-                headers: {
-                  Authorization: `Bearer ${tmdbApiKey.value()}`,
-                  Accept: 'application/json',
-                },
-                signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
-              });
-              if (!tmdbRes.ok) {
-                throw new TMDBRequestError(
-                    tmdbRes.status, await tmdbRes.text(),
-                );
-              }
-              return await tmdbRes.json();
-            },
-        );
+        // La fiche et les plateformes sont lues à part : la première ne bouge
+        // presque plus une fois le film sorti, les secondes changent d'un jour
+        // à l'autre, et servent aussi au filtre de `getPopularMovies`.
+        const ctx = tmdb(req, res);
+        const [detail, offers] = await Promise.all([
+          tmdbShared(`/movie/${id}`,
+              {append_to_response: 'credits,videos'}, ctx),
+          // Sans ses plateformes, la fiche reste une fiche.
+          tmdbShared(`/movie/${id}/watch/providers`, {}, ctx).catch(() => null),
+        ]);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const data = detail as any;
 
         const videos = Array.isArray(data.videos?.results) ?
           data.videos.results : [];
@@ -657,6 +689,19 @@ export const getMovieDetails = onRequest(
         const director: string | null =
           (crew.find((c: {job?: string; name?: string}) =>
             c.job === 'Director') as {name?: string} | undefined)?.name ?? null;
+
+        // Avec leur identifiant : ils ouvrent leur page, comme les acteurs.
+        const directors = crew
+            .filter((c: {id?: unknown; job?: string; name?: unknown}) =>
+              c.job === 'Director' && typeof c.id === 'number' &&
+              typeof c.name === 'string')
+            .slice(0, 3)
+            .map((c: {id: number; name: string; profile_path?: unknown}) => ({
+              id: c.id,
+              name: c.name,
+              profile_path:
+                typeof c.profile_path === 'string' ? c.profile_path : null,
+            }));
 
         const cast = Array.isArray(data.credits?.cast) ?
           data.credits.cast.slice(0, 15).map((c: {
@@ -691,8 +736,8 @@ export const getMovieDetails = onRequest(
         if (collection && typeof collection.id === 'number') {
           collectionID = collection.id;
           try {
-            const parts = await tmdbGET(`/collection/${collection.id}`,
-                {}, tmdb(req, res));
+            const parts = await tmdbShared(
+                `/collection/${collection.id}`, {}, ctx);
             if (Array.isArray(parts.parts)) {
               collectionCount = parts.parts.length;
             }
@@ -700,16 +745,6 @@ export const getMovieDetails = onRequest(
             collectionCount = null;
           }
         }
-
-        const frFlatrate = data['watch/providers']?.results?.FR?.flatrate;
-        const watchProvidersFR = Array.isArray(frFlatrate) ?
-          frFlatrate.map((p: {
-            provider_id?: unknown; provider_name?: unknown; logo_path?: unknown
-          }) => ({
-            provider_id: p.provider_id,
-            provider_name: p.provider_name,
-            logo_path: p.logo_path ?? null,
-          })) : [];
 
         res.status(200).json({
           id: data.id,
@@ -733,8 +768,8 @@ export const getMovieDetails = onRequest(
           genre_ids: genreIds,
           collection_id: collectionID,
           collection_count: collectionCount,
-          credits: {cast},
-          watch_providers_fr: watchProvidersFR,
+          credits: {cast, directors},
+          watch_providers_fr: frenchProvidersFrom(offers),
         });
       } catch (error) {
         if (sendTMDBError(error, res)) return;
@@ -857,8 +892,8 @@ async function seasonFields(
     tvId: number, season: number, ctx: TMDBContext,
 ): Promise<SeasonFields> {
   const [seriesData, seasonData] = await Promise.all([
-    tmdbGET(`/tv/${tvId}`, {append_to_response: TV_DETAIL_APPEND}, ctx),
-    tmdbGET(`/tv/${tvId}/season/${season}`, {}, ctx),
+    tmdbShared(`/tv/${tvId}`, {append_to_response: TV_DETAIL_APPEND}, ctx),
+    tmdbShared(`/tv/${tvId}/season/${season}`, {}, ctx),
   ]);
   const summary = series.summarizeSeason(seasonData.episodes, todayISO());
   const providers = frenchProvidersFrom(seriesData['watch/providers']);
@@ -941,7 +976,7 @@ export const getTvDetails = onRequest(
           return;
         }
 
-        const data = await tmdbGET(
+        const data = await tmdbShared(
             `/tv/${id}`, {append_to_response: TV_DETAIL_APPEND}, tmdb(req, res),
         );
         const today = todayISO();
@@ -1028,7 +1063,7 @@ export const getTvSeason = onRequest(
           return;
         }
 
-        const data = await tmdbGET(
+        const data = await tmdbShared(
             `/tv/${id}/season/${season}`, {}, tmdb(req, res),
         );
         const summary = series.summarizeSeason(data.episodes, todayISO());
@@ -1188,6 +1223,61 @@ export const setNextEpisode = onRequest(
     },
 );
 
+/**
+ * Le plancher de votes d'une couverture de genre : une note ne veut rien dire
+ * sans le nombre de gens qui l'ont donnée.
+ */
+const GENRE_COVER_MIN_VOTES = 2000;
+
+/**
+ * L'affiche qui illustre chaque genre dans « Parcourir ».
+ *
+ * L'app la choisissait elle-même, en demandant la liste populaire de chacun
+ * des dix-neuf genres : dix-neuf requêtes pour dix-neuf images. Ici, TMDB
+ * n'est relu qu'une fois par instance et par six heures, pour tout le monde.
+ *
+ * La mieux notée des affiches que beaucoup de gens ont vues ; à défaut, la
+ * plus votée. Un film n'illustre qu'un genre. Une liste qui échoue fait
+ * échouer l'appel : l'app garde la réponse une semaine, et garderait le trou.
+ * @param {object[]} genres Les genres de TMDB.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<Record<string, string>>} Chemin d'affiche par genre.
+ */
+async function genreCovers(
+    genres: {id?: unknown}[], ctx: TMDBContext,
+): Promise<Record<string, string>> {
+  const ids = genres.map((genre) => genre.id)
+      .filter((id): id is number => typeof id === 'number');
+  // La même requête, à la lettre, que la page 1 de `getPopularMovies` : les
+  // deux partagent leur entrée de cache.
+  const lists = await Promise.all(ids.map((id) =>
+    tmdbShared('/discover/movie', {
+      page: '1',
+      sort_by: 'popularity.desc',
+      include_adult: 'false',
+      include_video: 'false',
+      with_genres: String(id),
+    }, ctx)));
+
+  const used = new Set<number>();
+  const covers: Record<string, string> = {};
+  ids.forEach((id, index) => {
+    const rows = lists[index].results;
+    const available = (Array.isArray(rows) ? rows as DiscoverRow[] : [])
+        .filter((row) => row.poster_path && !used.has(row.id));
+    const known = available.filter((row) =>
+      (row.vote_count ?? 0) >= GENRE_COVER_MIN_VOTES);
+    const pool = known.length > 0 ? known : available;
+    const value = (row: DiscoverRow): number =>
+      (known.length > 0 ? row.vote_average : row.vote_count) ?? 0;
+    const [best] = [...pool].sort((a, b) => value(b) - value(a));
+    if (!best?.poster_path) return;
+    used.add(best.id);
+    covers[String(id)] = best.poster_path;
+  });
+  return covers;
+}
+
 export const getMovieGenres = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public'},
     async (req: Request, res: Response) => {
@@ -1199,9 +1289,18 @@ export const getMovieGenres = onRequest(
 
         if (!await passesAppCheck(req, res)) return;
 
-        const data = await tmdbGET('/genre/movie/list', {}, tmdb(req, res));
+        const ctx = tmdb(req, res);
+        const data = await tmdbShared('/genre/movie/list', {}, ctx);
 
         const genres = Array.isArray(data.genres) ? data.genres : [];
+        // Les couvertures ne partent que sur demande : le répertoire des
+        // genres sert partout, elles ne servent qu'à « Parcourir ».
+        if (req.query.covers === '1') {
+          res.status(200).json({
+            genres, covers: await genreCovers(genres as {id?: unknown}[], ctx),
+          });
+          return;
+        }
         res.status(200).json({genres});
       } catch (error) {
         if (sendTMDBError(error, res)) {
@@ -1225,7 +1324,7 @@ export const getMovieProviders = onRequest(
         if (!await passesAppCheck(req, res)) return;
 
         const watchRegion = regionOf(req.query.watchRegion);
-        const data = await tmdbGET('/watch/providers/movie', {
+        const data = await tmdbShared('/watch/providers/movie', {
           watch_region: watchRegion,
         }, tmdb(req, res));
 
@@ -3966,12 +4065,30 @@ function sagaPartFrom(raw: Record<string, unknown>): DiscoverRow | null {
   };
 }
 
+/** Le temps qu'une saga rangée sert avant d'être relue chez TMDB. */
+const SAGA_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
+
+/**
+ * Le document d'une saga. Ses titres et ses résumés sont dans une langue :
+ * l'anglais a le sien, sans quoi le premier lecteur choisirait pour tous.
+ * @param {Firestore} db Firestore.
+ * @param {number} collectionId Identifiant TMDB de la saga.
+ * @param {string} language Langue de la requête en cours.
+ * @return {DocumentReference} Le document.
+ */
+function sagaRef(
+    db: Firestore, collectionId: number, language: string,
+): DocumentReference {
+  const suffix = language === DEFAULT_LANGUAGE ? '' : `-${language}`;
+  return db.collection('collections').doc(`${collectionId}${suffix}`);
+}
+
 /**
  * Charge une saga, du cache Firestore ou de TMDB.
  *
- * Le cache n'a pas de date d'expiration : le nombre d'opus d'une saga bouge
- * au mieux une fois par décennie, et une suite annoncée n'a rien à faire
- * dans un deck tant qu'elle n'est pas sortie.
+ * Relue au bout de trente jours : sans cela, une suite sortie après le
+ * premier passage n'apparaissait jamais, et TMDB interdit de garder ses
+ * données plus de six mois. Si TMDB ne répond pas, l'ancienne sert encore.
  * @param {Firestore} db Firestore.
  * @param {number} collectionId Identifiant TMDB de la saga.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
@@ -3982,21 +4099,24 @@ async function loadSaga(
     collectionId: number,
     ctx: TMDBContext,
 ): Promise<SagaCache | null> {
-  const ref = db.collection('collections').doc(String(collectionId));
+  const ref = sagaRef(db, collectionId, ctx.language);
   const cached = await ref.get();
+  let kept: SagaCache | null = null;
   if (cached.exists && Array.isArray(cached.get('parts'))) {
-    return {
+    kept = {
       id: collectionId,
       name: typeof cached.get('name') === 'string' ? cached.get('name') : '',
       parts: cached.get('parts') as DiscoverRow[],
     };
+    const updatedAt = millisOf(cached.get('updatedAt')) ?? 0;
+    if (Date.now() - updatedAt < SAGA_MAX_AGE_MS) return kept;
   }
 
   let payload: Record<string, unknown>;
   try {
     payload = await tmdbGET(`/collection/${collectionId}`, {}, ctx);
   } catch {
-    return null;
+    return kept;
   }
   const raw = Array.isArray(payload.parts) ?
     payload.parts as Record<string, unknown>[] : [];
@@ -4007,7 +4127,7 @@ async function loadSaga(
       // il passe derrière ceux qui en ont une.
       .sort((a, b) =>
         (a.release_date ?? '9999').localeCompare(b.release_date ?? '9999'));
-  if (parts.length === 0) return null;
+  if (parts.length === 0) return kept;
 
   const saga: SagaCache = {
     id: collectionId,
@@ -4211,21 +4331,25 @@ async function sagaSiblingsToCool(
   if (heads.length === 0) return [];
 
   const chosen = heads.slice(0, SWIPE_SAGA_SKIP_PROPAGATION);
-  const sagaSnaps = await db.getAll(
-      ...chosen.map((entry) =>
-        db.collection('collections').doc(String(entry.collectionId))),
-  );
+  // Les dates de sortie suffisent ici : l'une ou l'autre langue convient.
+  const sagaSnaps = await db.getAll(...chosen.flatMap((entry) =>
+    SUPPORTED_LANGUAGES.map((language) =>
+      sagaRef(db, entry.collectionId, language))));
 
   const skippedIds = new Set(skipped.map((entry) => entry.tmdbId));
   const siblings = new Set<number>();
-  sagaSnaps.forEach((snap, index) => {
-    const parts = snap.exists ? snap.get('parts') : null;
+  chosen.forEach((entry, index) => {
+    const first = index * SUPPORTED_LANGUAGES.length;
+    const parts = sagaSnaps
+        .slice(first, first + SUPPORTED_LANGUAGES.length)
+        .map((snap) => snap.get('parts') as unknown)
+        .find((value) => Array.isArray(value));
     if (!Array.isArray(parts) || parts.length < 2) return;
     const released = (parts as DiscoverRow[])
         .filter((part) => typeof part.release_date === 'string');
     // Seul le premier opus parle pour les autres. « Pas vu Fury Road » ne dit
     // rien de « Mad Max 1 », et un deuxième opus ne dit rien du premier.
-    if (released[0]?.id !== chosen[index].tmdbId) return;
+    if (released[0]?.id !== entry.tmdbId) return;
     for (const part of released.slice(1)) {
       if (!skippedIds.has(part.id)) siblings.add(part.id);
     }
@@ -4426,7 +4550,7 @@ export const getPersonCredits = onRequest(
           return;
         }
 
-        const data = await tmdbGET(`/person/${Math.floor(idRaw)}`,
+        const data = await tmdbShared(`/person/${Math.floor(idRaw)}`,
             {append_to_response: 'combined_credits'}, tmdb(req, res));
         res.status(200).json(personCreditsJSON(data));
       } catch (error) {
@@ -6036,7 +6160,7 @@ async function fetchInTheaters(ctx: TMDBContext): Promise<DiscoverRow[]> {
 
   // La fenêtre glisse chaque nuit. Elle figure dans les paramètres, donc dans
   // l'URL, donc dans la clé de cache : la veille s'évince d'elle-même.
-  const requests = [1, 2].map((page) => tmdbGET('/discover/movie', {
+  const requests = [1, 2].map((page) => tmdbShared('/discover/movie', {
     'region': DEFAULT_REGION,
     'include_adult': 'false',
     'include_video': 'false',
@@ -6071,7 +6195,7 @@ async function fetchTrendingPages(
   // Films et séries ensemble, dans le classement que TMDB établit pour les
   // deux : « ce qui se regarde cette semaine » ne se demande pas de quel
   // format il s'agit. Les personnes, que la même liste renvoie, sont écartées.
-  const settled = await Promise.allSettled(pages.map((page) => tmdbGET(
+  const settled = await Promise.allSettled(pages.map((page) => tmdbShared(
       '/trending/all/week',
       {page: String(page)},
       ctx,
@@ -6123,7 +6247,7 @@ async function withSeasonCounts(
   return Promise.all(rows.map(async (row) => {
     if (row.media_type !== 'tv') return row;
     try {
-      const detail = await tmdbGET(
+      const detail = await tmdbShared(
           `/tv/${row.id}`, {append_to_response: TV_DETAIL_APPEND}, ctx,
       );
       return {
@@ -6295,7 +6419,7 @@ export const getHomeRows = onRequest(
               tmdb(req, res),
           ),
           seedId === null ? Promise.resolve([]) :
-            tmdbGET(`/movie/${seedId}/recommendations`, {
+            tmdbShared(`/movie/${seedId}/recommendations`, {
               page: '1',
             }, tmdb(req, res))
                 .then((data) => Array.isArray(data.results) ?
@@ -7483,10 +7607,11 @@ export const evaluateBadges = onRequest(
         // Ici plutôt que dans `setMediaStatus` et `recordSwipes` : ces deux
         // fonctions écrivent sans lire, et leur faire tenir un compteur juste
         // demanderait de relire l'état de chaque film avant de l'écrire. Cette
-        // fonction, elle, a déjà la galerie entière en main, et le client
-        // l'appelle à l'ouverture puis à chaque changement de galerie
-        // (`BadgesViewModel.checkForNewAchievements`) : le compteur suit donc
-        // les ajouts de près, sans qu'aucun chemin d'écriture ait à y penser.
+        // fonction, elle, a déjà la galerie entière en main. L'app l'appelle
+        // quand un badge peut tomber, tous les vingt-cinq films, et à
+        // l'ouverture si la galerie a bougé depuis
+        // (`BadgesViewModel.needsEvaluation`) : le compteur peut retarder de
+        // quelques films jusqu'à l'ouverture suivante.
         //
         // Conditionné à l'existence du profil : tout le monde n'a pas réservé
         // de pseudo, et un `set` créerait ici un profil fantôme sans identité.
@@ -9225,12 +9350,13 @@ export const getPublicProfile = onRequest(
         const db = getAdmin().firestore();
         const targetGallery =
           db.collection('users').doc(targetUid).collection('gallery');
-        const [profileSnap, gallerySnap, seasonSnap, blockerSnap] =
+        const [profileSnap, gallerySnap, seasonSnap, blockerSnap, hallSnap] =
           await Promise.all([
             db.collection('publicProfiles').doc(targetUid).get(),
             filmsIn(targetGallery).get(),
             targetGallery.where('mediaType', '==', 'tv').get(),
             targetUid === uid ? null : blockRef(db, targetUid, uid).get(),
+            hallRef(db, targetUid).orderBy('addedAt').get(),
           ]);
 
         // Qui a été bloqué voit un profil introuvable. Le bloqueur, lui,
@@ -9331,6 +9457,12 @@ export const getPublicProfile = onRequest(
           galleryCount: docs.length,
           genres,
           posters,
+          // Des portraits et des noms : ce qu'il a vu de chacun reste à lui.
+          hallOfFame: hallSnap.docs.map((doc) => ({
+            personId: doc.get('personId'),
+            name: doc.get('name'),
+            profilePath: doc.get('profilePath') ?? null,
+          })),
         });
       } catch (error) {
         logger.error('getPublicProfile failed', {error});
@@ -9929,7 +10061,7 @@ const DEAD_TOKEN_ERRORS = new Set([
 
 type PushType =
   'suggestion' | 'suggestionAccepted' | 'recommendedSeen' | 'follower' |
-  'watchlistExpiry';
+  'watchlistExpiry' | 'artistRelease';
 
 /** Une notification, rédigée dans chacune des langues de l'app. */
 interface PushMessage {
@@ -15030,5 +15162,696 @@ export const expireWatchlists = onSchedule(
         }),
       });
       logger.info('expireWatchlists done', result);
+    },
+);
+
+/* ===================================================================== *
+ *  Mon hall of fame (voir `hall-of-fame.ts`)
+ * ===================================================================== */
+
+/** Artistes dans un hall, au plus. */
+const HALL_MAX = 100;
+/**
+ * Durée de vie d'une filmographie. La tâche du matin relit celles des halls :
+ * un jour et demi les couvre d'un passage à l'autre, même en retard.
+ */
+const ARTIST_TTL_MS = 36 * 3600 * 1000;
+/** Filmographies lues ou rebâties de front. */
+const ARTIST_CONCURRENCY = 5;
+/** Un film reste « nouveau » ce nombre de jours après sa sortie. */
+const HALL_FRESH_DAYS = 30;
+/** Sorties détaillées par artiste, avec titre et affiche. */
+const HALL_RELEASES_PER_ARTIST = 3;
+/** Films de la galerie lus pour les suggestions, les plus récents d'abord. */
+const HALL_SUGGEST_FILMS = 80;
+/** Personnes proposées au plus. */
+const HALL_SUGGESTIONS = 8;
+/** Durée de vie des suggestions d'un compte. */
+const HALL_SUGGEST_TTL_MS = 3 * 24 * 3600 * 1000;
+
+/**
+ * Le hall d'un compte.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte.
+ * @return {CollectionReference} `users/{uid}/hallOfFame`.
+ */
+function hallRef(db: Firestore, uid: string): CollectionReference {
+  return db.collection('users').doc(uid).collection('hallOfFame');
+}
+
+/**
+ * La filmographie d'une personne, rangée dans `artists/{personId}`.
+ * @param {Firestore} db Firestore.
+ * @param {number} personId La personne.
+ * @param {number} maxAgeMs Âge au-delà duquel elle est relue chez TMDB.
+ * @return {Promise<hallOfFame.Artist>} La filmographie. Lève si TMDB échoue
+ *   et que rien n'est rangé.
+ */
+async function artistOf(
+    db: Firestore, personId: number, maxAgeMs = ARTIST_TTL_MS,
+): Promise<hallOfFame.Artist> {
+  const ref = db.collection('artists').doc(String(personId));
+  const snap = await ref.get();
+  const known = snap.exists ? snap.get('artist') as hallOfFame.Artist : null;
+  const readAt = millisOf(snap.get('readAt')) ?? 0;
+  if (known && Date.now() - readAt < maxAgeMs) return known;
+
+  // En français quelle que soit la personne : TMDB rend alors les dates de
+  // sortie françaises, et rien de rangé ici ne s'affiche.
+  const ctx = {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE};
+  const fetch: hallOfFame.Fetch = (path, query) => tmdbGET(path, query, ctx);
+  try {
+    const person = await fetch(
+        `/person/${personId}`, {append_to_response: 'combined_credits'});
+    const artist = await hallOfFame.readArtist(
+        person, fetch, todayISO(), known);
+    await ref.set({artist, readAt: Timestamp.now()});
+    return artist;
+  } catch (error) {
+    // Une filmographie d'hier vaut mieux qu'un hall vide.
+    if (!known) throw error;
+    logger.warn('artist refresh failed', {personId, error});
+    return known;
+  }
+}
+
+/**
+ * Les titres qui comptent, tels que l'app les compare à sa galerie.
+ * @param {hallOfFame.Artist} artist La filmographie.
+ * @return {Object[]} Type, identifiant, saisons.
+ */
+function countedJSON(artist: hallOfFame.Artist): Record<string, unknown>[] {
+  return hallOfFame.countedTitles(artist, todayISO())
+      .map(({type, id, seasons}) => ({media_type: type, id, seasons}));
+}
+
+/**
+ * Les films d'un artiste sortis depuis un mois ou à venir, avec le titre et
+ * l'affiche dans la langue de la requête. Les plus proches d'aujourd'hui.
+ * @param {hallOfFame.Artist} artist La filmographie.
+ * @param {TMDBContext} ctx Jeton et langue.
+ * @return {Promise<Object[]>} Les sorties, la plus ancienne d'abord.
+ */
+async function artistReleases(
+    artist: hallOfFame.Artist, ctx: TMDBContext,
+): Promise<Record<string, unknown>[]> {
+  const today = todayISO();
+  const since = hallOfFame.shifted(today, -HALL_FRESH_DAYS);
+  const near = artist.titles
+      .filter((title) => title.type === 'movie' &&
+        title.date !== null && title.date >= since)
+      .sort((a, b) => (a.date as string) < (b.date as string) ? -1 : 1)
+      .slice(0, HALL_RELEASES_PER_ARTIST);
+  const found = await Promise.all(near.map(async (title) => {
+    try {
+      const film = await tmdbGET(`/movie/${title.id}`, {}, ctx);
+      return {
+        media_type: 'movie',
+        id: title.id,
+        title: film.title ?? '',
+        overview: film.overview || null,
+        poster_path: film.poster_path ?? null,
+        vote_average: film.vote_average ?? null,
+        vote_count: film.vote_count ?? null,
+        genre_ids: Array.isArray(film.genres) ?
+          (film.genres as {id: number}[]).map((genre) => genre.id) : [],
+        release_date: title.date,
+        kind: title.kind,
+        is_out: (title.date as string) <= today,
+      };
+    } catch (error) {
+      logger.warn('artist release failed', {id: title.id, error});
+      return null;
+    }
+  }));
+  return found.filter((row): row is NonNullable<typeof row> => row !== null);
+}
+
+/**
+ * Dit si un compte a vu tous les films et toutes les saisons d'un artiste.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte.
+ * @param {hallOfFame.Artist} artist La filmographie.
+ * @return {Promise<boolean>} Vrai si rien ne manque.
+ */
+async function hasSeenAll(
+    db: Firestore, uid: string, artist: hallOfFame.Artist,
+): Promise<boolean> {
+  const ids = hallOfFame.countedTitles(artist, todayISO())
+      .flatMap(hallOfFame.galleryIds);
+  if (ids.length === 0) return false;
+  const gallery = db.collection('users').doc(uid).collection('gallery');
+  const snaps = await db.getAll(
+      ...ids.map((id) => gallery.doc(id)), {fieldMask: ['mediaType']});
+  return snaps.every((snap) => snap.exists);
+}
+
+/** La page d'un acteur ou d'un réalisateur : sa filmographie, et le compte. */
+export const getArtist = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'GET') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        if (!await passesAppCheck(req, res)) return;
+        const id = positiveInt(Number(req.query.id));
+        if (id === null) {
+          res.status(400).json({error: 'invalid_id'});
+          return;
+        }
+
+        const [artist, data] = await Promise.all([
+          artistOf(getAdmin().firestore(), id),
+          tmdbGET(`/person/${id}`,
+              {append_to_response: 'combined_credits'}, tmdb(req, res)),
+        ]);
+        const combined = data.combined_credits as
+          {cast?: unknown; crew?: unknown} | undefined;
+        const cast = Array.isArray(combined?.cast) ? combined?.cast : [];
+        const directed = Array.isArray(combined?.crew) ?
+          (combined?.crew as {job?: unknown}[])
+              .filter((row) => row.job === 'Director') : [];
+        // Les rôles et les films réalisés dans une seule liste : un titre
+        // qui est les deux garde le nom du personnage.
+        const page = personCreditsJSON({
+          ...data, combined_credits: {cast: [...(cast ?? []), ...directed]},
+        });
+
+        const today = todayISO();
+        const counts = new Map(artist.titles
+            .map((title) => [`${title.type}-${title.id}`, title]));
+        res.status(200).json({
+          id,
+          name: page.name,
+          profile_path: page.profile_path,
+          gender: artist.gender,
+          role: artist.role,
+          credits: page.credits.map((credit) => {
+            const title = counts.get(`${credit.media_type}-${credit.id}`);
+            const out = title !== undefined &&
+              hallOfFame.isOut(title, today);
+            return {
+              ...credit,
+              release_date: title?.date ?? credit.release_date,
+              counted: out,
+              upcoming: title !== undefined && !out,
+              // Une date étrangère ne s'affiche pas comme la nôtre.
+              has_french_date: !!title?.date,
+              kind: title?.kind ?? 'theater',
+              seasons: title?.seasons ?? 0,
+            };
+          }),
+        });
+      } catch (error) {
+        if (sendTMDBError(error, res)) return;
+        logger.error('getArtist failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/** Personnes rendues par une recherche, au plus. */
+const SEARCH_ARTISTS_MAX = 15;
+
+/**
+ * Cherche des acteurs et des réalisateurs par leur nom, dans l'ordre de
+ * TMDB. Les autres métiers n'ont pas de page à ouvrir.
+ */
+export const searchArtists = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const raw = req.body?.query;
+        const query = typeof raw === 'string' ?
+          raw.trim().slice(0, SEARCH_TITLES_QUERY_MAX) : '';
+        if ([...query].length < 2) {
+          res.status(400).json({error: 'invalid_query'});
+          return;
+        }
+
+        const payload = await tmdbGET('/search/person',
+            {query, include_adult: 'false', page: '1'}, tmdb(req, res));
+        const people = Array.isArray(payload.results) ?
+          payload.results as Record<string, unknown>[] : [];
+        const results = people
+            .filter((person) => positiveInt(person.id) !== null &&
+              typeof person.name === 'string' && person.adult !== true &&
+              (person.known_for_department === 'Acting' ||
+                person.known_for_department === 'Directing'))
+            .slice(0, SEARCH_ARTISTS_MAX)
+            .map((person) => ({
+              id: person.id,
+              name: person.name,
+              profile_path: typeof person.profile_path === 'string' ?
+                person.profile_path : null,
+              gender: typeof person.gender === 'number' ? person.gender : 0,
+              role: person.known_for_department === 'Directing' ?
+                'director' : 'actor',
+              popularity: typeof person.popularity === 'number' ?
+                person.popularity : 0,
+              known_for: mediaRowsFromMulti(Array.isArray(person.known_for) ?
+                person.known_for as DiscoverRow[] : [])
+                  .filter((row) => !!row.title)
+                  .map(homeRowToJSON),
+            }));
+        res.status(200).json({results});
+      } catch (error) {
+        if (sendTMDBError(error, res)) return;
+        logger.error('searchArtists failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/**
+ * Le hall d'un compte : chaque artiste, les titres qui comptent, ses sorties.
+ *
+ * Le nombre de films vus n'est pas calculé ici. L'app tient la galerie en
+ * direct : elle fait le compte elle-même, juste après un « Vu ».
+ */
+export const getHallOfFame = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 120,
+      memory: '512MiB'},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const db = getAdmin().firestore();
+        const ctx = tmdb(req, res);
+        const snap = await hallRef(db, uid).orderBy('addedAt').get();
+        const entries = await mapWithConcurrency(
+            snap.docs, ARTIST_CONCURRENCY, async (doc) => {
+              const base = {
+                id: doc.get('personId'),
+                name: doc.get('name'),
+                profile_path: doc.get('profilePath') ?? null,
+                gender: doc.get('gender') ?? 0,
+                role: doc.get('role'),
+                is_complete: doc.get('completedAt') instanceof Timestamp,
+              };
+              try {
+                const artist = await artistOf(db, doc.get('personId'));
+                return {
+                  ...base,
+                  profile_path: artist.profilePath ?? base.profile_path,
+                  titles: countedJSON(artist),
+                  releases: await artistReleases(artist, ctx),
+                };
+              } catch (error) {
+                // Un artiste illisible garde son portrait, sans compte.
+                logger.warn('hall entry failed', {id: doc.id, error});
+                return {...base, titles: [], releases: []};
+              }
+            });
+        res.status(200).json({entries});
+      } catch (error) {
+        logger.error('getHallOfFame failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/**
+ * Fait entrer un artiste dans le hall, l'en retire, ou marque qu'on a vu
+ * tous ses films. Répéter la même demande ne change rien.
+ */
+export const updateHallOfFame = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const personId = positiveInt(req.body?.personId);
+        const action = oneOf(
+            req.body?.action, ['add', 'remove', 'complete'] as const);
+        if (personId === null || action === null) {
+          res.status(400).json({error: 'invalid_request'});
+          return;
+        }
+
+        const db = getAdmin().firestore();
+        const hall = hallRef(db, uid);
+        const ref = hall.doc(String(personId));
+        if (action === 'remove') {
+          await ref.delete();
+          res.status(200).json({ok: true});
+          return;
+        }
+
+        const artist = await artistOf(db, personId);
+        const complete = await hasSeenAll(db, uid, artist);
+        if (action === 'complete') {
+          // Le cadre ne se reprend pas : un nouveau film ne l'enlève pas.
+          const marked = await db.runTransaction(async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists) return false;
+            if (snap.get('completedAt') instanceof Timestamp) return true;
+            if (!complete) return false;
+            tx.update(ref, {completedAt: Timestamp.now()});
+            return true;
+          });
+          res.status(marked ? 200 : 409)
+              .json(marked ? {ok: true} : {error: 'not_complete'});
+          return;
+        }
+
+        const full = await db.runTransaction(async (tx) => {
+          const [snap, total] = await Promise.all([
+            tx.get(ref), tx.get(hall.count()),
+          ]);
+          if (snap.exists) return false;
+          if (total.data().count >= HALL_MAX) return true;
+          const now = Timestamp.now();
+          tx.set(ref, {
+            personId,
+            name: artist.name,
+            profilePath: artist.profilePath,
+            gender: artist.gender,
+            role: artist.role,
+            addedAt: now,
+            completedAt: complete ? now : null,
+          });
+          return false;
+        });
+        if (full) {
+          res.status(409).json({error: 'hall_full'});
+          return;
+        }
+        res.status(200).json({entry: {
+          id: personId,
+          name: artist.name,
+          profile_path: artist.profilePath,
+          gender: artist.gender,
+          role: artist.role,
+          is_complete: complete,
+          titles: countedJSON(artist),
+          releases: await artistReleases(artist, tmdb(req, res)),
+        }});
+      } catch (error) {
+        if (sendTMDBError(error, res)) return;
+        logger.error('updateHallOfFame failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/**
+ * Les personnes qui reviennent le plus dans la galerie, pas encore dans le
+ * hall : « Tu regardes souvent leurs films ».
+ *
+ * Le classement est gardé quelques jours dans `limits/hallSuggestions` : il
+ * demande le générique de dizaines de films. Ce qui est déjà dans le hall est
+ * retiré à chaque appel.
+ */
+export const getArtistSuggestions = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 120,
+      memory: '512MiB'},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const db = getAdmin().firestore();
+        const userRef = db.collection('users').doc(uid);
+        const cacheRef = userRef.collection('limits').doc('hallSuggestions');
+        const [hallSnap, cacheSnap] = await Promise.all([
+          hallRef(db, uid).select().get(), cacheRef.get(),
+        ]);
+        const inHall = new Set(hallSnap.docs.map((doc) => Number(doc.id)));
+
+        let ids = cacheSnap.get('ids') as number[] | undefined;
+        const age = Date.now() - (millisOf(cacheSnap.get('at')) ?? 0);
+        if (!ids || age > HALL_SUGGEST_TTL_MS) {
+          const films = (await filmsIn(userRef.collection('gallery'))
+              .select('tmdbId', 'addedAt', 'dislikedAt').get()).docs
+              .filter((doc) => !(doc.get('dislikedAt') instanceof Timestamp))
+              .sort((a, b) => (millisOf(b.get('addedAt')) ?? 0) -
+                (millisOf(a.get('addedAt')) ?? 0))
+              .slice(0, HALL_SUGGEST_FILMS);
+          const ctx = {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE};
+          const credits = await mapWithConcurrency(
+              films, TASTE_INDEX_CONCURRENCY, (doc) =>
+                tmdbGET(`/movie/${doc.get('tmdbId')}/credits`, {}, ctx)
+                    .catch(() => ({})));
+          // Le double de ce qu'on montre : ceux qu'on ajoute laissent leur
+          // place aux suivants sans refaire le calcul.
+          ids = hallOfFame.recurringArtists(credits, HALL_SUGGESTIONS * 2)
+              .map((person) => person.id);
+          await cacheRef.set({ids, at: Timestamp.now()});
+        }
+
+        const wanted = ids.filter((id) => !inHall.has(id))
+            .slice(0, HALL_SUGGESTIONS);
+        const artists = await mapWithConcurrency(
+            wanted, ARTIST_CONCURRENCY, (id) =>
+              artistOf(db, id).catch(() => null));
+        res.status(200).json({suggestions: artists
+            .filter((artist): artist is hallOfFame.Artist => artist !== null)
+            .map((artist) => ({
+              id: artist.personId,
+              name: artist.name,
+              profile_path: artist.profilePath,
+              gender: artist.gender,
+              role: artist.role,
+              titles: countedJSON(artist),
+            }))});
+      } catch (error) {
+        logger.error('getArtistSuggestions failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/** Comptes prévenus de front. */
+const ACCOUNT_PUSH_CONCURRENCY = 10;
+
+/** Un artiste attendu par un compte, et l'un de ses films du jour. */
+interface AwaitedRelease {
+  uid: string;
+  addedAt: number;
+  artist: hallOfFame.Artist;
+  title: hallOfFame.ArtistTitle;
+}
+
+/**
+ * Annonce une sortie à un compte, une seule fois par film, même si plusieurs
+ * de ses artistes y sont ou si la tâche est rejouée.
+ * @param {Firestore} db Firestore.
+ * @param {AwaitedRelease} release Le film et l'artiste qui le porte.
+ * @param {Record<string, unknown>} film La fiche en français.
+ * @param {string} englishTitle Le titre en anglais.
+ * @return {Promise<boolean>} Vrai si l'annonce est partie.
+ */
+async function announceRelease(
+    db: Firestore, release: AwaitedRelease, film: Record<string, unknown>,
+    englishTitle: string,
+): Promise<boolean> {
+  const {uid, artist, title} = release;
+  const userRef = db.collection('users').doc(uid);
+  const entryId = `movie-${title.id}`;
+  // Vu en avant-première : il n'y a plus rien à annoncer.
+  const seen = await userRef.collection('gallery').doc(entryId).get();
+  if (seen.exists) return false;
+
+  // Marqué avant l'envoi : une notification perdue vaut mieux que deux.
+  const sentRef = userRef.collection('limits').doc('hallReleases');
+  const fresh = await db.runTransaction(async (tx) => {
+    const films = (await tx.get(sentRef)).get('films') ?? {};
+    if (films[title.id] !== undefined) return false;
+    tx.set(sentRef, {films: {[title.id]: todayISO()}}, {merge: true});
+    return true;
+  });
+  if (!fresh) return false;
+
+  const frenchTitle = typeof film.title === 'string' ? film.title : '';
+  await notify(uid, {
+    type: 'artistRelease',
+    fromUid: null,
+    text: hallOfFame.releaseText(
+        artist.name, {fr: frenchTitle, en: englishTitle}, title.kind),
+    data: {
+      type: 'artistRelease',
+      route: 'item',
+      item: pushItemJSON({
+        id: entryId, mediaType: 'movie', tmdbId: title.id, title: frenchTitle,
+        posterPath: film.poster_path as string | null,
+        releaseDate: title.date,
+      }),
+    },
+    threadId: 'hall-of-fame',
+    collapseId: `release-${title.id}`,
+  });
+  return true;
+}
+
+/**
+ * Chaque matin : relit la filmographie des artistes présents dans au moins un
+ * hall, et annonce les films qui sortent aujourd'hui en France.
+ *
+ * À 10 h, après la nuit des notifications et avant les films de
+ * l'après-midi.
+ */
+export const announceArtistReleases = onSchedule(
+    {
+      schedule: 'every day 10:00',
+      timeZone: 'Europe/Paris',
+      secrets: [tmdbApiKey],
+      timeoutSeconds: 1800,
+      memory: '512MiB',
+      retryCount: 2,
+    },
+    async () => {
+      const db = getAdmin().firestore();
+      const halls = await db.collectionGroup('hallOfFame')
+          .select('personId', 'addedAt').get();
+      const fans = new Map<number, {uid: string; addedAt: number}[]>();
+      for (const doc of halls.docs) {
+        const uid = doc.ref.parent.parent?.id;
+        const personId = positiveInt(doc.get('personId'));
+        if (!uid || personId === null) continue;
+        const list = fans.get(personId) ?? [];
+        list.push({uid, addedAt: millisOf(doc.get('addedAt')) ?? 0});
+        fans.set(personId, list);
+      }
+
+      const today = todayISO();
+      const awaited: AwaitedRelease[] = [];
+      await mapWithConcurrency(
+          [...fans.keys()], ARTIST_CONCURRENCY, async (personId) => {
+            try {
+              // Relue même récente : la date d'un film bouge jusqu'au bout.
+              const artist = await artistOf(db, personId, 0);
+              for (const title of artist.titles) {
+                if (title.type !== 'movie' || title.date !== today) continue;
+                for (const fan of fans.get(personId) ?? []) {
+                  awaited.push({...fan, artist, title});
+                }
+              }
+            } catch (error) {
+              logger.warn('artist release check failed', {personId, error});
+            }
+          });
+
+      // Un film, une annonce : au nom du réalisateur s'il est dans le hall,
+      // sinon du premier acteur ajouté.
+      awaited.sort((a, b) =>
+        Number(b.artist.role === 'director') -
+          Number(a.artist.role === 'director') || a.addedAt - b.addedAt);
+      const chosen = new Map<string, AwaitedRelease>();
+      for (const release of awaited) {
+        const key = `${release.uid}-${release.title.id}`;
+        if (!chosen.has(key)) chosen.set(key, release);
+      }
+
+      const token = tmdbApiKey.value();
+      const sent = await mapWithConcurrency(
+          [...chosen.values()], ACCOUNT_PUSH_CONCURRENCY, async (release) => {
+            try {
+              const path = `/movie/${release.title.id}`;
+              const [french, english] = await Promise.all([
+                tmdbGET(path, {}, {token, language: DEFAULT_LANGUAGE}),
+                tmdbGET(path, {}, {token, language: 'en-US'}),
+              ]);
+              return await announceRelease(
+                  db, release, french, String(english.title ?? ''));
+            } catch (error) {
+              logger.warn('release announce failed',
+                  {uid: release.uid, film: release.title.id, error});
+              return false;
+            }
+          });
+      logger.info('announceArtistReleases done', {
+        artists: fans.size, releases: chosen.size,
+        announced: sent.filter(Boolean).length,
+      });
+    },
+);
+
+/* ===================================================================== *
+ *  Le service unique
+ * ===================================================================== */
+
+/**
+ * Les lectures des écrans, et le rangement d'un film (`setmediastatus`), par
+ * leur nom dans l'adresse (`/gethomerows`).
+ *
+ * Chaque fonction exportée est un serveur à elle seule, qui s'éteint quand
+ * personne ne l'appelle : ouvrir l'accueil puis une fiche attendait deux
+ * démarrages de deux à trois secondes. Réunies, elles se tiennent éveillées
+ * l'une l'autre et partagent leur cache.
+ *
+ * `setmediastatus` y est parce qu'on l'attend, le doigt sur « Vu », juste
+ * après avoir ouvert une fiche : le service est alors éveillé. Les autres
+ * écritures restent à part, comme ce qui charge la carte des films en
+ * mémoire (CinéMatch, les planches de goût). Les fonctions d'origine restent
+ * déployées pour les versions de l'app déjà installées.
+ *
+ * Ajouter une ligne ici demande la même dans `APIEndpoints.apiRoutes`,
+ * côté app, une fois le backend déployé.
+ */
+const API_ROUTES: ReadonlyMap<
+  string, (req: Request, res: Response) => void | Promise<void>
+> = new Map([
+  ['gethomerows', getHomeRows],
+  ['getpopularmovies', getPopularMovies],
+  ['getmoviegenres', getMovieGenres],
+  ['getmovieproviders', getMovieProviders],
+  ['getmoviedetails', getMovieDetails],
+  ['gettvdetails', getTvDetails],
+  ['gettvseason', getTvSeason],
+  ['getcollection', getCollection],
+  ['getartist', getArtist],
+  ['searchartists', searchArtists],
+  ['gethalloffame', getHallOfFame],
+  ['getartistsuggestions', getArtistSuggestions],
+  ['searchtitles', searchTitles],
+  ['browsetitles', browseTitles],
+  ['getswipefeed', getSwipeFeed],
+  ['getdecksheet', getDeckSheet],
+  ['getprobegrid', getProbeGrid],
+  ['getdoors', getDoors],
+  ['getpublicprofile', getPublicProfile],
+  ['getpublicgallery', getPublicGallery],
+  ['getfollowsuggestions', getFollowSuggestions],
+  ['getsuggestiontargets', getSuggestionTargets],
+  ['listprofiles', listProfiles],
+  ['getblockedusers', getBlockedUsers],
+  ['setmediastatus', setMediaStatus],
+]);
+
+export const api = onRequest(
+    // La mémoire et le délai des plus gourmandes d'entre elles.
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 120,
+      memory: '1GiB'},
+    async (req: Request, res: Response) => {
+      const route = API_ROUTES.get(req.path.replace(/^\/+|\/+$/g, ''));
+      if (!route) {
+        res.status(404).json({error: 'unknown_route'});
+        return;
+      }
+      await route(req, res);
     },
 );

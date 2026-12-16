@@ -122,6 +122,14 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
+      // Mon hall of fame : écrit par updateHallOfFame, rendu par
+      // getHallOfFame avec les filmographies. Les autres le lisent par
+      // getPublicProfile, qui respecte les blocages.
+      match /hallOfFame/{personId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
       // Les compteurs du serveur (recommandations, signalements,
       // notifications du jour) : fermés, sans quoi on pourrait les remettre
       // à zéro.
@@ -140,6 +148,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /deviceTokens/{deviceId} {
+      allow read, write: if false;
+    }
+    // Les filmographies lues chez TMDB, communes à tous les comptes.
+    match /artists/{personId} {
+      allow read, write: if false;
+    }
+    // Les réponses de TMDB gardées pour toutes les instances.
+    match /tmdbCache/{entryId} {
       allow read, write: if false;
     }
     match /notificationLog/{entryId} {
