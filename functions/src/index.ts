@@ -2189,12 +2189,17 @@ const DECEPTIONS_GRID_SIZE = 12;
  * Pas de « Tes déceptions » : le moteur des séries ne lit pas les « Pas
  * aimé », l'étape n'y apprendrait rien.
  *
- * Moins que pour les films, et pour deux raisons. On regarde bien moins de
- * séries que de films : un cinéphile en connaît rarement plus de trente. Et
- * les goûts de cinéma servent d'a priori au moteur des séries tant que leur
- * profil est mince : il n'a pas besoin de cent séries pour savoir où chercher.
+ * Moins que pour les films : on regarde bien moins de séries, un cinéphile en
+ * connaît rarement plus de trente.
+ *
+ * Quinze séries jusqu'au 17 décembre 2026, dix depuis. Le moteur ne lit le
+ * goût que dans les coups de cœur : mesuré sur le catalogue avec des galeries
+ * simulées, dix séries et quatre cœurs classent aussi bien que quinze et
+ * quatre. Plus bas, c'est l'écran « Plutôt du côté de… » qui manque de séries
+ * proches (affiché 72 % du temps à dix, 64 % à huit, 45 % à six). Les quatre
+ * cœurs restent : à trois, « Peu importe » perd 7 % du goût retrouvé.
  */
-const SERIES_DOOR_MEMOIRE_TARGET = 15;
+const SERIES_DOOR_MEMOIRE_TARGET = 10;
 const SERIES_DOOR_EVENTAIL_TARGET = 4;
 const SERIES_DOOR_COEUR_TARGET = 4;
 
