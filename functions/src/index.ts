@@ -6475,9 +6475,18 @@ export const getHomeRows = onRequest(
             ),
             tmdb(req, res),
         );
-        const seeded = await servableRows(db, seededRaw, tmdb(req, res));
+        const [seeded, hallRow] = await Promise.all([
+          servableRows(db, seededRaw, tmdb(req, res)),
+          // Une rangée de plus ne doit jamais coûter l'accueil.
+          (req.body as Record<string, unknown> | undefined)?.hall === true ?
+            hallHomeRow(db, uid, declared, tmdb(req, res)).catch((error) => {
+              logger.warn('hall home row failed', {error});
+              return [];
+            }) : [],
+        ]);
 
         res.status(200).json({
+          hall_of_fame: hallRow,
           in_theaters: cleanHomeRow(rankedTheaters, declared, noExclusion)
               .map(homeRowToJSON),
           trending: trendingRow.map(homeRowToJSON),
@@ -9261,6 +9270,64 @@ export const getSuggestionTargets = onRequest(
     },
 );
 
+/**
+ * Pour un ami donné : lesquels de mes films a-t-il déjà vus, lesquels lui
+ * ai-je déjà recommandés.
+ *
+ * L'inverse de `getSuggestionTargets`, pour qui part de l'ami. Sa galerie
+ * reste à lui : seuls les films que j'ai vus aussi sortent, et rien ne dit
+ * ce qu'il en a pensé.
+ */
+export const getFriendFilms = onRequest(
+    {invoker: 'public', timeoutSeconds: 60},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+        const targetUid = readTargetUid(req, res, uid);
+        if (!targetUid) return;
+
+        const db = getAdmin().firestore();
+        const userRef = db.collection('users').doc(uid);
+        const targetRef = db.collection('users').doc(targetUid);
+        const [following, blocked, blocker] = await Promise.all([
+          userRef.collection('following').doc(targetUid).get(),
+          blockRef(db, targetUid, uid).get(),
+          blockRef(db, uid, targetUid).get(),
+        ]);
+        if (blocked.exists || blocker.exists) {
+          res.status(404).json({error: 'target_not_found'});
+          return;
+        }
+        if (!following.exists) {
+          res.status(403).json({error: 'not_following'});
+          return;
+        }
+
+        const [mine, theirs, sent] = await Promise.all([
+          filmsIn(userRef.collection('gallery')).select().get(),
+          filmsIn(targetRef.collection('gallery')).select().get(),
+          targetRef.collection('suggestions')
+              .where('fromUid', '==', uid).select().get(),
+        ]);
+        const own = new Set(mine.docs.map((doc) => doc.id));
+        const prefix = `${uid}_`.length;
+        res.status(200).json({
+          seen: theirs.docs.map((doc) => doc.id).filter((id) => own.has(id)),
+          suggested: sent.docs.map((doc) => doc.id.slice(prefix))
+              .filter((id) => own.has(id)),
+        });
+      } catch (error) {
+        logger.error('getFriendFilms failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
 /** Affiches renvoyées avec un profil public — un aperçu, pas la galerie. */
 const PUBLIC_PROFILE_POSTERS = 12;
 /** Genres détaillés sur l'ADN cinéphile ; le reste tombe dans « Autres ». */
@@ -9288,6 +9355,17 @@ export const recordRuntime = onDocumentWritten(
     async (event) => {
       const after = event.data?.after;
       const entry = after?.data() as watchTime.WatchEntry | undefined;
+      const {uid, entryId} = event.params;
+      if (after && !entry && entryId.startsWith('movie-')) {
+        // Un film retiré de la galerie quitte le top 10 : remis plus tard, il
+        // n'y revient pas de lui-même.
+        await topFilmsRef(getAdmin().firestore(), uid)
+            .update({ids: FieldValue.arrayRemove(entryId)})
+            .catch((error) => {
+              // 5 : NOT_FOUND. Ce compte n'a pas de top 10.
+              if ((error as {code?: unknown}).code !== 5) throw error;
+            });
+      }
       // Un retrait, ou l'écriture que cette fonction vient de faire.
       if (!after || !entry || !watchTime.needsRuntime(entry)) return;
 
@@ -9326,6 +9404,96 @@ export const recordRuntime = onDocumentWritten(
 );
 
 /**
+ * Un film de la galerie, avec de quoi ouvrir sa fiche (identifiant TMDB,
+ * date, genres, note). Une app plus ancienne ignore ces champs.
+ * @param {DocumentSnapshot} doc L'entrée de galerie.
+ * @return {Object} Ce que le profil public en montre.
+ */
+function publicFilmJSON(doc: DocumentSnapshot): Record<string, unknown> {
+  const read = (key: string, type: string): unknown =>
+    typeof doc.get(key) === type ? doc.get(key) : null;
+  const genreIds = doc.get('genreIds');
+  return {
+    posterPath: read('posterPath', 'string'),
+    title: read('title', 'string'),
+    tmdbId: read('tmdbId', 'number'),
+    releaseDate: read('releaseDate', 'string'),
+    genreIds: Array.isArray(genreIds) ?
+      genreIds.filter((id) => typeof id === 'number') : [],
+    voteAverage: read('voteAverage', 'number'),
+  };
+}
+
+/** Films dans un top, au plus. */
+const TOP_FILMS_MAX = 10;
+
+/**
+ * Le top 10 d'un compte : `{ids: ['movie-27205', …]}`, dans l'ordre. Dans
+ * `preferences`, que son propriétaire lit et que lui seul écrit, ici.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte.
+ * @return {DocumentReference} `preferences/topFilms`.
+ */
+function topFilmsRef(db: Firestore, uid: string): DocumentReference {
+  return db.collection('users').doc(uid)
+      .collection('preferences').doc('topFilms');
+}
+
+/**
+ * Les films d'un top 10.
+ * @param {DocumentSnapshot} snap `preferences/topFilms`.
+ * @return {string[]} Identifiants de galerie, dans l'ordre.
+ */
+function readTopFilms(snap: DocumentSnapshot): string[] {
+  const ids = snap.get('ids');
+  return Array.isArray(ids) ?
+    ids.filter((id): id is string => typeof id === 'string') : [];
+}
+
+/**
+ * Enregistre le top 10 : des films de sa galerie, dans l'ordre. Une liste
+ * vide l'efface.
+ */
+export const setTopFilms = onRequest(
+    {invoker: 'public', timeoutSeconds: 20},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const ids = req.body?.ids as unknown;
+        if (!Array.isArray(ids) || ids.length > TOP_FILMS_MAX ||
+          new Set(ids).size !== ids.length ||
+          !ids.every((id) => typeof id === 'string' &&
+            /^movie-\d{1,10}$/.test(id))) {
+          res.status(400).json({error: 'invalid_request'});
+          return;
+        }
+        const db = getAdmin().firestore();
+        const gallery = db.collection('users').doc(uid).collection('gallery');
+        const missing = await db.runTransaction(async (tx) => {
+          const films = ids.length === 0 ? [] : await tx.getAll(
+              ...(ids as string[]).map((id) => gallery.doc(id)));
+          if (films.some((doc) => !doc.exists ||
+            doc.get('dislikedAt') instanceof Timestamp)) return true;
+          if (ids.length === 0) tx.delete(topFilmsRef(db, uid));
+          else tx.set(topFilmsRef(db, uid), {ids, updatedAt: Timestamp.now()});
+          return false;
+        });
+        res.status(missing ? 409 : 200)
+            .json(missing ? {error: 'not_in_gallery'} : {ok: true});
+      } catch (error) {
+        logger.error('setTopFilms failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/**
  * Le profil public d'un utilisateur, enrichi de quoi décider de le suivre.
  *
  * La galerie d'autrui n'est jamais exposée telle quelle — les règles
@@ -9355,14 +9523,16 @@ export const getPublicProfile = onRequest(
         const db = getAdmin().firestore();
         const targetGallery =
           db.collection('users').doc(targetUid).collection('gallery');
-        const [profileSnap, gallerySnap, seasonSnap, blockerSnap, hallSnap] =
-          await Promise.all([
-            db.collection('publicProfiles').doc(targetUid).get(),
-            filmsIn(targetGallery).get(),
-            targetGallery.where('mediaType', '==', 'tv').get(),
-            targetUid === uid ? null : blockRef(db, targetUid, uid).get(),
-            hallRef(db, targetUid).orderBy('addedAt').get(),
-          ]);
+        const [
+          profileSnap, gallerySnap, seasonSnap, blockerSnap, hallSnap, topSnap,
+        ] = await Promise.all([
+          db.collection('publicProfiles').doc(targetUid).get(),
+          filmsIn(targetGallery).get(),
+          targetGallery.where('mediaType', '==', 'tv').get(),
+          targetUid === uid ? null : blockRef(db, targetUid, uid).get(),
+          hallRef(db, targetUid).orderBy('addedAt').get(),
+          topFilmsRef(db, targetUid).get(),
+        ]);
 
         // Qui a été bloqué voit un profil introuvable. Le bloqueur, lui,
         // voit encore le profil qu'il a bloqué : c'est de là qu'il débloque.
@@ -9417,35 +9587,18 @@ export const getPublicProfile = onRequest(
         // porte de quoi ouvrir la fiche du film (identifiant TMDB, date,
         // genres, note) ; une app plus ancienne ignore ces champs.
         const posters = liked
-            .map((doc) => ({
-              posterPath: doc.get('posterPath') as string | null,
-              title: doc.get('title') as string | null,
-              tmdbId: doc.get('tmdbId'),
-              releaseDate: doc.get('releaseDate'),
-              genreIds: doc.get('genreIds'),
-              voteAverage: doc.get('voteAverage'),
-              addedAt: doc.get('addedAt'),
-            }))
-            .filter((row) => !!row.posterPath)
-            .sort((a, b) => {
-              const ta = a.addedAt instanceof Timestamp ?
-                a.addedAt.toMillis() : 0;
-              const tb = b.addedAt instanceof Timestamp ?
-                b.addedAt.toMillis() : 0;
-              return tb - ta;
-            })
+            .filter((doc) => !!doc.get('posterPath'))
+            .sort((a, b) => (millisOf(b.get('addedAt')) ?? 0) -
+              (millisOf(a.get('addedAt')) ?? 0))
             .slice(0, PUBLIC_PROFILE_POSTERS)
-            .map((row) => ({
-              posterPath: row.posterPath,
-              title: row.title,
-              tmdbId: typeof row.tmdbId === 'number' ? row.tmdbId : null,
-              releaseDate: typeof row.releaseDate === 'string' ?
-                row.releaseDate : null,
-              genreIds: Array.isArray(row.genreIds) ?
-                row.genreIds.filter((id) => typeof id === 'number') : [],
-              voteAverage: typeof row.voteAverage === 'number' ?
-                row.voteAverage : null,
-            }));
+            .map(publicFilmJSON);
+        // Son top 10, dans son ordre. Un film retiré de la galerie ou passé
+        // « pas aimé » n'en est plus.
+        const byId = new Map(liked.map((doc) => [doc.id, doc]));
+        const topFilms = readTopFilms(topSnap).flatMap((id) => {
+          const doc = byId.get(id);
+          return doc ? [publicFilmJSON(doc)] : [];
+        });
 
         res.status(200).json({
           uid: targetUid,
@@ -9462,8 +9615,10 @@ export const getPublicProfile = onRequest(
           galleryCount: docs.length,
           genres,
           posters,
+          topFilms,
           // Des portraits et des noms : ce qu'il a vu de chacun reste à lui.
-          hallOfFame: hallSnap.docs.map((doc) => ({
+          hallOfFame: hallSnap.docs.filter((doc) =>
+            doc.get('hidden') !== true).map((doc) => ({
             personId: doc.get('personId'),
             name: doc.get('name'),
             profilePath: doc.get('profilePath') ?? null,
@@ -15174,8 +15329,6 @@ export const expireWatchlists = onSchedule(
  *  Mon hall of fame (voir `hall-of-fame.ts`)
  * ===================================================================== */
 
-/** Artistes dans un hall, au plus. */
-const HALL_MAX = 100;
 /**
  * Durée de vie d'une filmographie. La tâche du matin relit celles des halls :
  * un jour et demi les couvre d'un passage à l'autre, même en retard.
@@ -15187,12 +15340,33 @@ const ARTIST_CONCURRENCY = 5;
 const HALL_FRESH_DAYS = 30;
 /** Sorties détaillées par artiste, avec titre et affiche. */
 const HALL_RELEASES_PER_ARTIST = 3;
-/** Films de la galerie lus pour les suggestions, les plus récents d'abord. */
-const HALL_SUGGEST_FILMS = 80;
-/** Personnes proposées au plus. */
-const HALL_SUGGESTIONS = 8;
-/** Durée de vie des suggestions d'un compte. */
-const HALL_SUGGEST_TTL_MS = 3 * 24 * 3600 * 1000;
+/** Filmographie d'un artiste proche du hall : elle bouge peu. */
+const NEAR_TTL_MS = 7 * 24 * 3600 * 1000;
+/**
+ * Temps accordé à un passage pour interroger TMDB. La première fois, une
+ * galerie de 400 films demande un millier d'appels : 37 secondes d'attente,
+ * mesurées le 17 décembre 2026. Passé ce délai, on rend ce qu'on a trouvé
+ * avec `partial`, et l'app demande la suite.
+ */
+const HALL_PASS_MS = 4000;
+/** Dont, pour les génériques : il en reste pour trouver des artistes. */
+const HALL_FILMS_MS = 2000;
+/** Génériques lus de front : des réponses légères. */
+const HALL_FILMS_AT_ONCE = 30;
+/** Personnes lues de front : des réponses lourdes, sur un processeur. */
+const HALL_PEOPLE_AT_ONCE = 16;
+/** Filmographies anciennes relues au plus en un passage. */
+const HALL_REFRESH_PER_PASS = 8;
+/** Entrées du hall dont on lit les sorties de front. */
+const HALL_ENTRIES_AT_ONCE = 20;
+/** Artistes « bientôt » rendus au plus. */
+const HALL_NEAR_MAX = 60;
+/** Les estimations se refont au bout d'un mois. */
+const HALL_FAR_TTL_MS = 30 * 24 * 3600 * 1000;
+/** Artistes du hall qui nourrissent la rangée de l'accueil, au plus. */
+const HALL_HOME_ARTISTS = 30;
+/** Artistes vérifiés ou comptés en une requête, au plus. */
+const HALL_IDS_MAX = 20;
 
 /**
  * Le hall d'un compte.
@@ -15202,6 +15376,93 @@ const HALL_SUGGEST_TTL_MS = 3 * 24 * 3600 * 1000;
  */
 function hallRef(db: Firestore, uid: string): CollectionReference {
   return db.collection('users').doc(uid).collection('hallOfFame');
+}
+
+/** Une filmographie rangée, et quand elle a été lue. */
+interface StoredArtist {
+  artist: hallOfFame.Artist;
+  readAt: number;
+}
+
+/**
+ * Relit une filmographie rangée.
+ * @param {DocumentSnapshot} snap `artists/{personId}`.
+ * @return {StoredArtist | null} La filmographie, ou null.
+ */
+function readStoredArtist(snap: DocumentSnapshot): StoredArtist | null {
+  const artist = snap.get('artist') as hallOfFame.Artist | undefined;
+  return artist ? {artist, readAt: millisOf(snap.get('readAt')) ?? 0} : null;
+}
+
+/**
+ * Des filmographies rangées, en un seul aller-retour.
+ * @param {Firestore} db Firestore.
+ * @param {number[]} ids Les personnes.
+ * @return {Promise<Map<number, StoredArtist>>} Celles qu'on a.
+ */
+async function storedArtists(
+    db: Firestore, ids: number[],
+): Promise<Map<number, StoredArtist>> {
+  const found = new Map<number, StoredArtist>();
+  if (ids.length === 0) return found;
+  const artists = db.collection('artists');
+  const snaps = await db.getAll(...ids.map((id) => artists.doc(String(id))));
+  for (const snap of snaps) {
+    const stored = readStoredArtist(snap);
+    if (stored) found.set(Number(snap.id), stored);
+  }
+  return found;
+}
+
+/**
+ * Une lecture TMDB qui ne passe pas par le cache en mémoire.
+ *
+ * Pour les lectures de masse dont on range le résultat : un premier hall en
+ * demande un millier, et le cache n'a que 300 places. Il y perdait les listes
+ * de l'accueil et les fiches, que tout le monde attendait ensuite de nouveau.
+ * @param {string} path Chemin TMDB.
+ * @param {Record<string, string>} query Paramètres.
+ * @return {Promise<Record<string, unknown>>} La réponse, en français.
+ */
+function tmdbOnce(
+    path: string, query: Record<string, string>,
+): Promise<Record<string, unknown>> {
+  const params = new URLSearchParams({language: DEFAULT_LANGUAGE, ...query});
+  return tmdbFetch(`${TMDB_BASE}${path}?${params}`, tmdbApiKey.value());
+}
+
+/** La filmographie et les données de la personne en une réponse. */
+const PERSON_QUERY = {append_to_response: 'combined_credits'};
+
+/**
+ * Lit une filmographie chez TMDB et la range.
+ * @param {Firestore} db Firestore.
+ * @param {number} personId La personne.
+ * @param {?hallOfFame.Artist} known La version rangée.
+ * @param {Object} person Sa page TMDB en français, si on l'a déjà.
+ * @return {Promise<hallOfFame.Artist>} La filmographie. Lève si TMDB échoue
+ *   et que rien n'est rangé.
+ */
+async function buildArtist(
+    db: Firestore, personId: number, known: hallOfFame.Artist | null,
+    person?: Record<string, unknown>,
+): Promise<hallOfFame.Artist> {
+  try {
+    // En français quelle que soit la personne : TMDB rend alors les dates de
+    // sortie françaises, et rien de rangé ici ne s'affiche.
+    const artist = await hallOfFame.readArtist(
+        person ?? await tmdbGET(`/person/${personId}`, PERSON_QUERY,
+            {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE}),
+        tmdbOnce, todayISO(), known);
+    await db.collection('artists').doc(String(personId))
+        .set({artist, readAt: Timestamp.now()});
+    return artist;
+  } catch (error) {
+    // Une filmographie d'hier vaut mieux qu'un hall vide.
+    if (!known) throw error;
+    logger.warn('artist refresh failed', {personId, error});
+    return known;
+  }
 }
 
 /**
@@ -15215,28 +15476,80 @@ function hallRef(db: Firestore, uid: string): CollectionReference {
 async function artistOf(
     db: Firestore, personId: number, maxAgeMs = ARTIST_TTL_MS,
 ): Promise<hallOfFame.Artist> {
-  const ref = db.collection('artists').doc(String(personId));
-  const snap = await ref.get();
-  const known = snap.exists ? snap.get('artist') as hallOfFame.Artist : null;
-  const readAt = millisOf(snap.get('readAt')) ?? 0;
-  if (known && Date.now() - readAt < maxAgeMs) return known;
+  const stored = readStoredArtist(
+      await db.collection('artists').doc(String(personId)).get());
+  if (stored && Date.now() - stored.readAt < maxAgeMs) return stored.artist;
+  return buildArtist(db, personId, stored?.artist ?? null);
+}
 
-  // En français quelle que soit la personne : TMDB rend alors les dates de
-  // sortie françaises, et rien de rangé ici ne s'affiche.
-  const ctx = {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE};
-  const fetch: hallOfFame.Fetch = (path, query) => tmdbGET(path, query, ctx);
+/**
+ * Ce que le hall tire de TMDB et garde pour tous les comptes, dans
+ * `tmdbCache` : les personnes d'un film (`leads-{film}`), les titres d'une
+ * personne au plus large (`rough-{personne}`). Deux comptes ont vu les mêmes
+ * films connus : le second n'a presque plus rien à demander.
+ *
+ * Rangés dans cette collection pour sa règle d'effacement (`expireAt`) et
+ * son champ sans index (`body`).
+ */
+type HallShared = 'leads' | 'rough';
+
+/** Un générique ne bouge plus ; une carrière avance de quelques films. */
+const HALL_SHARED_MS: Readonly<Record<HallShared, number>> = {
+  leads: 90 * 24 * 3600 * 1000,
+  rough: 30 * 24 * 3600 * 1000,
+};
+
+/**
+ * Relit ce qui est gardé pour tous, en un seul aller-retour.
+ * @param {Firestore} db Firestore.
+ * @param {HallShared} kind Génériques ou titres.
+ * @param {Array} ids Films ou personnes.
+ * @return {Promise<Map>} Les listes gardées.
+ */
+async function readHallShared<T>(
+    db: Firestore, kind: HallShared, ids: (string | number)[],
+): Promise<Map<string, T[]>> {
+  const found = new Map<string, T[]>();
+  if (ids.length === 0) return found;
+  const store = db.collection('tmdbCache');
+  const snaps = await db.getAll(...ids.map((id) => store.doc(`${kind}-${id}`)));
+  snaps.forEach((snap, index) => {
+    // Firestore efface avec un jour ou deux de retard.
+    const isKept = (millisOf(snap.get('expireAt')) ?? 0) > Date.now();
+    if (isKept) found.set(String(ids[index]), JSON.parse(snap.get('body')));
+  });
+  return found;
+}
+
+/** Écritures par lot : la limite de Firestore est à 500. */
+const HALL_BATCH = 400;
+
+/**
+ * Garde pour tous ce qui vient d'être lu. Un échec ne coûte qu'une relecture.
+ * @param {Firestore} db Firestore.
+ * @param {HallShared} kind Génériques ou titres.
+ * @param {Map} read Les listes lues.
+ * @return {Promise<void>} Une fois écrites.
+ */
+async function writeHallShared(
+    db: Firestore, kind: HallShared, read: Map<string, (string | number)[]>,
+): Promise<void> {
+  const store = db.collection('tmdbCache');
+  const expireAt = Timestamp.fromMillis(Date.now() + HALL_SHARED_MS[kind]);
+  const all = [...read];
+  const commits: Promise<unknown>[] = [];
+  for (let start = 0; start < all.length; start += HALL_BATCH) {
+    const batch = db.batch();
+    for (const [id, list] of all.slice(start, start + HALL_BATCH)) {
+      batch.set(store.doc(`${kind}-${id}`),
+          {body: JSON.stringify(list), expireAt});
+    }
+    commits.push(batch.commit());
+  }
   try {
-    const person = await fetch(
-        `/person/${personId}`, {append_to_response: 'combined_credits'});
-    const artist = await hallOfFame.readArtist(
-        person, fetch, todayISO(), known);
-    await ref.set({artist, readAt: Timestamp.now()});
-    return artist;
+    await Promise.all(commits);
   } catch (error) {
-    // Une filmographie d'hier vaut mieux qu'un hall vide.
-    if (!known) throw error;
-    logger.warn('artist refresh failed', {personId, error});
-    return known;
+    logger.warn('hall store: write failed', {kind, error});
   }
 }
 
@@ -15269,7 +15582,7 @@ async function artistReleases(
       .slice(0, HALL_RELEASES_PER_ARTIST);
   const found = await Promise.all(near.map(async (title) => {
     try {
-      const film = await tmdbGET(`/movie/${title.id}`, {}, ctx);
+      const film = await tmdbShared(`/movie/${title.id}`, {}, ctx);
       return {
         media_type: 'movie',
         id: title.id,
@@ -15311,6 +15624,403 @@ async function hasSeenAll(
   return snaps.every((snap) => snap.exists);
 }
 
+/**
+ * Un artiste et les titres qui comptent, sans ses sorties.
+ * @param {hallOfFame.Artist} artist La filmographie.
+ * @return {Object} La personne, telle que l'app la lit.
+ */
+function artistJSON(artist: hallOfFame.Artist): Record<string, unknown> {
+  return {
+    id: artist.personId,
+    name: artist.name,
+    profile_path: artist.profilePath,
+    gender: artist.gender,
+    role: artist.role,
+    titles: countedJSON(artist),
+  };
+}
+
+/**
+ * Met une place du hall d'accord avec la galerie : fait entrer l'artiste dont
+ * on a vu assez de films, sort celui dont on a retiré des films.
+ * @param {DocumentReference} ref Sa place, `users/{uid}/hallOfFame/{id}`.
+ * @param {?DocumentSnapshot} snap Ce qu'elle contient, ou null si l'on sait
+ *   qu'elle est vide.
+ * @param {hallOfFame.Artist} artist La filmographie.
+ * @param {hallOfFame.Progress} now Où l'on en est.
+ * @return {Promise<Object|null>} Ce que la place contient ensuite, ou null
+ *   si l'artiste n'a pas la sienne.
+ */
+async function settleHallPlace(
+    ref: DocumentReference, snap: DocumentSnapshot | null,
+    artist: hallOfFame.Artist, now: hallOfFame.Progress,
+): Promise<{isNew: boolean; hidden: boolean; complete: boolean} | null> {
+  if (!snap?.exists) {
+    if (!hallOfFame.belongs(now, null)) return null;
+    try {
+      await ref.create({
+        personId: artist.personId,
+        name: artist.name,
+        profilePath: artist.profilePath,
+        gender: artist.gender,
+        role: artist.role,
+        addedAt: Timestamp.now(),
+        completedAt: null,
+        seen: now.seen,
+        // Fêté une seule fois, sur le premier appareil qui l'affiche.
+        isNew: true,
+      });
+    } catch (error) {
+      // 6 : ALREADY_EXISTS. L'autre appareil est passé avant.
+      if ((error as {code?: unknown}).code !== 6) throw error;
+    }
+    return {isNew: true, hidden: false, complete: false};
+  }
+  const seen = snap.get('seen');
+  const before = typeof seen === 'number' ? seen : null;
+  if (!hallOfFame.belongs(now, before)) {
+    await ref.delete();
+    return null;
+  }
+  if (before !== now.seen) await ref.update({seen: now.seen});
+  return {
+    isNew: snap.get('isNew') === true,
+    hidden: snap.get('hidden') === true,
+    complete: snap.get('completedAt') instanceof Timestamp,
+  };
+}
+
+/** Un artiste du hall, et ce que sa place contient. */
+interface HallMember {
+  artist: hallOfFame.Artist;
+  isNew: boolean;
+  complete: boolean;
+}
+
+/**
+ * Ce qu'on garde d'un passage à l'autre, dans `limits/hallIndex` : les
+ * personnes de chaque film de la galerie, celles qui vont entrer, et celles
+ * qu'on sait loin du seuil, avec ce qu'il leur manquait et leur nombre de
+ * films ce jour-là.
+ */
+interface HallIndex {
+  films: Record<string, number[]>;
+  near: number[];
+  far: Record<string, [number, number]>;
+  farSince: number;
+}
+
+/**
+ * Relit l'index d'un compte.
+ * @param {DocumentSnapshot} snap `limits/hallIndex`.
+ * @return {HallIndex} L'index, vide s'il n'existe pas encore.
+ */
+function readHallIndex(snap: DocumentSnapshot): HallIndex {
+  const raw = snap.get('json');
+  const index: HallIndex = typeof raw === 'string' ? JSON.parse(raw) :
+    {films: {}, near: [], far: {}, farSince: Date.now()};
+  return Date.now() - index.farSince > HALL_FAR_TTL_MS ?
+    {...index, far: {}, farSince: Date.now()} : index;
+}
+
+/**
+ * Passe la galerie en revue : qui est dans le hall, qui va y entrer.
+ *
+ * Seuls les films ajoutés depuis la dernière fois demandent leur générique.
+ * Ce qui est déjà rangé est relu d'un bloc et toujours rendu ; seules les
+ * lectures chez TMDB s'arrêtent à l'heure.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte.
+ * @return {Promise<Object>} Les membres, les artistes proches, ceux qu'on a
+ *   choisi de ne pas afficher, et s'il reste des films à lire.
+ */
+async function surveyHall(db: Firestore, uid: string): Promise<{
+  members: HallMember[];
+  near: hallOfFame.Artist[];
+  hidden: number[];
+  partial: boolean;
+}> {
+  const startedAt = Date.now();
+  const userRef = db.collection('users').doc(uid);
+  const indexRef = userRef.collection('limits').doc('hallIndex');
+  const [gallerySnap, hallSnap, indexSnap] = await Promise.all([
+    userRef.collection('gallery').select().get(),
+    hallRef(db, uid).orderBy('addedAt').get(),
+    indexRef.get(),
+  ]);
+  const library = new Set(gallerySnap.docs.map((doc) => doc.id));
+  const today = todayISO();
+  const index = readHallIndex(indexSnap);
+  let left = 0;
+
+  // 1. Les génériques qui manquent : ceux qu'un autre compte a déjà fait
+  // lire, puis TMDB.
+  const filmIds = [...library].filter((id) => id.startsWith('movie-'))
+      .map((id) => id.slice('movie-'.length));
+  const films: HallIndex['films'] = {};
+  for (const id of filmIds) {
+    if (index.films[id] !== undefined) films[id] = index.films[id];
+  }
+  const sharedLeads = await readHallShared<number>(
+      db, 'leads', filmIds.filter((id) => films[id] === undefined));
+  for (const [id, people] of sharedLeads) films[id] = people;
+  const newLeads = new Map<string, number[]>();
+  await mapWithConcurrency(
+      filmIds.filter((id) => films[id] === undefined), HALL_FILMS_AT_ONCE,
+      async (id) => {
+        if (Date.now() - startedAt > HALL_FILMS_MS) {
+          left++;
+          return;
+        }
+        try {
+          films[id] = hallOfFame.leads(
+              await tmdbOnce(`/movie/${id}/credits`, {}));
+          newLeads.set(id, films[id]);
+        } catch (error) {
+          // Un film que TMDB a retiré ne sera jamais lisible ; une panne,
+          // elle, se rejoue au prochain passage.
+          if (error instanceof TMDBRequestError && error.status === 404) {
+            films[id] = [];
+          }
+        }
+      });
+  const appearances = new Map<number, number>();
+  for (const people of Object.values(films)) {
+    for (const id of people) {
+      appearances.set(id, (appearances.get(id) ?? 0) + 1);
+    }
+  }
+
+  // 2. Ceux qui peuvent entrer : une personne vue dans un seul film ne le
+  // peut pas au prochain, il en faut trois. Les plus vus d'abord.
+  const known = new Set(hallSnap.docs.map((doc) => Number(doc.id)));
+  const candidates = [...appearances]
+      .filter(([id, count]) => count >= 2 && !known.has(id) &&
+        !(index.far[id] &&
+          index.far[id][0] - (count - index.far[id][1]) >
+            hallOfFame.NEAR_LEFT))
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => id);
+  const wasNear = new Set(index.near);
+  const rough = await readHallShared<string>(
+      db, 'rough', candidates.filter((id) => !wasNear.has(id)));
+  const isFar = (id: number, titles: string[]): boolean => {
+    const missing = hallOfFame.leftAtLeast(titles, library);
+    if (missing <= hallOfFame.NEAR_LEFT) return false;
+    index.far[id] = [missing, appearances.get(id) ?? 0];
+    return true;
+  };
+  const close = candidates.filter((id) => {
+    const titles = rough.get(String(id));
+    return titles === undefined || !isFar(id, titles);
+  });
+
+  // 3. Leurs filmographies. Une ancienne sert telle quelle : on n'en relit
+  // que quelques-unes par passage, les plus vieilles d'abord.
+  const stored = await storedArtists(db, [...known, ...close]);
+  const aged = new Set([...stored]
+      .filter(([id, {readAt}]) => Date.now() - readAt >
+        (known.has(id) ? ARTIST_TTL_MS : NEAR_TTL_MS))
+      .sort((a, b) => a[1].readAt - b[1].readAt)
+      .slice(0, HALL_REFRESH_PER_PASS).map(([id]) => id));
+  const isLate = () => Date.now() - startedAt > HALL_PASS_MS;
+
+  // 4. Ceux qui ont déjà leur place.
+  const members: HallMember[] = [];
+  const hidden: number[] = [];
+  const near: hallOfFame.Artist[] = [];
+  const settled = await mapWithConcurrency(
+      hallSnap.docs, HALL_PEOPLE_AT_ONCE, async (doc) => {
+        const personId = Number(doc.id);
+        try {
+          const kept = stored.get(personId)?.artist ?? null;
+          const artist = kept && !(aged.has(personId) && !isLate()) ?
+            kept : await buildArtist(db, personId, kept);
+          const now = hallOfFame.progress(artist, library, today);
+          const place = await settleHallPlace(doc.ref, doc, artist, now);
+          return {personId, artist, now, place};
+        } catch (error) {
+          // Un artiste illisible garde son portrait, sans compte.
+          logger.warn('hall entry failed', {id: doc.id, error});
+          const artist: hallOfFame.Artist = {
+            personId, name: doc.get('name'),
+            profilePath: doc.get('profilePath') ?? null,
+            gender: doc.get('gender') ?? 0, role: doc.get('role'), titles: [],
+          };
+          return {personId, artist, now: null, place: {
+            isNew: false, complete: false, hidden: doc.get('hidden') === true,
+          }};
+        }
+      });
+  for (const {personId, artist, now, place} of settled) {
+    if (place?.hidden) hidden.push(personId);
+    else if (place) members.push({artist, ...place});
+    else if (now && hallOfFame.isNear(now)) near.push(artist);
+  }
+
+  // 5. Les autres. Ceux qu'on a en entier d'abord : ils ne demandent rien à
+  // TMDB, et restent donc à l'écran d'un passage à l'autre.
+  const newRough = new Map<string, string[]>();
+  const found = await mapWithConcurrency(
+      [
+        ...close.filter((id) => stored.has(id)),
+        ...close.filter((id) => !stored.has(id)),
+      ], HALL_PEOPLE_AT_ONCE,
+      async (id) => {
+        try {
+          const kept = stored.get(id)?.artist ?? null;
+          let artist = kept;
+          if (!artist && isLate()) {
+            left++;
+            return null;
+          }
+          if (!artist) {
+            const person = await tmdbOnce(`/person/${id}`, PERSON_QUERY);
+            if (!rough.has(String(id))) {
+              const titles = hallOfFame.roughTitles(person, today);
+              newRough.set(String(id), titles);
+              if (isFar(id, titles)) return null;
+            }
+            artist = await buildArtist(db, id, null, person);
+          } else if (aged.has(id) && !isLate()) {
+            artist = await buildArtist(db, id, kept);
+          }
+          const now = hallOfFame.progress(artist, library, today);
+          const place = await settleHallPlace(
+              hallRef(db, uid).doc(String(id)), null, artist, now);
+          if (place || hallOfFame.isNear(now)) delete index.far[id];
+          else index.far[id] = [now.need - now.seen, appearances.get(id) ?? 0];
+          return {artist, now, place};
+        } catch (error) {
+          logger.warn('hall candidate failed', {id, error});
+          return null;
+        }
+      });
+  for (const person of found) {
+    if (person?.place) members.push({artist: person.artist, ...person.place});
+    else if (person && hallOfFame.isNear(person.now)) near.push(person.artist);
+  }
+
+  // Le plus près d'entrer d'abord, puis celui dont on a vu le plus de films.
+  const rank = new Map(near.map((artist) =>
+    [artist, hallOfFame.progress(artist, library, today)]));
+  const missing = (artist: hallOfFame.Artist) => {
+    const now = rank.get(artist);
+    return now ? now.need - now.seen : 0;
+  };
+  near.sort((a, b) => missing(a) - missing(b) ||
+    (rank.get(b)?.seen ?? 0) - (rank.get(a)?.seen ?? 0) ||
+    a.personId - b.personId);
+
+  const next: HallIndex = {
+    films, near: near.map((artist) => artist.personId),
+    far: index.far, farSince: index.farSince,
+  };
+  const json = JSON.stringify(next);
+  await Promise.all([
+    json === indexSnap.get('json') ? null : indexRef.set({json}),
+    writeHallShared(db, 'leads', newLeads),
+    writeHallShared(db, 'rough', newRough),
+  ]);
+  return {
+    members, hidden, near: near.slice(0, HALL_NEAR_MAX),
+    partial: left > 0,
+  };
+}
+
+/**
+ * La filmographie d'une personne, rôles et films réalisés dans une seule
+ * liste : un titre qui est les deux garde le nom du personnage.
+ * @param {Record<string, unknown>} data Réponse de `/person/{id}` et ses
+ *   `combined_credits`.
+ * @return {PersonCreditsJSON} La page.
+ */
+function artistCreditsJSON(data: Record<string, unknown>): PersonCreditsJSON {
+  const combined = data.combined_credits as
+    {cast?: unknown; crew?: unknown} | undefined;
+  const cast = Array.isArray(combined?.cast) ? combined?.cast : [];
+  const directed = Array.isArray(combined?.crew) ?
+    (combined?.crew as {job?: unknown}[])
+        .filter((row) => row.job === 'Director') : [];
+  return personCreditsJSON({
+    ...data, combined_credits: {cast: [...(cast ?? []), ...directed]},
+  });
+}
+
+/**
+ * La rangée « De ton hall of fame » de l'accueil : les titres sortis de ses
+ * artistes, ni vus ni en watchlist, les plus connus d'abord en alternant les
+ * artistes. Une série commencée n'y est plus.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte.
+ * @param {DeclaredProfile} declared Genres refusés.
+ * @param {TMDBContext} ctx Jeton et langue.
+ * @return {Promise<Object[]>} La rangée, vide si le hall l'est.
+ */
+async function hallHomeRow(
+    db: Firestore, uid: string, declared: DeclaredProfile, ctx: TMDBContext,
+): Promise<Record<string, unknown>[]> {
+  const userRef = db.collection('users').doc(uid);
+  const hall = (await hallRef(db, uid).orderBy('addedAt', 'desc').get()).docs
+      .filter((doc) => doc.get('hidden') !== true).slice(0, HALL_HOME_ARTISTS);
+  if (hall.length === 0) return [];
+
+  const [gallery, watchlist] = await Promise.all([
+    userRef.collection('gallery').select().get(),
+    userRef.collection('watchlist').select().get(),
+  ]);
+  // Une saison range toute la série : « tv-1399-s2 » écarte « tv-1399 ».
+  const shelved = new Set([...gallery.docs, ...watchlist.docs]
+      .map((doc) => doc.id.replace(/-s\d+$/, '')));
+  const today = todayISO();
+  const found = await mapWithConcurrency(
+      hall, ARTIST_CONCURRENCY, async (doc) => {
+        const id = Number(doc.id);
+        try {
+          const [artist, person] = await Promise.all([
+            artistOf(db, id),
+            tmdbShared(`/person/${id}`,
+                {append_to_response: 'combined_credits'}, ctx),
+          ]);
+          const seasons = new Map(hallOfFame.countedTitles(artist, today)
+              .map((title) => [`${title.type}-${title.id}`, title.seasons]));
+          const rows = artistCreditsJSON(person).credits
+              .map((credit) => ({
+                credit, key: `${credit.media_type}-${credit.id}`,
+              }))
+              .filter(({credit, key}) => seasons.has(key) &&
+                !shelved.has(key) && credit.poster_path !== null &&
+                !(credit.media_type === 'tv' ?
+                  series.normalizeTvGenres(credit.genre_ids) :
+                  credit.genre_ids)
+                    .some((genre) => declared.bannedGenreIDs.has(genre)))
+              .map((row) => ({...row, seasons: seasons.get(row.key) ?? 0}))
+              .sort((a, b) =>
+                (b.credit.vote_count ?? 0) - (a.credit.vote_count ?? 0));
+          return {id, artist, rows};
+        } catch (error) {
+          logger.warn('hall home artist failed', {id, error});
+          return {id, artist: null, rows: []};
+        }
+      });
+  const artists = new Map(found.map(({id, artist}) => [id, artist]));
+  return hallOfFame.interleave(found, (row) => row.key, HOME_ROW_SIZE)
+      .map(({row: {credit, seasons}, artistId}) => ({
+        id: credit.id,
+        media_type: credit.media_type,
+        title: credit.title,
+        overview: credit.overview,
+        poster_path: credit.poster_path,
+        vote_average: credit.vote_average,
+        vote_count: credit.vote_count,
+        genre_ids: credit.genre_ids,
+        release_date: credit.release_date,
+        season_count: credit.media_type === 'tv' ? seasons : null,
+        artist_id: artistId,
+        artist_name: artists.get(artistId)?.name ?? '',
+      }));
+}
+
 /** La page d'un acteur ou d'un réalisateur : sa filmographie, et le compte. */
 export const getArtist = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
@@ -15332,17 +16042,7 @@ export const getArtist = onRequest(
           tmdbGET(`/person/${id}`,
               {append_to_response: 'combined_credits'}, tmdb(req, res)),
         ]);
-        const combined = data.combined_credits as
-          {cast?: unknown; crew?: unknown} | undefined;
-        const cast = Array.isArray(combined?.cast) ? combined?.cast : [];
-        const directed = Array.isArray(combined?.crew) ?
-          (combined?.crew as {job?: unknown}[])
-              .filter((row) => row.job === 'Director') : [];
-        // Les rôles et les films réalisés dans une seule liste : un titre
-        // qui est les deux garde le nom du personnage.
-        const page = personCreditsJSON({
-          ...data, combined_credits: {cast: [...(cast ?? []), ...directed]},
-        });
+        const page = artistCreditsJSON(data);
 
         const today = todayISO();
         const counts = new Map(artist.titles
@@ -15438,10 +16138,61 @@ export const searchArtists = onRequest(
 );
 
 /**
- * Le hall d'un compte : chaque artiste, les titres qui comptent, ses sorties.
+ * Des identifiants de personnes reçus du client.
+ * @param {unknown} raw Valeur reçue.
+ * @return {number[] | null} Les identifiants, sans doublon, ou null si la
+ *   liste est vide, trop longue ou mal formée.
+ */
+function readPersonIds(raw: unknown): number[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > HALL_IDS_MAX) {
+    return null;
+  }
+  const ids = raw.map((id) => positiveInt(id));
+  return ids.includes(null) ? null : [...new Set(ids as number[])];
+}
+
+/**
+ * Les titres qui comptent pour quelques artistes : de quoi dire, sous un
+ * résultat de recherche, combien de films il manque. À part de
+ * `searchArtists`, dont la réponse n'attend pas ces filmographies.
+ */
+export const getArtistCounts = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const ids = readPersonIds(req.body?.personIds);
+        if (!ids) {
+          res.status(400).json({error: 'invalid_request'});
+          return;
+        }
+        const db = getAdmin().firestore();
+        const artists = await mapWithConcurrency(
+            ids, ARTIST_CONCURRENCY, (id) =>
+              artistOf(db, id, NEAR_TTL_MS).catch(() => null));
+        res.status(200).json({artists: artists
+            .filter((artist): artist is hallOfFame.Artist => artist !== null)
+            .map(artistJSON)});
+      } catch (error) {
+        logger.error('getArtistCounts failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/**
+ * Le hall d'un compte : les artistes dont on a vu la moitié des films, leurs
+ * titres et leurs sorties, et ceux à qui il manque trois films au plus.
  *
- * Le nombre de films vus n'est pas calculé ici. L'app tient la galerie en
- * direct : elle fait le compte elle-même, juste après un « Vu ».
+ * Personne ne s'ajoute à la main : cette lecture passe la galerie en revue et
+ * fait entrer ou sortir qui de droit. L'app fait le compte elle-même entre
+ * deux lectures, juste après un « Vu ».
  */
 export const getHallOfFame = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 120,
@@ -15455,34 +16206,22 @@ export const getHallOfFame = onRequest(
         const uid = await verifyAuth(req, res);
         if (!uid) return;
 
-        const db = getAdmin().firestore();
         const ctx = tmdb(req, res);
-        const snap = await hallRef(db, uid).orderBy('addedAt').get();
+        const survey = await surveyHall(getAdmin().firestore(), uid);
         const entries = await mapWithConcurrency(
-            snap.docs, ARTIST_CONCURRENCY, async (doc) => {
-              const base = {
-                id: doc.get('personId'),
-                name: doc.get('name'),
-                profile_path: doc.get('profilePath') ?? null,
-                gender: doc.get('gender') ?? 0,
-                role: doc.get('role'),
-                is_complete: doc.get('completedAt') instanceof Timestamp,
-              };
-              try {
-                const artist = await artistOf(db, doc.get('personId'));
-                return {
-                  ...base,
-                  profile_path: artist.profilePath ?? base.profile_path,
-                  titles: countedJSON(artist),
-                  releases: await artistReleases(artist, ctx),
-                };
-              } catch (error) {
-                // Un artiste illisible garde son portrait, sans compte.
-                logger.warn('hall entry failed', {id: doc.id, error});
-                return {...base, titles: [], releases: []};
-              }
-            });
-        res.status(200).json({entries});
+            survey.members, HALL_ENTRIES_AT_ONCE,
+            async ({artist, isNew, complete}) => ({
+              ...artistJSON(artist),
+              is_new: isNew,
+              is_complete: complete,
+              releases: await artistReleases(artist, ctx),
+            }));
+        res.status(200).json({
+          entries,
+          near: survey.near.map(artistJSON),
+          hidden: survey.hidden,
+          partial: survey.partial,
+        });
       } catch (error) {
         logger.error('getHallOfFame failed', {error});
         res.status(500).json({error: 'internal_error'});
@@ -15491,8 +16230,54 @@ export const getHallOfFame = onRequest(
 );
 
 /**
- * Fait entrer un artiste dans le hall, l'en retire, ou marque qu'on a vu
- * tous ses films. Répéter la même demande ne change rien.
+ * Vérifie la place d'un artiste contre la galerie, sans relire celle-ci en
+ * entier.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte.
+ * @param {number} personId L'artiste.
+ * @param {TMDBContext} ctx Jeton et langue.
+ * @return {Promise<Object|null>} Son entrée, ou null s'il n'est pas affiché.
+ */
+async function checkHallPlace(
+    db: Firestore, uid: string, personId: number, ctx: TMDBContext,
+): Promise<Record<string, unknown> | null> {
+  const ref = hallRef(db, uid).doc(String(personId));
+  const gallery = db.collection('users').doc(uid).collection('gallery');
+  const artist = await artistOf(db, personId);
+  const today = todayISO();
+  const ids = hallOfFame.countedTitles(artist, today)
+      .flatMap(hallOfFame.galleryIds);
+  const [snap, entries] = await Promise.all([
+    ref.get(),
+    ids.length === 0 ? [] : db.getAll(
+        ...ids.map((id) => gallery.doc(id)), {fieldMask: ['mediaType']}),
+  ]);
+  const library = new Set(entries.filter((entry) => entry.exists)
+      .map((entry) => entry.id));
+  const place = await settleHallPlace(
+      ref, snap, artist, hallOfFame.progress(artist, library, today));
+  if (!place || place.hidden) return null;
+  return {
+    ...artistJSON(artist),
+    is_new: place.isNew,
+    is_complete: place.complete,
+    releases: await artistReleases(artist, ctx),
+  };
+}
+
+/**
+ * Ce qui change le hall. Répéter la même demande ne change rien.
+ *
+ *  - `check` (`personIds`) : la galerie vient de bouger pour ces artistes ;
+ *    ils entrent ou sortent selon leur compte ;
+ *  - `celebrated` (`personIds`) : leur entrée a été fêtée ;
+ *  - `remove` (`personId`) : ne plus l'afficher. Sa place reste notée, sans
+ *    quoi le prochain film la lui rendrait ;
+ *  - `add` (`personId`) : l'afficher de nouveau. Les versions de l'app
+ *    d'avant le 17 décembre 2026 s'en servent pour ajouter quelqu'un : le
+ *    mérite s'applique à elles aussi ;
+ *  - `complete` (`personId`) : ces mêmes versions seulement, tous ses films
+ *    sont vus.
  */
 export const updateHallOfFame = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60},
@@ -15505,27 +16290,50 @@ export const updateHallOfFame = onRequest(
         const uid = await verifyAuth(req, res);
         if (!uid) return;
 
-        const personId = positiveInt(req.body?.personId);
-        const action = oneOf(
-            req.body?.action, ['add', 'remove', 'complete'] as const);
-        if (personId === null || action === null) {
+        const action = oneOf(req.body?.action, [
+          'check', 'celebrated', 'add', 'remove', 'complete',
+        ] as const);
+        const many = action === 'check' || action === 'celebrated';
+        const ids = readPersonIds(
+            many ? req.body?.personIds : [req.body?.personId]);
+        if (action === null || ids === null) {
           res.status(400).json({error: 'invalid_request'});
           return;
         }
 
         const db = getAdmin().firestore();
         const hall = hallRef(db, uid);
-        const ref = hall.doc(String(personId));
-        if (action === 'remove') {
-          await ref.delete();
+        if (action === 'check') {
+          const ctx = tmdb(req, res);
+          const entries = await mapWithConcurrency(
+              ids, ARTIST_CONCURRENCY, (id) =>
+                checkHallPlace(db, uid, id, ctx));
+          res.status(200).json({
+            entries: entries.filter((entry) => entry !== null),
+            out: ids.filter((_, index) => entries[index] === null),
+          });
+          return;
+        }
+        if (action === 'celebrated' || action === 'remove') {
+          await Promise.all(ids.map(async (id) => {
+            try {
+              await hall.doc(String(id)).update({
+                isNew: false, ...(action === 'remove' ? {hidden: true} : {}),
+              });
+            } catch (error) {
+              // 5 : NOT_FOUND. Il est déjà sorti.
+              if ((error as {code?: unknown}).code !== 5) throw error;
+            }
+          }));
           res.status(200).json({ok: true});
           return;
         }
 
-        const artist = await artistOf(db, personId);
-        const complete = await hasSeenAll(db, uid, artist);
+        const personId = ids[0];
+        const ref = hall.doc(String(personId));
         if (action === 'complete') {
-          // Le cadre ne se reprend pas : un nouveau film ne l'enlève pas.
+          const complete = await hasSeenAll(
+              db, uid, await artistOf(db, personId));
           const marked = await db.runTransaction(async (tx) => {
             const snap = await tx.get(ref);
             if (!snap.exists) return false;
@@ -15539,38 +16347,12 @@ export const updateHallOfFame = onRequest(
           return;
         }
 
-        const full = await db.runTransaction(async (tx) => {
-          const [snap, total] = await Promise.all([
-            tx.get(ref), tx.get(hall.count()),
-          ]);
-          if (snap.exists) return false;
-          if (total.data().count >= HALL_MAX) return true;
-          const now = Timestamp.now();
-          tx.set(ref, {
-            personId,
-            name: artist.name,
-            profilePath: artist.profilePath,
-            gender: artist.gender,
-            role: artist.role,
-            addedAt: now,
-            completedAt: complete ? now : null,
-          });
-          return false;
-        });
-        if (full) {
-          res.status(409).json({error: 'hall_full'});
-          return;
+        if ((await ref.get()).exists) {
+          await ref.update({hidden: FieldValue.delete()});
         }
-        res.status(200).json({entry: {
-          id: personId,
-          name: artist.name,
-          profile_path: artist.profilePath,
-          gender: artist.gender,
-          role: artist.role,
-          is_complete: complete,
-          titles: countedJSON(artist),
-          releases: await artistReleases(artist, tmdb(req, res)),
-        }});
+        const entry = await checkHallPlace(db, uid, personId, tmdb(req, res));
+        res.status(entry ? 200 : 409)
+            .json(entry ? {entry} : {error: 'not_earned'});
       } catch (error) {
         if (sendTMDBError(error, res)) return;
         logger.error('updateHallOfFame failed', {error});
@@ -15580,73 +16362,15 @@ export const updateHallOfFame = onRequest(
 );
 
 /**
- * Les personnes qui reviennent le plus dans la galerie, pas encore dans le
- * hall : « Tu regardes souvent leurs films ».
- *
- * Le classement est gardé quelques jours dans `limits/hallSuggestions` : il
- * demande le générique de dizaines de films. Ce qui est déjà dans le hall est
- * retiré à chaque appel.
+ * Les personnes qu'on pouvait ajouter à la main. On n'ajoute plus personne :
+ * la liste est vide, et les versions de l'app d'avant le 17 décembre 2026
+ * cachent alors leur section.
  */
 export const getArtistSuggestions = onRequest(
-    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 120,
-      memory: '512MiB'},
+    {invoker: 'public'},
     async (req: Request, res: Response) => {
-      try {
-        if (req.method !== 'POST') {
-          res.status(405).json({error: 'method_not_allowed'});
-          return;
-        }
-        const uid = await verifyAuth(req, res);
-        if (!uid) return;
-
-        const db = getAdmin().firestore();
-        const userRef = db.collection('users').doc(uid);
-        const cacheRef = userRef.collection('limits').doc('hallSuggestions');
-        const [hallSnap, cacheSnap] = await Promise.all([
-          hallRef(db, uid).select().get(), cacheRef.get(),
-        ]);
-        const inHall = new Set(hallSnap.docs.map((doc) => Number(doc.id)));
-
-        let ids = cacheSnap.get('ids') as number[] | undefined;
-        const age = Date.now() - (millisOf(cacheSnap.get('at')) ?? 0);
-        if (!ids || age > HALL_SUGGEST_TTL_MS) {
-          const films = (await filmsIn(userRef.collection('gallery'))
-              .select('tmdbId', 'addedAt', 'dislikedAt').get()).docs
-              .filter((doc) => !(doc.get('dislikedAt') instanceof Timestamp))
-              .sort((a, b) => (millisOf(b.get('addedAt')) ?? 0) -
-                (millisOf(a.get('addedAt')) ?? 0))
-              .slice(0, HALL_SUGGEST_FILMS);
-          const ctx = {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE};
-          const credits = await mapWithConcurrency(
-              films, TASTE_INDEX_CONCURRENCY, (doc) =>
-                tmdbGET(`/movie/${doc.get('tmdbId')}/credits`, {}, ctx)
-                    .catch(() => ({})));
-          // Le double de ce qu'on montre : ceux qu'on ajoute laissent leur
-          // place aux suivants sans refaire le calcul.
-          ids = hallOfFame.recurringArtists(credits, HALL_SUGGESTIONS * 2)
-              .map((person) => person.id);
-          await cacheRef.set({ids, at: Timestamp.now()});
-        }
-
-        const wanted = ids.filter((id) => !inHall.has(id))
-            .slice(0, HALL_SUGGESTIONS);
-        const artists = await mapWithConcurrency(
-            wanted, ARTIST_CONCURRENCY, (id) =>
-              artistOf(db, id).catch(() => null));
-        res.status(200).json({suggestions: artists
-            .filter((artist): artist is hallOfFame.Artist => artist !== null)
-            .map((artist) => ({
-              id: artist.personId,
-              name: artist.name,
-              profile_path: artist.profilePath,
-              gender: artist.gender,
-              role: artist.role,
-              titles: countedJSON(artist),
-            }))});
-      } catch (error) {
-        logger.error('getArtistSuggestions failed', {error});
-        res.status(500).json({error: 'internal_error'});
-      }
+      const uid = await verifyAuth(req, res);
+      if (uid) res.status(200).json({suggestions: []});
     },
 );
 
@@ -15731,12 +16455,12 @@ export const announceArtistReleases = onSchedule(
     async () => {
       const db = getAdmin().firestore();
       const halls = await db.collectionGroup('hallOfFame')
-          .select('personId', 'addedAt').get();
+          .select('personId', 'addedAt', 'hidden').get();
       const fans = new Map<number, {uid: string; addedAt: number}[]>();
       for (const doc of halls.docs) {
         const uid = doc.ref.parent.parent?.id;
         const personId = positiveInt(doc.get('personId'));
-        if (!uid || personId === null) continue;
+        if (!uid || personId === null || doc.get('hidden') === true) continue;
         const list = fans.get(personId) ?? [];
         list.push({uid, addedAt: millisOf(doc.get('addedAt')) ?? 0});
         fans.set(personId, list);
@@ -15800,19 +16524,20 @@ export const announceArtistReleases = onSchedule(
  * ===================================================================== */
 
 /**
- * Les lectures des écrans, et le rangement d'un film (`setmediastatus`), par
- * leur nom dans l'adresse (`/gethomerows`).
+ * Les lectures des écrans et les écritures qu'on attend, par leur nom dans
+ * l'adresse (`/gethomerows`).
  *
  * Chaque fonction exportée est un serveur à elle seule, qui s'éteint quand
  * personne ne l'appelle : ouvrir l'accueil puis une fiche attendait deux
  * démarrages de deux à trois secondes. Réunies, elles se tiennent éveillées
  * l'une l'autre et partagent leur cache.
  *
- * `setmediastatus` y est parce qu'on l'attend, le doigt sur « Vu », juste
- * après avoir ouvert une fiche : le service est alors éveillé. Les autres
- * écritures restent à part, comme ce qui charge la carte des films en
- * mémoire (CinéMatch, les planches de goût). Les fonctions d'origine restent
- * déployées pour les versions de l'app déjà installées.
+ * Les écritures y sont quand on les attend devant un bouton (« Vu », suivre,
+ * recommander, le top 10) : seules, elles prenaient trois secondes, presque
+ * toutes passées à démarrer (17 décembre 2026). Les autres restent à part,
+ * comme ce qui charge la carte des films en mémoire (CinéMatch, les planches
+ * de goût). Les fonctions d'origine restent déployées pour les versions de
+ * l'app déjà installées.
  *
  * Ajouter une ligne ici demande la même dans `APIEndpoints.apiRoutes`,
  * côté app, une fois le backend déployé.
@@ -15832,6 +16557,10 @@ const API_ROUTES: ReadonlyMap<
   ['searchartists', searchArtists],
   ['gethalloffame', getHallOfFame],
   ['getartistsuggestions', getArtistSuggestions],
+  ['getartistcounts', getArtistCounts],
+  ['updatehalloffame', updateHallOfFame],
+  ['settopfilms', setTopFilms],
+  ['getfriendfilms', getFriendFilms],
   ['searchtitles', searchTitles],
   ['browsetitles', browseTitles],
   ['getswipefeed', getSwipeFeed],
@@ -15845,6 +16574,12 @@ const API_ROUTES: ReadonlyMap<
   ['listprofiles', listProfiles],
   ['getblockedusers', getBlockedUsers],
   ['setmediastatus', setMediaStatus],
+  ['setgallerylove', setGalleryLove],
+  ['setnextepisode', setNextEpisode],
+  ['followuser', followUser],
+  ['unfollowuser', unfollowUser],
+  ['sendsuggestion', sendSuggestion],
+  ['respondtosuggestion', respondToSuggestion],
 ]);
 
 export const api = onRequest(

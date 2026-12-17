@@ -1,5 +1,6 @@
 /**
- * Mon hall of fame : les acteurs et les réalisateurs qu'on a choisis.
+ * Mon hall of fame : les acteurs et les réalisateurs dont on a vu la moitié
+ * des films.
  *
  * Ce module dit ce qui compte dans une filmographie, et à partir de quand.
  * Rien ici ne parle à Firestore ni n'envoie de notification : l'accès à TMDB
@@ -431,58 +432,156 @@ export function releaseText(
   };
 }
 
-/** Une apparition au générique d'un film de la galerie. */
-interface Appearance {
-  id: number;
-  name: string;
-  profilePath: string | null;
-  role: ArtistRole;
-  films: number;
+/** Films vus au moins : deux films sur quatre ne font pas une passion. */
+const HALL_MIN_SEEN = 3;
+/** Films manquants au plus pour qu'un artiste soit annoncé « bientôt ». */
+export const NEAR_LEFT = 3;
+
+/** Où un compte en est d'une filmographie. */
+export interface Progress {
+  seen: number;
+  total: number;
+  /** Films vus à partir desquels l'artiste entre. */
+  need: number;
+}
+
+/**
+ * Le nombre de films à voir pour qu'un artiste entre dans le hall : la moitié
+ * de ses films, et trois au moins. Aucun plafond (décision du 17 décembre
+ * 2026) : cinquante-sept films pour Robert De Niro, cela se mérite.
+ *
+ * L'app a la même règle, dans `ArtistProgress.need` : les deux se changent
+ * ensemble.
+ * @param {number} total Titres sortis.
+ * @return {number} Le seuil.
+ */
+export function needed(total: number): number {
+  return Math.max(HALL_MIN_SEEN, Math.ceil(total / 2));
+}
+
+/**
+ * Compte les titres vus. Une série compte quand toutes ses saisons le sont.
+ * @param {Artist} artist La filmographie.
+ * @param {Set<string>} library Identifiants de la galerie.
+ * @param {string} today Date du jour.
+ * @return {Progress} Vus, en tout, et le seuil.
+ */
+export function progress(
+    artist: Artist, library: Set<string>, today: string,
+): Progress {
+  const titles = countedTitles(artist, today);
+  return {
+    seen: titles.filter((title) =>
+      galleryIds(title).every((id) => library.has(id))).length,
+    total: titles.length,
+    need: needed(titles.length),
+  };
+}
+
+/**
+ * Dit si un artiste a sa place dans le hall.
+ *
+ * Une place gagnée se garde : un nouveau film peut faire repasser sous la
+ * moitié sans qu'on y soit pour rien. On ne sort qu'en retirant soi-même des
+ * films de sa galerie, ce qui se voit au compte, qui baisse.
+ * @param {Progress} now Le compte du jour.
+ * @param {?number} before Films vus au dernier passage, ou null si l'artiste
+ *   n'a jamais gagné sa place (les ajouts à la main d'avant cette règle).
+ * @return {boolean} Vrai s'il y est.
+ */
+export function belongs(now: Progress, before: number | null): boolean {
+  return now.seen >= now.need || (before !== null && now.seen >= before);
+}
+
+/**
+ * Dit si un artiste est sur le point d'entrer.
+ * @param {Progress} now Le compte du jour.
+ * @return {boolean} Vrai s'il manque trois films au plus.
+ */
+export function isNear(now: Progress): boolean {
+  const left = now.need - now.seen;
+  return now.total >= now.need && now.seen > 0 &&
+    left > 0 && left <= NEAR_LEFT;
+}
+
+/**
+ * Les titres d'une personne, sans bâtir sa filmographie : une seule réponse
+ * de TMDB au lieu d'une dizaine. `combined_credits` compte trop large (les
+ * courts, les séries traversées), ce que `leftAtLeast` corrige.
+ * @param {Raw} person Réponse de `/person/{id}` et ses `combined_credits`.
+ * @param {string} today Date du jour.
+ * @return {string[]} Identifiants de galerie, la première saison valant
+ *   pour toute la série.
+ */
+export function roughTitles(person: Raw, today: string): string[] {
+  const all = roleOf(person, today) === 'director' ?
+    directedRows(person, today) : actedRows(person, today);
+  return all.map((row) => row.media_type === 'tv' ?
+    `tv-${row.id}-s1` : `movie-${row.id}`);
+}
+
+/**
+ * Estime combien de films manquent au moins. On retire trois titres sur dix
+ * pour ne laisser passer personne.
+ * @param {string[]} titles Les titres, au plus large (`roughTitles`).
+ * @param {Set<string>} library Identifiants de la galerie.
+ * @return {number} Films manquants, au plus juste.
+ */
+export function leftAtLeast(titles: string[], library: Set<string>): number {
+  return needed(Math.floor(titles.length * 0.7)) -
+    titles.filter((id) => library.has(id)).length;
 }
 
 /** Premiers rôles lus par film : au-delà, on ne retient plus les visages. */
 const CAST_READ = 5;
-/** Films en commun à partir desquels on propose quelqu'un. */
-const SUGGEST_MIN_FILMS = 3;
 
 /**
- * Les personnes qui reviennent le plus au générique d'une galerie. Un
- * réalisateur pèse double : trois films du même cinéaste disent plus qu'un
- * acteur croisé trois fois.
- * @param {Raw[]} credits Réponses de `/movie/{id}/credits`.
- * @param {number} limit Personnes rendues au plus.
- * @return {Appearance[]} Les plus présentes d'abord.
+ * Les personnes qu'un film fait avancer : son réalisateur et ses cinq
+ * premiers rôles. Sans photo, le portrait serait un emplacement vide.
+ * @param {Raw} credits Réponse de `/movie/{id}/credits`.
+ * @return {number[]} Leurs identifiants.
  */
-export function recurringArtists(
-    credits: Raw[], limit: number,
-): Appearance[] {
-  const seen = new Map<string, Appearance>();
-  const add = (row: Raw, role: ArtistRole) => {
-    const id = count(row.id);
-    // Sans photo, le portrait serait un emplacement vide.
-    if (!id || typeof row.profile_path !== 'string' ||
-      typeof row.name !== 'string') return;
-    const key = `${role}-${id}`;
-    const entry = seen.get(key) ?? {
-      id, name: row.name, profilePath: row.profile_path, role, films: 0,
-    };
-    entry.films++;
-    seen.set(key, entry);
-  };
-  for (const film of credits) {
-    for (const row of rows(film.crew)) {
-      if (row.job === 'Director') add(row, 'director');
-    }
-    for (const row of rows(film.cast).slice(0, CAST_READ)) {
-      if (!NOT_A_ROLE.test(String(row.character ?? ''))) add(row, 'actor');
+export function leads(credits: Raw): number[] {
+  const people = [
+    ...rows(credits.crew).filter((row) => row.job === 'Director'),
+    ...rows(credits.cast).slice(0, CAST_READ).filter((row) =>
+      !NOT_A_ROLE.test(String(row.character ?? ''))),
+  ];
+  return [...new Set(people
+      .filter((row) => typeof row.profile_path === 'string')
+      .map((row) => count(row.id)).filter((id) => id > 0))];
+}
+
+/** Un titre à proposer sur l'accueil, et l'artiste qui l'amène. */
+export interface ArtistPick<T> {
+  row: T;
+  artistId: number;
+}
+
+/**
+ * Mêle les titres de plusieurs artistes : le plus connu de chacun d'abord,
+ * puis le deuxième de chacun. Un titre commun n'est montré qu'une fois.
+ * @param {Object[]} artists Chaque artiste et ses titres, du plus connu au
+ *   moins connu.
+ * @param {Function} keyOf L'identité d'un titre.
+ * @param {number} limit Titres rendus au plus.
+ * @return {ArtistPick[]} La rangée.
+ */
+export function interleave<T>(
+    artists: {id: number; rows: T[]}[], keyOf: (row: T) => string,
+    limit: number,
+): ArtistPick<T>[] {
+  const shown = new Set<string>();
+  const out: ArtistPick<T>[] = [];
+  const queues = artists.map(({id, rows: list}) => ({id, list: [...list]}));
+  while (out.length < limit && queues.some(({list}) => list.length > 0)) {
+    for (const {id, list} of queues) {
+      let row = list.shift();
+      while (row !== undefined && shown.has(keyOf(row))) row = list.shift();
+      if (row === undefined || out.length >= limit) continue;
+      shown.add(keyOf(row));
+      out.push({row, artistId: id});
     }
   }
-  const weight = (entry: Appearance) =>
-    entry.films * (entry.role === 'director' ? 2 : 1);
-  const ranked = [...seen.values()]
-      .filter((entry) => entry.films >= SUGGEST_MIN_FILMS)
-      .sort((a, b) => weight(b) - weight(a) || a.id - b.id);
-  const ids = new Set<number>();
-  return ranked.filter((entry) =>
-    !ids.has(entry.id) && ids.add(entry.id)).slice(0, limit);
+  return out;
 }

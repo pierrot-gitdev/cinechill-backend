@@ -33,8 +33,8 @@ service cloud.firestore {
       }
       // Le client n'écrit que quatre documents de préférences : ses
       // plateformes (home), son profil déclaré (profile), son onboarding et
-      // ses notifications. Les autres (swipeProfile, badgeState, deckPool)
-      // sont tenus par le serveur, qui s'en sert pour le deck et les
+      // ses notifications. Les autres (swipeProfile, badgeState, deckPool,
+      // topFilms) sont tenus par le serveur, qui s'en sert pour le deck et les
       // badges : les laisser ouverts permettait de les falsifier.
       //
       // `notifications` ne porte qu'un booléen, `social`, que le serveur lit
@@ -122,8 +122,9 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
-      // Mon hall of fame : écrit par updateHallOfFame, rendu par
-      // getHallOfFame avec les filmographies. Les autres le lisent par
+      // Mon hall of fame : écrit par getHallOfFame et updateHallOfFame, qui
+      // comptent les films vus. L'ouvrir permettrait de s'y faire entrer qui
+      // l'on veut. Les autres le lisent par
       // getPublicProfile, qui respecte les blocages.
       match /hallOfFame/{personId} {
         allow read: if isOwner(uid);
