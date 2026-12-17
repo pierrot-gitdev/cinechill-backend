@@ -1,5 +1,7 @@
 import {setGlobalOptions} from 'firebase-functions/v2/options';
-import {onRequest, Request} from 'firebase-functions/v2/https';
+import {
+  HttpsFunction, HttpsOptions, Request, onRequest as onHttpsRequest,
+} from 'firebase-functions/v2/https';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
 import {onDocumentWritten} from 'firebase-functions/v2/firestore';
 import {defineSecret, defineString} from 'firebase-functions/params';
@@ -40,6 +42,7 @@ import * as watchlistExpiry from './watchlist-expiry';
 import * as hallOfFame from './hall-of-fame';
 import * as tmdbStore from './tmdb-store';
 import * as deck from './deck/engine';
+import {compressJSON} from './compress';
 import {
   CARTE_DETAIL_APPEND, DiscoverPage, ficheOfCarteFilm, includedProviders,
   storyFiche,
@@ -82,6 +85,22 @@ function getAdmin(): typeof adminServices {
 getAdmin();
 
 setGlobalOptions({maxInstances: 10, region: 'europe-west1'});
+
+/**
+ * `onRequest` de Firebase, dont les réponses JSON partent compressées.
+ * @param {HttpsOptions} options Les réglages de la fonction.
+ * @param {Function} handler Ce qui répond.
+ * @return {HttpsFunction} La fonction à exporter.
+ */
+function onRequest(
+    options: HttpsOptions,
+    handler: (req: Request, res: Response) => void | Promise<void>,
+): HttpsFunction {
+  return onHttpsRequest(options, (req, res) => {
+    compressJSON(req, res);
+    return handler(req, res);
+  });
+}
 
 const tmdbApiKey = defineSecret('TMDB_API_KEY');
 
@@ -16524,23 +16543,27 @@ export const announceArtistReleases = onSchedule(
  * ===================================================================== */
 
 /**
- * Les lectures des écrans et les écritures qu'on attend, par leur nom dans
- * l'adresse (`/gethomerows`).
+ * Tout ce que l'app appelle, par son nom dans l'adresse (`/gethomerows`), sauf
+ * ce qui charge la carte des films.
  *
  * Chaque fonction exportée est un serveur à elle seule, qui s'éteint quand
  * personne ne l'appelle : ouvrir l'accueil puis une fiche attendait deux
  * démarrages de deux à trois secondes. Réunies, elles se tiennent éveillées
  * l'une l'autre et partagent leur cache.
  *
- * Les écritures y sont quand on les attend devant un bouton (« Vu », suivre,
- * recommander, le top 10) : seules, elles prenaient trois secondes, presque
- * toutes passées à démarrer (17 décembre 2026). Les autres restent à part,
- * comme ce qui charge la carte des films en mémoire (CinéMatch, les planches
- * de goût). Les fonctions d'origine restent déployées pour les versions de
- * l'app déjà installées.
+ * Les petites requêtes de fond (visite, badges, appareil) y sont aussi : à
+ * part, l'ouverture de l'app réveillait cinq serveurs d'un coup. Du 6 au 17
+ * décembre 2026, une requête sur vingt attendait un démarrage, et ces
+ * démarrages faisaient la moitié de l'attente totale.
  *
- * Ajouter une ligne ici demande la même dans `APIEndpoints.apiRoutes`,
- * côté app, une fois le backend déployé.
+ * Restent à part `getCineMatchStarters`, `getCineMatchPicks`,
+ * `getCineMatchDaily`, `getAxisQuestion` et `getTasteGrid` : la carte remplit
+ * leur mémoire, et un calcul bloquerait toutes les autres requêtes. Les
+ * fonctions d'origine restent déployées pour les versions de l'app déjà
+ * installées.
+ *
+ * Une fonction absente d'ici et de `APIEndpoints.ownServices`, côté app,
+ * répond 404.
  */
 const API_ROUTES: ReadonlyMap<
   string, (req: Request, res: Response) => void | Promise<void>
@@ -16580,9 +16603,33 @@ const API_ROUTES: ReadonlyMap<
   ['unfollowuser', unfollowUser],
   ['sendsuggestion', sendSuggestion],
   ['respondtosuggestion', respondToSuggestion],
+  ['enrichseasons', enrichSeasons],
+  ['setfilmverdict', setFilmVerdict],
+  ['recorddeceptiongrid', recordDeceptionGrid],
+  ['recordsessionoutcome', recordSessionOutcome],
+  ['enrichcandidates', enrichCandidates],
+  ['recordswipes', recordSwipes],
+  ['deleteaccount', deleteAccount],
+  ['resolvesharedlink', resolveSharedLink],
+  ['addsharedtowatchlist', addSharedToWatchlist],
+  ['evaluatebadges', evaluateBadges],
+  ['setavatar', setAvatar],
+  ['claimhandle', claimHandle],
+  ['handleavailable', handleAvailable],
+  ['setpublicname', setPublicName],
+  ['dismissfollowsuggestion', dismissFollowSuggestion],
+  ['blockuser', blockUser],
+  ['unblockuser', unblockUser],
+  ['reportuser', reportUser],
+  ['registerdevice', registerDevice],
+  ['unregisterdevice', unregisterDevice],
+  ['recordcinematchexposure', recordCineMatchExposure],
+  ['recordaxisanswer', recordAxisAnswer],
+  ['recordvisit', recordVisit],
 ]);
 
-export const api = onRequest(
+// Chaque fonction compresse déjà ses réponses : pas deux fois.
+export const api = onHttpsRequest(
     // La mémoire et le délai des plus gourmandes d'entre elles.
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 120,
       memory: '1GiB'},
