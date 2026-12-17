@@ -2078,13 +2078,17 @@ const ENRICH_PATIENCE_MS = 1000;
  * dont la fiche a échoué.
  * @param {DiscoverRow[]} rows Les films.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @param {Object} patience Le délai, et la part des fiches qui suffit une
+ *   fois passé.
  * @return {Promise<EnrichedCandidate[]>} Les films enrichis, dans l'ordre.
  */
 async function enrichRows(
     rows: DiscoverRow[], ctx: TMDBContext,
+    patience: {ms: number; share: number} =
+    {ms: ENRICH_PATIENCE_MS, share: 0.75},
 ): Promise<EnrichedCandidate[]> {
   const out: (EnrichedCandidate | null)[] = rows.map(() => null);
-  const enough = Math.ceil(rows.length * 0.75);
+  const enough = Math.ceil(rows.length * patience.share);
   await new Promise<void>((resolve) => {
     let settled = 0;
     let patient = true;
@@ -2097,7 +2101,7 @@ async function enrichRows(
     const timer = setTimeout(() => {
       patient = false;
       check();
-    }, ENRICH_PATIENCE_MS);
+    }, patience.ms);
     rows.forEach((row, index) => {
       // `enrichCandidate` ne rejette jamais.
       void enrichCandidate(row, ctx).then((candidate) => {
@@ -12026,7 +12030,7 @@ export const getCineMatchDaily = onRequest(
 
         const setup =
           excludeSeen(await loadCineMatchSetup(db, uid, situation));
-        const result = await runFilmPicks(db, setup, request, ctx);
+        const result = await runFilmPicks(db, setup, request, ctx, rt);
         const top = result.picks
             .filter((pick) => result.enriched.has(pick.fiche.id));
         const pick = top.length > 0 ? top[dayIndex % top.length] : null;
@@ -12791,7 +12795,13 @@ interface PickPool<E> {
   films: engine.EngineFilm[];
   fiches: Map<number, fiche.Fiche>;
   sources: Map<number, string>;
+  /** Les candidats lus chez TMDB. Un film lu sur la carte n'y est pas. */
   enriched: Map<number, E>;
+}
+
+/** Le vivier des films, et ses lignes : de quoi enrichir les finalistes. */
+interface FilmPickPool extends PickPool<EnrichedCandidate> {
+  rows: Map<number, DiscoverRow>;
 }
 
 /** Le résultat d'une soirée. */
@@ -12949,13 +12959,21 @@ function takePickRow(
  * films connus du style ; la watchlist. Sans film choisi, le voisinage des
  * coups de cœur récents. Avec un second film, ce que TMDB recommande autour
  * de lui et les films de son réalisateur.
+ *
+ * Un candidat présent sur la carte y lit ce que le classement demande :
+ * quatre-vingts fiches demandées à TMDB d'un coup en laissaient une quinzaine
+ * en route, abandonnées parce qu'elles tardaient (mesuré en production en
+ * décembre 2026). Seuls les finalistes passent encore par TMDB
+ * (`settleFilmPicks`). « En famille » garde l'ancien chemin : la carte ne
+ * connaît pas les classifications d'âge.
  * @param {CineMatchSetup} setup La soirée.
  * @param {?fiche.Fiche} anchor Le film choisi.
  * @param {?fiche.Fiche} second Le second film, s'il y en a un.
  * @param {?fiche.StyleKey} style Le style choisi.
  * @param {boolean} relaxed Aller chercher hors durée et plateformes.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
- * @return {Promise<PickPool<EnrichedCandidate>>} Candidats enrichis.
+ * @param {?CarteRuntime} rt La carte, si elle sert cette soirée.
+ * @return {Promise<FilmPickPool>} Les candidats, prêts à classer.
  */
 async function buildFilmPickPool(
     setup: CineMatchSetup,
@@ -12964,7 +12982,8 @@ async function buildFilmPickPool(
     style: fiche.StyleKey | null,
     relaxed: boolean,
     ctx: TMDBContext,
-): Promise<PickPool<EnrichedCandidate>> {
+    rt: CarteRuntime | null,
+): Promise<FilmPickPool> {
   const {situation, gallery} = setup;
   const base = cineMatchDiscoverParams(situation, relaxed);
   const requests: {source: string; path: string;
@@ -13070,27 +13089,121 @@ async function buildFilmPickPool(
   (row) => row.genre_ids ?? null, anchor !== null, style);
   const shortlist =
     preselectPickRows(servable, sources, anchor, PICKS_ENRICH_MAX);
-  const enrichedList = await enrichRows(shortlist, ctx);
+  const onCarte = new Map<number, number>();
+  if (rt && situation.company !== 'family') {
+    for (const {id} of shortlist) {
+      const index = rt.carte.index.get(id);
+      if (index !== undefined) onCarte.set(id, index);
+    }
+  }
+  const enriched = new Map((await enrichRows(
+      shortlist.filter((row) => !onCarte.has(row.id)), ctx))
+      .map((candidate) => [candidate.id, candidate]));
 
   const films: engine.EngineFilm[] = [];
   const fiches = new Map<number, fiche.Fiche>();
-  const enriched = new Map<number, EnrichedCandidate>();
-  for (const candidate of enrichedList) {
-    if (!candidate.fiche) continue;
-    enriched.set(candidate.id, candidate);
-    fiches.set(candidate.id, candidate.fiche);
-    films.push({
-      id: candidate.id,
-      genreIds: candidate.genre_ids ?? [],
-      year: yearOf(candidate.release_date),
-      voteCount: candidate.vote_count ?? null,
-      runtime: candidate.runtimeMinutes,
-      providerIds: candidate.providerIds,
-      listed: setup.watchlistIds.has(candidate.id),
-      certification: candidate.certification ?? null,
-    });
+  for (const row of shortlist) {
+    const index = onCarte.get(row.id);
+    const candidate = enriched.get(row.id);
+    const listed = setup.watchlistIds.has(row.id);
+    if (rt && index !== undefined) {
+      const film = rt.carte.films[index];
+      const sheet = rt.fiches[index];
+      // Les votes de la liste sont du jour, ceux de la carte du lundi.
+      const voteCount = row.vote_count || sheet.voteCount;
+      fiches.set(row.id, {
+        ...sheet, voteCount, voteAverage: row.vote_average || sheet.voteAverage,
+      });
+      films.push({
+        id: row.id,
+        genreIds: row.genre_ids ?? film.genres,
+        year: yearOf(row.release_date) ?? film.year,
+        voteCount,
+        runtime: film.runtime,
+        providerIds: film.providers,
+        listed,
+        certification: null,
+      });
+    } else if (candidate?.fiche) {
+      fiches.set(row.id, candidate.fiche);
+      films.push({
+        id: row.id,
+        genreIds: candidate.genre_ids ?? [],
+        year: yearOf(candidate.release_date),
+        voteCount: candidate.vote_count ?? null,
+        runtime: candidate.runtimeMinutes,
+        providerIds: candidate.providerIds,
+        listed,
+        certification: candidate.certification ?? null,
+      });
+    }
   }
-  return {films, fiches, sources, enriched};
+  return {films, fiches, sources, enriched,
+    rows: new Map(shortlist.map((row) => [row.id, row]))};
+}
+
+/** Les finalistes lus en plus du compte : de quoi départager les moteurs. */
+const PICKS_FINALISTS_SPARE = 4;
+/** Les classements refaits, au plus, quand un finaliste ne tient pas. */
+const PICKS_SETTLE_ROUNDS = 3;
+/**
+ * Le délai des finalistes, qu'on attend tous : une fiche en retard écartait
+ * l'un des meilleurs films. Ils ne sont qu'une dizaine ; passé deux
+ * secondes, on continue sans ceux qui manquent.
+ */
+const FINALISTS_PATIENCE = {ms: 2000, share: 1};
+
+/**
+ * Classe un vivier, puis lit chez TMDB la fiche du jour des finalistes : leur
+ * bande-annonce, et les plateformes où ils sont vraiment ce soir. La carte
+ * date du lundi : un film parti d'une plateforme depuis, ou dont TMDB a
+ * corrigé la durée, est reclassé avec sa fiche du jour. Un film dont la
+ * fiche ne vient pas quitte le vivier.
+ * @param {FilmPickPool} pool Les candidats, corrigés sur place.
+ * @param {number} count Nombre voulu.
+ * @param {Function} rank Le classement du vivier.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<Object>} Le dernier classement.
+ */
+async function settleFilmPicks<R extends {
+  picks: fiche.RankedPick[]; ranked: fiche.RankedPick[];
+}>(
+    pool: FilmPickPool, count: number, rank: () => R, ctx: TMDBContext,
+): Promise<R> {
+  let result = rank();
+  for (let round = 0; round < PICKS_SETTLE_ROUNDS; round++) {
+    const finalists = [...new Set([...result.picks, ...result.ranked]
+        .map((pick) => pick.fiche.id))]
+        .slice(0, count + PICKS_FINALISTS_SPARE);
+    const missing = finalists.filter((id) => !pool.enriched.has(id));
+    if (missing.length === 0) break;
+    const found = await enrichRows(missing
+        .map((id) => pool.rows.get(id))
+        .filter((row): row is DiscoverRow => row !== undefined), ctx,
+    FINALISTS_PATIENCE);
+    for (const candidate of found) pool.enriched.set(candidate.id, candidate);
+    const asked = new Set(missing);
+    let moved = false;
+    pool.films = pool.films.flatMap((film) => {
+      if (!asked.has(film.id)) return [film];
+      const candidate = pool.enriched.get(film.id);
+      if (!candidate) {
+        moved = true;
+        return [];
+      }
+      // La carte ne retient que les plateformes de l'app : une offre en plus
+      // ne change rien au classement, une offre en moins peut le changer.
+      if (film.providerIds.some((id) => !candidate.providerIds.includes(id)) ||
+        film.runtime !== candidate.runtimeMinutes) {
+        moved = true;
+      }
+      return [{...film, providerIds: candidate.providerIds,
+        runtime: candidate.runtimeMinutes}];
+    });
+    if (!moved) break;
+    result = rank();
+  }
+  return result;
 }
 
 /** Les séries fichées, vues depuis la série choisie. */
@@ -13408,6 +13521,7 @@ function onePerSaga(
  * @param {CineMatchSetup} setup La soirée.
  * @param {PicksRequest} request Film choisi, style, nombre voulu.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @param {?CarteRuntime} rt La carte, si elle sert cette soirée.
  * @return {Promise<PicksResult<EnrichedCandidate>>} Les films retenus.
  */
 async function runFilmPicks(
@@ -13415,6 +13529,7 @@ async function runFilmPicks(
     setup: CineMatchSetup,
     request: PicksRequest,
     ctx: TMDBContext,
+    rt: CarteRuntime | null,
 ): Promise<PicksResult<EnrichedCandidate>> {
   const entries = setup.gallery.entries;
   const lovedIds = entries
@@ -13439,7 +13554,7 @@ async function runFilmPicks(
       const second = anchor && request.secondId ?
         sheets.get(request.secondId) ?? null : null;
       return {anchor, second, firstPool: await buildFilmPickPool(
-          setup, anchor, second, request.style, false, ctx)};
+          setup, anchor, second, request.style, false, ctx, rt)};
     }),
   ]);
   const refine = {second, tweak: request.tweak};
@@ -13462,15 +13577,15 @@ async function runFilmPicks(
   const keptSagas = like && like.keepIds.length > 0 ?
     [...(await loadMovieFiches(db, like.keepIds, ctx, like.keepIds.length))
         .values()].map((sheet) => sheet.collection) : [];
-  let ranked = rankPickPool(pool, setup, anchor, loved, reference,
-      request.count, refine, facetBonus, like, keptSagas,
-      request.likeness ?? null);
+  const settle = (from: FilmPickPool) => settleFilmPicks(from, request.count,
+      () => rankPickPool(from, setup, anchor, loved, reference,
+          request.count, refine, facetBonus, like, keptSagas,
+          request.likeness ?? null), ctx);
+  let ranked = await settle(pool);
   if (ranked.picks.length < Math.min(3, request.count) && constrained) {
     pool = await buildFilmPickPool(
-        setup, anchor, second, request.style, true, ctx);
-    ranked = rankPickPool(pool, setup, anchor, loved, reference,
-        request.count, refine, facetBonus, like, keptSagas,
-        request.likeness ?? null);
+        setup, anchor, second, request.style, true, ctx, rt);
+    ranked = await settle(pool);
   }
   return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched};
 }
@@ -13807,7 +13922,7 @@ export const getCineMatchPicks = onRequest(
           }) : null;
         const [result, fromCarte] = fromLike ? [NO_FICHE_PICKS, fromLike] :
           await Promise.all([
-            runFilmPicks(db, setup, request, ctx),
+            runFilmPicks(db, setup, request, ctx, rt),
             rt && !like ? runCartePicks(db, rt, uid, setup, request,
                 pack, replace?.refusedIds ?? [], eveningId, ctx,
             ).catch((error) => {
@@ -16556,14 +16671,12 @@ export const announceArtistReleases = onSchedule(
  * décembre 2026, une requête sur vingt attendait un démarrage, et ces
  * démarrages faisaient la moitié de l'attente totale.
  *
- * Restent à part `getCineMatchStarters`, `getCineMatchPicks`,
- * `getCineMatchDaily`, `getAxisQuestion` et `getTasteGrid` : la carte remplit
- * leur mémoire, et un calcul bloquerait toutes les autres requêtes. Les
- * fonctions d'origine restent déployées pour les versions de l'app déjà
- * installées.
+ * Ce qui charge la carte des films passe par `cinematch`, plus bas : la
+ * carte remplit la mémoire, et un calcul bloquerait toutes les autres
+ * requêtes. Les fonctions d'origine restent déployées pour les versions de
+ * l'app déjà installées.
  *
- * Une fonction absente d'ici et de `APIEndpoints.ownServices`, côté app,
- * répond 404.
+ * Une fonction absente d'ici et de `CINEMATCH_ROUTES` répond 404.
  */
 const API_ROUTES: ReadonlyMap<
   string, (req: Request, res: Response) => void | Promise<void>
@@ -16635,6 +16748,42 @@ export const api = onHttpsRequest(
       memory: '1GiB'},
     async (req: Request, res: Response) => {
       const route = API_ROUTES.get(req.path.replace(/^\/+|\/+$/g, ''));
+      if (!route) {
+        res.status(404).json({error: 'unknown_route'});
+        return;
+      }
+      await route(req, res);
+    },
+);
+
+/**
+ * Ce qui charge la carte des films : l'écran de départ, les cinq, la
+ * proposition du jour, la question « Lequel est le plus sombre ? » et les
+ * planches de goût.
+ *
+ * Séparées, chacune chargeait la carte dans son propre serveur : le choix
+ * des cinq attendait un démarrage une fois sur deux, 7,6 s contre 2,6 s
+ * (médianes du 6 au 17 décembre 2026). Réunies, l'écran de départ réveille
+ * le serveur qui calculera les cinq. Un calcul à la fois par instance,
+ * comme avant (`CARTE_RUN`).
+ */
+const CINEMATCH_ROUTES: ReadonlyMap<
+  string, (req: Request, res: Response) => void | Promise<void>
+> = new Map([
+  ['getcinematchstarters', getCineMatchStarters],
+  ['getcinematchpicks', getCineMatchPicks],
+  ['getcinematchdaily', getCineMatchDaily],
+  ['getaxisquestion', getAxisQuestion],
+  ['gettastegrid', getTasteGrid],
+]);
+
+// Chaque fonction compresse déjà ses réponses : pas deux fois.
+export const cinematch = onHttpsRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 60,
+      ...CARTE_RUN},
+    async (req: Request, res: Response) => {
+      const route = CINEMATCH_ROUTES.get(
+          req.path.replace(/^\/+|\/+$/g, ''));
       if (!route) {
         res.status(404).json({error: 'unknown_route'});
         return;
