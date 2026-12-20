@@ -6401,8 +6401,11 @@ export const getHomeRows = onRequest(
         // comme le film 1399 : sans la marque, les tendances restent des films.
         const seriesAware =
           (req.body as Record<string, unknown> | undefined)?.series === true;
+        // Quatre champs suffisent ici : une galerie de mille films se lisait
+        // en entier pour en tirer un titre et une date.
         const [gallerySnap, declared] = await Promise.all([
-          filmsIn(userRef.collection('gallery')).get(),
+          filmsIn(userRef.collection('gallery'))
+              .select('tmdbId', 'title', 'addedAt', 'dislikedAt').get(),
           fetchDeclaredProfile(db, uid),
         ]);
 
@@ -6440,73 +6443,92 @@ export const getHomeRows = onRequest(
             .sort((left, right) =>
               (right.addedAt?.toMillis() ?? 0) -
               (left.addedAt?.toMillis() ?? 0))[0]?.id ?? null;
-        const [theaters, trendingInitial, seededRaw] = await Promise.all([
-          fetchInTheaters(tmdb(req, res)),
-          fetchTrendingPages(
-              Array.from({length: TRENDING_INITIAL_PAGES}, (_, i) => i + 1),
-              tmdb(req, res),
-          ),
-          seedId === null ? Promise.resolve([]) :
+        // Deux chaînes indépendantes partent ensemble. Les tendances passent
+        // par quatre étapes qui s'attendent ; « parce que tu as vu » et la
+        // rangée du Hall n'en dépendent pas, et attendaient pourtant la fin de
+        // la dernière avant de commencer. `Promise.all` tient les deux : une
+        // erreur de l'une ne laisse pas l'autre échouer sans personne pour la
+        // recevoir.
+        const sideRows = async (): Promise<[
+          DiscoverRow[], Record<string, unknown>[],
+        ]> => Promise.all([
+          (seedId === null ? Promise.resolve([] as DiscoverRow[]) :
             tmdbShared(`/movie/${seedId}/recommendations`, {
               page: '1',
             }, tmdb(req, res))
                 .then((data) => Array.isArray(data.results) ?
                   data.results as DiscoverRow[] : [])
-                .catch(() => [] as DiscoverRow[]),
-        ]);
-
-        // Popularité décroissante, et rien d'autre. La rangée a d'abord classé
-        // par correspondance avec les goûts, la popularité ne servant qu'à
-        // départager ; l'ordre obtenu était juste mais illisible, puisque rien
-        // à l'écran n'explique pourquoi tel film passe devant tel autre. « Au
-        // cinéma en ce moment » énonce un fait, pas une recommandation : on
-        // range donc par ce que le titre laisse attendre.
-        //
-        // Les deux pages viennent déjà de TMDB en `popularity.desc`, mais on
-        // retrie explicitement : leur concaténation n'est ordonnée que tant que
-        // les pages arrivent dans l'ordre, ce que `allSettled` ne promet pas.
-        const rankedTheaters = [...theaters].sort(
-            (left, right) => (right.popularity ?? 0) - (left.popularity ?? 0));
-
-        const noExclusion = new Set<number>();
-        const seededExclusion = seedId === null ?
-          noExclusion : new Set<number>([seedId]);
-        // Un film encore en salle a déjà sa rangée dédiée : le retrouver aussi
-        // dans les tendances ferait doublon et brouillerait la distinction
-        // entre « au cinéma » et « disponible ailleurs en ce moment ».
-        const theatricalExclusion = new Set(
-            theaters
-                .filter((row) => typeof row.id === 'number')
-                .map((row) => row.id),
-        );
-        const trending = await backfillTrending(
-            trendingInitial, declared, theatricalExclusion, tmdb(req, res),
-        );
-
-        // Les films des tendances passent par la même porte que le deck :
-        // un film annoncé fait parler de lui bien avant qu'on puisse le voir.
-        // Les séries gardent leur place, dans l'ordre de TMDB.
-        const servableTrendingFilms = new Set((await servableRows(
-            db, trending.filter((row) => row.media_type !== 'tv'),
-            tmdb(req, res),
-        )).map((row) => row.id));
-        const trendingRow = await withSeasonCounts(
-            cleanHomeRow(
-                trending.filter((row) => row.media_type === 'tv' ?
-                  seriesAware : servableTrendingFilms.has(row.id)),
-                declared, theatricalExclusion,
-            ),
-            tmdb(req, res),
-        );
-        const [seeded, hallRow] = await Promise.all([
-          servableRows(db, seededRaw, tmdb(req, res)),
+                .catch(() => [] as DiscoverRow[]))
+              .then((raw) => servableRows(db, raw, tmdb(req, res))),
           // Une rangée de plus ne doit jamais coûter l'accueil.
           (req.body as Record<string, unknown> | undefined)?.hall === true ?
             hallHomeRow(db, uid, declared, tmdb(req, res)).catch((error) => {
               logger.warn('hall home row failed', {error});
               return [];
-            }) : [],
+            }) : Promise.resolve([]),
         ]);
+
+        const mainRows = async () => {
+          const [theaters, trendingInitial] = await Promise.all([
+            fetchInTheaters(tmdb(req, res)),
+            fetchTrendingPages(
+                Array.from({length: TRENDING_INITIAL_PAGES}, (_, i) => i + 1),
+                tmdb(req, res),
+            ),
+          ]);
+
+          // Popularité décroissante, et rien d'autre. La rangée a d'abord
+          // classé par correspondance avec les goûts, la popularité ne servant
+          // qu'à départager ; l'ordre obtenu était juste mais illisible,
+          // puisque rien à l'écran n'explique pourquoi tel film passe devant
+          // tel autre. « Au cinéma en ce moment » énonce un fait, pas une
+          // recommandation : on range donc par ce que le titre laisse attendre.
+          //
+          // Les deux pages viennent déjà de TMDB en `popularity.desc`, mais on
+          // retrie explicitement : leur concaténation n'est ordonnée que tant
+          // que les pages arrivent dans l'ordre, ce que `allSettled` ne promet
+          // pas.
+          const rankedTheaters = [...theaters].sort(
+              (left, right) =>
+                (right.popularity ?? 0) - (left.popularity ?? 0));
+
+          // Un film encore en salle a déjà sa rangée dédiée : le retrouver
+          // aussi dans les tendances ferait doublon et brouillerait la
+          // distinction entre « au cinéma » et « disponible ailleurs en ce
+          // moment ».
+          const theatricalExclusion = new Set(
+              theaters
+                  .filter((row) => typeof row.id === 'number')
+                  .map((row) => row.id),
+          );
+          const trending = await backfillTrending(
+              trendingInitial, declared, theatricalExclusion, tmdb(req, res),
+          );
+
+          // Les films des tendances passent par la même porte que le deck :
+          // un film annoncé fait parler de lui bien avant qu'on puisse le
+          // voir. Les séries gardent leur place, dans l'ordre de TMDB.
+          const servableTrendingFilms = new Set((await servableRows(
+              db, trending.filter((row) => row.media_type !== 'tv'),
+              tmdb(req, res),
+          )).map((row) => row.id));
+          const trendingRow = await withSeasonCounts(
+              cleanHomeRow(
+                  trending.filter((row) => row.media_type === 'tv' ?
+                    seriesAware : servableTrendingFilms.has(row.id)),
+                  declared, theatricalExclusion,
+              ),
+              tmdb(req, res),
+          );
+          return {rankedTheaters, trendingRow};
+        };
+
+        const [{rankedTheaters, trendingRow}, [seeded, hallRow]] =
+          await Promise.all([mainRows(), sideRows()]);
+
+        const noExclusion = new Set<number>();
+        const seededExclusion = seedId === null ?
+          noExclusion : new Set<number>([seedId]);
 
         res.status(200).json({
           hall_of_fame: hallRow,
