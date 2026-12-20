@@ -10418,6 +10418,21 @@ async function deliverPush(uid: string, message: PushMessage): Promise<void> {
           {'apns-collapse-id': message.collapseId} : {},
         payload: {aps},
       },
+      // Android ne lit pas le bloc `apns`. L'app y compose elle-même sa
+      // notification, boutons compris : tout voyage donc en données. Ce bloc
+      // remplace `data` sur Android seulement, l'iPhone ne le voit pas.
+      android: {
+        priority: passive ? 'normal' : 'high',
+        data: {
+          ...message.data,
+          title: text.title,
+          body: text.body,
+          threadId: message.threadId,
+          level: passive ? 'passive' : 'active',
+          ...(message.category ? {category: message.category} : {}),
+          ...(message.collapseId ? {collapseId: message.collapseId} : {}),
+        },
+      },
     };
     return {target, passive, text, tokenMessage};
   });
