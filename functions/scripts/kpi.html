@@ -93,6 +93,8 @@ const pct = (a, b) => b > 0 ? num(100 * a / b) + ' %' : '—';
 const ratio = (a, b) => b > 0 ? num(a / b, 1) : '—';
 const short = (day) => new Date(day + 'T12:00:00Z').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short', timeZone: 'UTC'});
 const plural = (n, one, many) => `${num(n)} ${n < 2 ? one : many}`;
+// Les comptes anonymes n'existent que depuis le 21 décembre 2026 : les journées d'avant n'ont pas ces deux chiffres.
+const maybe = (v) => v == null ? '—' : num(v);
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -285,7 +287,8 @@ function render() {
   const grid = (cls, ...c) => el('div', {className: cls}, ...c);
   const h2 = (t) => el('h2', {textContent: t});
 
-  const columns = [['Jour', (d) => short(d.day)], ['Comptes', (d) => num(d.accounts)], ['Nouveaux', (d) => num(d.newAccounts)],
+  const columns = [['Jour', (d) => short(d.day)], ['Comptes', (d) => num(d.accounts)],
+    ['Sauvegardés', (d) => maybe(d.savedAccounts)], ['Anonymes', (d) => maybe(d.anonymousAccounts)], ['Nouveaux', (d) => num(d.newAccounts)],
     ['Actifs', (d) => num(d.activeDay)], ['Actifs 7 j', (d) => num(d.active7)], ['Actifs 30 j', (d) => num(d.active30)],
     ['Visites', (d) => num(d.counts.visits)], ['Galerie', (d) => num(d.galleryFilms.mean, 1)], ['Watchlist', (d) => num(d.watchlistFilms.mean, 1)],
     ['Soirées', (d) => num(d.counts.evenings)], ['Film lancé', (d) => num(d.counts.launches)], ['Rien ne me tente', (d) => num(d.counts.nothing)],
@@ -300,6 +303,8 @@ function render() {
       h2('Fréquentation'),
       grid('tiles',
           tile('Comptes', num(last.accounts), 'à ce jour'),
+          tile('Comptes sauvegardés', maybe(last.savedAccounts),
+              last.anonymousAccounts == null ? 'avec Apple, Google ou e-mail' : `${plural(last.anonymousAccounts, 'compte anonyme', 'comptes anonymes')} en plus`),
           tile('Nouveaux comptes', num(sum(rows, (d) => d.newAccounts)), versus((d) => d.newAccounts)),
           tile('Visites', num(total('visits')), versus((d) => d.counts.visits)),
           tile('Personnes actives sur 30 jours', num(last.active30), `${pct(last.active30, last.accounts)} des comptes`)),

@@ -47,6 +47,7 @@ function demoDays() {
     const cohort = (n, rate) => ({created: n, back: Math.round(n * rate)});
     days.push({
       day, accounts, newAccounts: created, activeDay: active,
+      anonymousAccounts: Math.round(accounts * 0.62), savedAccounts: accounts - Math.round(accounts * 0.62),
       active7: Math.min(accounts, Math.round(accounts * 0.42)),
       active30: Math.min(accounts, Math.round(accounts * 0.7)),
       galleryFilms: spread(38 + 60 * (1 - Math.exp(-age / 40))),

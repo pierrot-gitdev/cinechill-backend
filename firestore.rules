@@ -246,5 +246,18 @@ service cloud.firestore {
     match /followSuggestionCache/{uid} {
       allow read, write: if false;
     }
+
+    // -----------------------------------------------------------------
+    // Les clés de reprise d'un compte anonyme — tenues par
+    // issueRestoreKey et restoreSession seulement.
+    //
+    // Chaque document dit à quel compte mène une empreinte de clé. Le
+    // client n'a rien à y lire, et pouvoir y écrire permettrait de faire
+    // mener sa propre clé au compte de quelqu'un d'autre. Le refus par
+    // défaut le couvre déjà ; ce bloc le dit.
+    // -----------------------------------------------------------------
+    match /restoreKeys/{hash} {
+      allow read, write: if false;
+    }
   }
 }

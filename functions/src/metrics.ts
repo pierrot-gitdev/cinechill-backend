@@ -63,6 +63,12 @@ export type ActivityCounts = Record<ActivityField, number>;
 /** Ce qu'on garde d'un compte pour calculer les totaux. */
 export interface AccountStats {
   createdDay: string;
+  /**
+   * Compte ouvert en silence au premier lancement, sans Apple, Google ni
+   * e-mail (depuis le 21 décembre 2026). Il cesse de l'être quand la
+   * personne sauvegarde ses films.
+   */
+  anonymous: boolean;
   galleryFilms: number;
   gallerySeasons: number;
   watchlistFilms: number;
@@ -81,6 +87,13 @@ export interface Spread {
 export interface DayMetrics {
   day: string;
   accounts: number;
+  /**
+   * `accounts`, en deux : les comptes anonymes, et ceux rattachés à Apple,
+   * Google ou une adresse e-mail. Absents des journées antérieures au
+   * 21 décembre 2026, où tous les comptes étaient sauvegardés.
+   */
+  anonymousAccounts: number;
+  savedAccounts: number;
   newAccounts: number;
   activeDay: number;
   active7: number;
@@ -196,7 +209,7 @@ export async function loadAccounts(
 ): Promise<AccountStats[]> {
   const config = await db.doc('config/metrics').get();
   const excluded = new Set<string>(config.get('excludedUids') ?? []);
-  const users: {uid: string; createdDay: string}[] = [];
+  const users: {uid: string; createdDay: string; anonymous: boolean}[] = [];
   let pageToken: string | undefined;
   do {
     const page = await auth.listUsers(1000, pageToken);
@@ -205,6 +218,9 @@ export async function loadAccounts(
       users.push({
         uid: user.uid,
         createdDay: dayOf(new Date(user.metadata.creationTime)),
+        // Un compte anonyme n'a aucun fournisseur d'identité : ni Apple, ni
+        // Google, ni mot de passe.
+        anonymous: user.providerData.length === 0,
       });
     }
     pageToken = page.pageToken;
@@ -214,7 +230,7 @@ export async function loadAccounts(
   // Par vingt : assez pour aller vite, assez peu pour ne pas saturer.
   for (let i = 0; i < users.length; i += 20) {
     accounts.push(...await Promise.all(users.slice(i, i + 20)
-        .map((user) => loadAccount(db, user.uid, user.createdDay, firstDay))));
+        .map((user) => loadAccount(db, user, firstDay))));
   }
   return accounts;
 }
@@ -222,14 +238,16 @@ export async function loadAccounts(
 /**
  * Le relevé d'un compte.
  * @param {Firestore} db La base.
- * @param {string} uid Le compte.
- * @param {string} createdDay Le jour de sa création.
+ * @param {Object} user Le compte, le jour de sa création, s'il est anonyme.
  * @param {string} firstDay Premier jour d'activité à lire.
  * @return {Promise<AccountStats>} Le relevé.
  */
 async function loadAccount(
-    db: Firestore, uid: string, createdDay: string, firstDay: string,
+    db: Firestore,
+    user: {uid: string; createdDay: string; anonymous: boolean},
+    firstDay: string,
 ): Promise<AccountStats> {
+  const {uid, createdDay, anonymous} = user;
   const userRef = db.collection('users').doc(uid);
   const size = async (name: string, mediaType: string): Promise<number> =>
     (await userRef.collection(name).where('mediaType', '==', mediaType)
@@ -243,7 +261,7 @@ async function loadAccount(
         .where(FieldPath.documentId(), '>=', firstDay).get(),
   ]);
   return {
-    createdDay, galleryFilms, gallerySeasons, watchlistFilms,
+    createdDay, anonymous, galleryFilms, gallerySeasons, watchlistFilms,
     watchlistSeasons,
     cinematchOpen: milestone.exists,
     activity: new Map(activity.docs.map((doc) => [doc.id, countsOf(
@@ -303,6 +321,8 @@ export function summarizeDay(
   return {
     day,
     accounts: accounts.length,
+    anonymousAccounts: accounts.filter((a) => a.anonymous).length,
+    savedAccounts: accounts.filter((a) => !a.anonymous).length,
     newAccounts: accounts.filter((a) => a.createdDay === day).length,
     activeDay: activeSince(day),
     active7: activeSince(shiftDay(day, -6)),

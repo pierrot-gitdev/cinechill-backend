@@ -12,9 +12,10 @@ import {getAppCheck} from 'firebase-admin/app-check';
 import {getAuth} from 'firebase-admin/auth';
 import {getMessaging, TokenMessage} from 'firebase-admin/messaging';
 import {getStorage} from 'firebase-admin/storage';
-import {createHash, randomUUID} from 'crypto';
+import {createHash, randomBytes, randomUUID} from 'crypto';
 import {
   CollectionReference,
+  DocumentData,
   DocumentReference,
   DocumentSnapshot,
   FieldPath,
@@ -5918,6 +5919,12 @@ export const getDeckSheet = onRequest(
 const DELETE_BATCH_SIZE = 400;
 
 /**
+ * Les clés de reprise d'un compte anonyme, par empreinte (voir
+ * `issueRestoreKey`). Fermée au client (firestore.rules).
+ */
+const RESTORE_KEYS = 'restoreKeys';
+
+/**
  * Referme le lien de suivi des deux côtés avant la suppression d'un compte.
  *
  * `recursiveDelete` n'efface que l'arbre du compte supprimé : les entrées
@@ -6095,14 +6102,59 @@ async function deletePublicIdentity(
 }
 
 /**
+ * Efface un compte et tout ce qui s'y rattache.
+ *
+ * L'ordre compte : le graphe social d'abord (il a besoin des
+ * sous-collections que `recursiveDelete` s'apprête à effacer), puis
+ * l'identité publique, puis les données propres au compte, le compte Auth en
+ * dernier. L'inverse laisserait des documents orphelins qu'aucun jeton ne
+ * permettrait plus d'atteindre.
+ *
+ * Partagé par `deleteAccount` et par la fusion d'un compte anonyme
+ * (`mergeAccount`), qui efface le compte du téléphone une fois ses films
+ * recopiés.
+ * @param {string} uid Le compte à effacer.
+ * @return {Promise<void>}
+ */
+async function purgeAccount(uid: string): Promise<void> {
+  const a = getAdmin();
+  const db = a.firestore();
+  const userRef = db.collection('users').doc(uid);
+
+  // Les recommandations envoyées d'abord : leur repli relit `following`,
+  // encore intact à ce stade.
+  await deleteSentSuggestions(db, uid);
+  await detachFromFollowGraph(db, uid);
+  await detachFromBlocksAndDevices(db, uid);
+  await deletePublicIdentity(db, uid);
+
+  // Ce que le serveur tient hors de l'arbre du compte : l'index de goût (la
+  // liste de ses films), son classement de suggestions et ses clés de
+  // reprise. `recursiveDelete` ne les atteindrait pas.
+  // Les clés sont cherchées par leur compte, pas par la liste posée sur
+  // `users/{uid}` : une clé absente de la liste part aussi.
+  const restoreKeys = await db.collection(RESTORE_KEYS)
+      .where('uid', '==', uid).select().get();
+  const cleanup = db.batch();
+  cleanup.delete(db.collection('tasteIndex').doc(uid));
+  cleanup.delete(db.collection('followSuggestionCache').doc(uid));
+  for (const doc of restoreKeys.docs) cleanup.delete(doc.ref);
+  await cleanup.commit();
+
+  // `recursiveDelete` descend dans toutes les sous-collections, y compris
+  // celles ajoutées plus tard (`dismissedFollowSuggestions`, `blocks`,
+  // `blockedBy`, `devices` comprises) : rien à maintenir ici quand le schéma
+  // évolue.
+  await db.recursiveDelete(userRef);
+  await deleteAvatarFile(uid);
+  await a.auth().deleteUser(uid);
+}
+
+/**
  * Efface le compte et tout ce qui s'y rattache.
  *
- * Obligation App Store pour toute app permettant de créer un compte. L'ordre
- * compte : le graphe social d'abord (il a besoin des sous-collections que
- * `recursiveDelete` s'apprête à effacer), puis l'identité publique, puis les
- * données propres au compte, le compte Auth en dernier — l'inverse
- * laisserait des documents orphelins qu'aucun jeton ne permettrait plus
- * d'atteindre.
+ * Obligation App Store pour toute app permettant de créer un compte. Le
+ * détail est dans `purgeAccount`.
  */
 export const deleteAccount = onRequest(
     {invoker: 'public', timeoutSeconds: 120},
@@ -6115,36 +6167,532 @@ export const deleteAccount = onRequest(
         const uid = await verifyAuth(req, res);
         if (!uid) return;
 
-        const a = getAdmin();
-        const db = a.firestore();
-        const userRef = db.collection('users').doc(uid);
-
-        // Les recommandations envoyées d'abord : leur repli relit
-        // `following`, encore intact à ce stade.
-        await deleteSentSuggestions(db, uid);
-        await detachFromFollowGraph(db, uid);
-        await detachFromBlocksAndDevices(db, uid);
-        await deletePublicIdentity(db, uid);
-
-        // Deux documents tenus par le serveur hors de l'arbre du compte :
-        // l'index de goût (la liste de ses films) et son classement de
-        // suggestions. `recursiveDelete` ne les atteindrait pas.
-        const cleanup = db.batch();
-        cleanup.delete(db.collection('tasteIndex').doc(uid));
-        cleanup.delete(db.collection('followSuggestionCache').doc(uid));
-        await cleanup.commit();
-
-        // `recursiveDelete` descend dans toutes les sous-collections, y compris
-        // celles ajoutées plus tard (`dismissedFollowSuggestions`, `blocks`,
-        // `blockedBy`, `devices` comprises) : rien à maintenir ici quand le
-        // schéma évolue.
-        await db.recursiveDelete(userRef);
-        await deleteAvatarFile(uid);
-        await a.auth().deleteUser(uid);
+        await purgeAccount(uid);
 
         res.status(200).json({ok: true});
       } catch (error) {
         logger.error('deleteAccount failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+// ===========================================================================
+// Compte — fusion d'un compte anonyme (mergeAccount)
+//
+// Depuis le 21 décembre 2026, l'app ne demande plus de créer un compte : au
+// premier lancement, elle ouvre en silence un compte anonyme Firebase. On
+// peut ensuite « Sauvegarder mes films » en y rattachant Apple ou Google.
+// Quand cette identité appartient déjà à un compte Cinechill, le rattachement
+// échoue (`credentialAlreadyInUse`). L'app ouvre alors le compte existant à
+// côté, sans quitter le compte anonyme, et appelle cette route avec les deux
+// jetons : les films du téléphone passent dans le compte existant, puis le
+// compte anonyme est effacé.
+// ===========================================================================
+
+/**
+ * Les sous-collections qui ne passent pas d'un compte à l'autre.
+ *
+ * - `devices` : les jetons de notification. L'app réinscrit son appareil
+ *   sous le compte où elle est connectée, et `purgeAccount` retire du
+ *   registre ceux du compte anonyme.
+ * - `following`, `followers`, `blocks`, `blockedBy`,
+ *   `dismissedFollowSuggestions` : le graphe social. Chaque lien a son
+ *   double chez l'autre compte et un compteur dans `publicProfiles`, tenus
+ *   ensemble par `followUser` et `blockUser`. Recopier un côté seul
+ *   laisserait l'autre pointer vers le compte anonyme et fausserait les
+ *   compteurs. Un compte anonyme n'a d'ailleurs presque jamais de pseudo,
+ *   sans lequel personne ne peut le suivre. `purgeAccount` défait ses liens
+ *   proprement des deux côtés.
+ * - `limits` : des compteurs et des curseurs propres à un compte
+ *   (recommandations du jour, questions posées, index du hall, état de la
+ *   watchlist). Les additionner n'aurait pas de sens ; ceux du compte gardé
+ *   continuent.
+ * - `activity`, `milestones` : les mesures d'usage (`metrics.ts`). Elles
+ *   décrivent ce compte-là ; les recopier compterait deux fois les mêmes
+ *   visites dans les totaux déjà écrits.
+ */
+const MERGE_SKIPPED = new Set([
+  'devices', 'following', 'followers', 'blocks', 'blockedBy',
+  'dismissedFollowSuggestions', 'limits', 'activity', 'milestones',
+]);
+
+/** Champs de `users/{uid}` qui décrivent le compte, jamais recopiés. */
+const MERGE_SKIPPED_ROOT_FIELDS = new Set(['restoreKeyHashes']);
+
+/**
+ * Les écritures d'une fusion, envoyées par lots de 400.
+ */
+class MergeWriter {
+  private batch: WriteBatch;
+  private pending = 0;
+  written = 0;
+
+  /**
+   * @param {Firestore} db Firestore.
+   */
+  constructor(private readonly db: Firestore) {
+    this.batch = db.batch();
+  }
+
+  /**
+   * Écrit un document.
+   * @param {DocumentReference} ref Où.
+   * @param {Object} data Quoi.
+   * @param {boolean} merge Ajouter les champs plutôt que tout remplacer.
+   * @return {Promise<void>}
+   */
+  async set(ref: DocumentReference, data: DocumentData, merge = false) {
+    this.batch.set(ref, data, {merge});
+    await this.count();
+  }
+
+  /**
+   * Efface un document.
+   * @param {DocumentReference} ref Lequel.
+   * @return {Promise<void>}
+   */
+  async delete(ref: DocumentReference) {
+    this.batch.delete(ref);
+    await this.count();
+  }
+
+  /**
+   * Envoie ce qui reste.
+   * @return {Promise<void>}
+   */
+  async flush() {
+    if (this.pending === 0) return;
+    await this.batch.commit();
+    this.written += this.pending;
+    this.batch = this.db.batch();
+    this.pending = 0;
+  }
+
+  /**
+   * Envoie le lot quand il est plein.
+   * @return {Promise<void>}
+   */
+  private async count() {
+    this.pending++;
+    if (this.pending >= DELETE_BATCH_SIZE) await this.flush();
+  }
+}
+
+/**
+ * Ceux des documents nommés qui existent déjà dans une collection.
+ * @param {Firestore} db Firestore.
+ * @param {CollectionReference} col La collection.
+ * @param {string[]} ids Les identifiants à chercher.
+ * @return {Promise<Set<string>>} Ceux qui existent.
+ */
+async function existingIds(
+    db: Firestore, col: CollectionReference, ids: string[],
+): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (let i = 0; i < ids.length; i += DELETE_BATCH_SIZE) {
+    const refs = ids.slice(i, i + DELETE_BATCH_SIZE).map((id) => col.doc(id));
+    if (refs.length === 0) continue;
+    for (const snap of await db.getAll(...refs)) {
+      if (snap.exists) found.add(snap.id);
+    }
+  }
+  return found;
+}
+
+/**
+ * Recopie les données d'un compte dans un autre. Le compte d'arrivée gagne
+ * toujours : un document qu'il a déjà n'est pas touché, et sur sa racine
+ * seuls les champs qui lui manquent sont ajoutés.
+ *
+ * Les sous-collections sont lues par `listCollections` : une collection
+ * ajoutée plus tard passe d'elle-même, sauf à l'écarter dans
+ * `MERGE_SKIPPED`. Chaque document garde son identifiant, ce qui rend la
+ * copie rejouable sans doublon si l'app réessaie après une coupure, même
+ * pour les journaux à identifiants aléatoires (`swipeLog`,
+ * `recommendationHistory`, journaux des soirées).
+ *
+ * Trois règles de plus :
+ *
+ * - Les préférences (plateformes, profil déclaré, onboarding, cœurs du
+ *   deck, top 10) vont ensemble. Si le compte d'arrivée en a une seule, il
+ *   les garde toutes et rien n'est recopié : mêler ses plateformes au profil
+ *   déclaré du téléphone ferait un ensemble que personne n'a choisi. La
+ *   photo (`preferences/avatar`) ne passe jamais, son fichier est rangé
+ *   sous le compte anonyme et part avec lui.
+ * - Un film n'est jamais à la fois vu et à voir (`setMediaStatus` retire
+ *   l'un quand il écrit l'autre). Un film vu sur le téléphone sort donc de
+ *   la watchlist du compte gardé, et un film à voir sur le téléphone n'y
+ *   entre pas s'il est déjà vu. Avoir vu un film est un fait, pas un
+ *   réglage : il l'emporte, d'où qu'il vienne.
+ * - La galerie passe en premier, pour que la watchlist sache ce qui est vu.
+ * @param {Firestore} db Firestore.
+ * @param {string} from Le compte anonyme.
+ * @param {string} to Le compte gardé.
+ * @return {Promise<number>} Le nombre de documents écrits ou effacés.
+ */
+async function mergeAccountData(
+    db: Firestore, from: string, to: string,
+): Promise<number> {
+  const fromRef = db.collection('users').doc(from);
+  const toRef = db.collection('users').doc(to);
+  const [collections, toGallery, toWatchlist, toPrefs, fromRoot, toRoot] =
+    await Promise.all([
+      fromRef.listCollections(),
+      toRef.collection('gallery').select().get(),
+      toRef.collection('watchlist').select().get(),
+      toRef.collection('preferences').select().limit(1).get(),
+      fromRef.get(),
+      toRef.get(),
+    ]);
+  const seen = new Set(toGallery.docs.map((doc) => doc.id));
+  const queued = new Set(toWatchlist.docs.map((doc) => doc.id));
+  const rank = (id: string) => id === 'gallery' ? 0 : 1;
+  const ordered = [...collections].sort((x, y) => rank(x.id) - rank(y.id));
+  const writer = new MergeWriter(db);
+
+  for (const source of ordered) {
+    if (MERGE_SKIPPED.has(source.id)) continue;
+    if (source.id === 'preferences' && !toPrefs.empty) continue;
+    const docs = (await source.get()).docs;
+    const target = toRef.collection(source.id);
+    const taken = await existingIds(db, target, docs.map((doc) => doc.id));
+    for (const doc of docs) {
+      if (taken.has(doc.id)) continue;
+      if (source.id === 'preferences' && doc.id === 'avatar') continue;
+      if (source.id === 'watchlist' && seen.has(doc.id)) continue;
+      await writer.set(target.doc(doc.id), doc.data());
+      if (source.id !== 'gallery') continue;
+      seen.add(doc.id);
+      if (queued.has(doc.id)) {
+        await writer.delete(toRef.collection('watchlist').doc(doc.id));
+      }
+    }
+  }
+
+  const kept = toRoot.data() ?? {};
+  const missing = Object.entries(fromRoot.data() ?? {}).filter(([key]) =>
+    !(key in kept) && !MERGE_SKIPPED_ROOT_FIELDS.has(key));
+  if (missing.length > 0) {
+    await writer.set(toRef, Object.fromEntries(missing), true);
+  }
+  await writer.flush();
+  return writer.written;
+}
+
+/**
+ * Remet d'aplomb ce que le serveur tient hors de l'arbre d'un compte et qui
+ * se déduit de sa galerie, après une fusion qui vient de la grossir.
+ *
+ * - `tasteIndex/{uid}` et `followSuggestionCache/{uid}` sont des caches
+ *   reconstruits à la lecture (`tasteIdsFor`, `getFollowSuggestions`) :
+ *   les effacer suffit, le prochain appel les refait avec tous les films.
+ *   Sans cela, les « films en commun » attendraient trois jours.
+ * - `publicProfiles.galleryCount` n'est tenu que par `evaluateBadges`.
+ *   On a le compte en main : on l'écrit tout de suite, aux mêmes
+ *   conditions (profil existant seulement).
+ *
+ * Rien à faire pour le reste, qui se relit de la galerie : les badges sont
+ * réévalués par l'app à l'ouverture suivante (ceux du téléphone déjà
+ * obtenus ont été recopiés et le restent), le hall of fame lit à chaque
+ * passage les films qu'il ne connaît pas encore (`surveyHall`), le temps
+ * devant l'écran est une somme faite par l'app, et la carte des films relit
+ * toutes les galeries à sa construction.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte gardé.
+ * @param {number} films Le nombre de films de sa galerie après la fusion.
+ * @return {Promise<void>}
+ */
+async function refreshDerivedAfterMerge(
+    db: Firestore, uid: string, films: number,
+): Promise<void> {
+  const profileRef = db.collection('publicProfiles').doc(uid);
+  const profile = await profileRef.get();
+  const batch = db.batch();
+  batch.delete(db.collection('tasteIndex').doc(uid));
+  batch.delete(db.collection('followSuggestionCache').doc(uid));
+  if (profile.exists && profile.get('galleryCount') !== films) {
+    batch.update(profileRef, {galleryCount: films});
+  }
+  await batch.commit();
+}
+
+/**
+ * Le nombre de films (pas de saisons) d'une galerie.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte.
+ * @return {Promise<number>} Le compte.
+ */
+async function galleryFilmCount(db: Firestore, uid: string): Promise<number> {
+  const gallery = db.collection('users').doc(uid).collection('gallery');
+  return (await filmsIn(gallery).count().get()).data().count;
+}
+
+/**
+ * Le compte anonyme désigné par un jeton, vérifié.
+ *
+ * Les deux conditions comptent : le jeton dit comment la session a été
+ * ouverte, la fiche Auth dit ce que le compte est devenu depuis. Un compte
+ * qui a rattaché Apple ou Google après coup garde un jeton anonyme encore
+ * valide une heure, mais il a désormais une identité à lui et ne doit plus
+ * être effacé par une fusion.
+ *
+ * Une session rouverte par une clé de reprise (`restoreSession`) se
+ * présente en `custom`, et non plus en `anonymous`, sur le même compte
+ * anonyme. Elle est acceptée aux mêmes conditions : aucun fournisseur
+ * d'identité, aucune adresse e-mail. Sans cela, quelqu'un qui a réinstallé
+ * l'app ne pourrait plus verser ses films dans son compte existant.
+ * @param {unknown} token Le jeton reçu.
+ * @return {Promise<string | 'invalid' | 'not_anonymous'>} Le compte, ou la
+ *   raison du refus.
+ */
+async function anonymousSource(
+    token: unknown,
+): Promise<string | 'invalid' | 'not_anonymous'> {
+  if (typeof token !== 'string' || !token) return 'invalid';
+  const auth = getAdmin().auth();
+  let decoded;
+  try {
+    decoded = await auth.verifyIdToken(token);
+  } catch {
+    return 'invalid';
+  }
+  let user;
+  try {
+    user = await auth.getUser(decoded.uid);
+  } catch (error) {
+    // Une panne passagère ne doit pas répondre `invalid_source` : l'app
+    // croirait la fusion faite. Elle part en 500, et l'app réessaie.
+    if ((error as {code?: string}).code !== 'auth/user-not-found') {
+      throw error;
+    }
+    // Déjà effacé : une fusion précédente est allée au bout, et l'app
+    // réessaie après une coupure. Elle prend ce refus pour un succès.
+    return 'invalid';
+  }
+  const provider = decoded.firebase.sign_in_provider;
+  if ((provider !== 'anonymous' && provider !== 'custom') ||
+      user.providerData.length > 0 || user.email) {
+    return 'not_anonymous';
+  }
+  return decoded.uid;
+}
+
+/**
+ * Verse les films d'un compte anonyme dans le compte existant, puis efface
+ * le compte anonyme.
+ *
+ * `Authorization: Bearer <jeton du compte gardé>` ; corps
+ * `{fromIdToken, commit}`, `fromIdToken` étant le jeton du compte anonyme.
+ *
+ * - `commit: false` : `{fromFilms, toFilms}`, les films de chaque galerie,
+ *   pour que l'app dise ce qui va se passer avant de le faire.
+ * - `commit: true` : recopie (`mergeAccountData`), remet les caches
+ *   d'aplomb, efface le compte anonyme (`purgeAccount`), puis
+ *   `{ok: true, toFilms}`.
+ *
+ * Refus : 401 `invalid_source` (jeton illisible, expiré, ou compte déjà
+ * effacé, ce que l'app prend pour une fusion faite), 400 `not_anonymous`,
+ * 400 `same_account`.
+ *
+ * Pas exportée : elle ne vit que dans `api`, et en tient le délai de deux
+ * minutes. Une galerie de mille films se recopie en quelques secondes.
+ */
+const mergeAccount = onRequest(
+    {invoker: 'public', timeoutSeconds: 120},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const to = await verifyAuth(req, res);
+        if (!to) return;
+
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const from = await anonymousSource(body.fromIdToken);
+        if (from === 'invalid') {
+          res.status(401).json({error: 'invalid_source'});
+          return;
+        }
+        if (from === 'not_anonymous') {
+          res.status(400).json({error: 'not_anonymous'});
+          return;
+        }
+        if (from === to) {
+          res.status(400).json({error: 'same_account'});
+          return;
+        }
+
+        const db = getAdmin().firestore();
+        if (body.commit !== true) {
+          const [fromFilms, toFilms] = await Promise.all([
+            galleryFilmCount(db, from), galleryFilmCount(db, to),
+          ]);
+          res.status(200).json({fromFilms, toFilms});
+          return;
+        }
+
+        const written = await mergeAccountData(db, from, to);
+        const toFilms = await galleryFilmCount(db, to);
+        await refreshDerivedAfterMerge(db, to, toFilms);
+        await purgeAccount(from);
+        logger.info('mergeAccount done', {from, to, written, toFilms});
+        res.status(200).json({ok: true, toFilms});
+      } catch (error) {
+        logger.error('mergeAccount failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+// ===========================================================================
+// Compte — reprise d'un compte anonyme (Android et iPhone)
+//
+// Un compte anonyme disparaît avec l'app : la désinstaller ou changer de
+// téléphone perd la session, et les films avec. L'app garde donc un secret
+// là où la sauvegarde du téléphone l'emporte : Google Block Store sur
+// Android, le trousseau iCloud sur iPhone. À la réinstallation, elle le
+// présente ici et reçoit de quoi rouvrir le même compte.
+//
+// Seule l'empreinte du secret est rangée (`restoreKeys/{sha256}`) : une
+// fuite de la base ne donne aucune clé utilisable. Cinq clés au plus par
+// compte, une par appareil (`issueRestoreKey`).
+// ===========================================================================
+
+/** 32 octets en base64url, sans remplissage. */
+const RESTORE_KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+/**
+ * L'empreinte rangée d'une clé de reprise.
+ * @param {string} key La clé, telle que l'app la garde.
+ * @return {string} Son SHA-256, en hexadécimal.
+ */
+function restoreKeyHash(key: string): string {
+  return createHash('sha256').update(key).digest('hex');
+}
+
+/**
+ * Les clés gardées par compte : une par appareil (iPhone dans le trousseau
+ * iCloud, Android dans Block Store), avec de la marge pour un changement de
+ * téléphone ou une réinstallation.
+ */
+const RESTORE_KEYS_PER_ACCOUNT = 5;
+
+/**
+ * Émet une nouvelle clé de reprise pour le compte connecté, anonyme ou non.
+ * Réponse : `{key}`, à ranger tel quel.
+ *
+ * Un compte peut tenir des clés de plusieurs appareils : émettre ne retire
+ * pas la précédente, qui est peut-être celle d'un autre téléphone. Au-delà
+ * de cinq, les plus anciennes partent.
+ *
+ * Les empreintes du compte sont listées, de la plus ancienne à la plus
+ * récente, dans `users/{uid}.restoreKeyHashes`. Retrouver les plus
+ * anciennes par une requête (`uid` égal, tri sur `createdAt`) demanderait un
+ * index composite de plus pour une collection où chaque compte a cinq
+ * documents au plus ; la liste se lit et s'écrit dans la même transaction
+ * que les clés, ce qu'une requête ne permet pas.
+ */
+const issueRestoreKey = onRequest(
+    {invoker: 'public'},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const key = randomBytes(32).toString('base64url');
+        const hash = restoreKeyHash(key);
+        const db = getAdmin().firestore();
+        const userRef = db.collection('users').doc(uid);
+        // En transaction : deux appareils qui émettent en même temps
+        // perdraient sinon l'empreinte de l'un des deux, et sa clé ne
+        // partirait plus jamais.
+        await db.runTransaction(async (tx) => {
+          const stored = (await tx.get(userRef)).get('restoreKeyHashes');
+          const hashes = Array.isArray(stored) ?
+            stored.filter((h): h is string => typeof h === 'string') : [];
+          hashes.push(hash);
+          const dropped = hashes.splice(
+              0, Math.max(0, hashes.length - RESTORE_KEYS_PER_ACCOUNT));
+          for (const old of dropped) {
+            tx.delete(db.collection(RESTORE_KEYS).doc(old));
+          }
+          tx.set(db.collection(RESTORE_KEYS).doc(hash),
+              {uid, createdAt: Timestamp.now()});
+          tx.set(userRef, {restoreKeyHashes: hashes}, {merge: true});
+        });
+        res.status(200).json({key});
+      } catch (error) {
+        logger.error('issueRestoreKey failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/**
+ * Rouvre un compte à partir de sa clé de reprise : `{key}` donne
+ * `{customToken}`, que l'app passe à `signInWithCustomToken`.
+ *
+ * Sans authentification Firebase, forcément : l'app n'a pas encore de
+ * session. L'attestation de l'app (App Check) est vérifiée comme partout.
+ *
+ * Pas de limite de débit : la base n'en a que par compte (`limits`), et il
+ * n'y a pas de compte ici. Elle ne servirait d'ailleurs à rien. Une clé
+ * vaut 256 bits tirés au hasard : même à un milliard d'essais par seconde,
+ * en trouver une parmi un million prendrait plus de 10^50 ans.
+ *
+ * `createCustomToken` signe le jeton avec le compte de service des
+ * fonctions. Il faut à ce compte le rôle « Service Account Token Creator »
+ * (`iam.serviceAccounts.signBlob`) sur lui-même : sans lui, l'appel échoue
+ * en production et la route répond 500.
+ *
+ * Refus : 400 `invalid_key` (forme), 404 `unknown_key` (clé inconnue ou
+ * compte effacé depuis).
+ */
+const restoreSession = onRequest(
+    {invoker: 'public'},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        if (!await passesAppCheck(req, res)) return;
+
+        const key = (req.body as Record<string, unknown> | undefined)?.key;
+        if (typeof key !== 'string' || !RESTORE_KEY_PATTERN.test(key)) {
+          res.status(400).json({error: 'invalid_key'});
+          return;
+        }
+        const a = getAdmin();
+        const ref = a.firestore().collection(RESTORE_KEYS)
+            .doc(restoreKeyHash(key));
+        const uid = (await ref.get()).get('uid');
+        if (typeof uid !== 'string') {
+          res.status(404).json({error: 'unknown_key'});
+          return;
+        }
+        try {
+          await a.auth().getUser(uid);
+        } catch (error) {
+          if ((error as {code?: string}).code !== 'auth/user-not-found') {
+            throw error;
+          }
+          // Un compte effacé hors de `purgeAccount` (console) : la clé ne
+          // mène plus nulle part.
+          await ref.delete();
+          res.status(404).json({error: 'unknown_key'});
+          return;
+        }
+        const customToken = await a.auth().createCustomToken(uid);
+        res.status(200).json({customToken});
+      } catch (error) {
+        logger.error('restoreSession failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
     },
@@ -16760,6 +17308,9 @@ const API_ROUTES: ReadonlyMap<
   ['enrichcandidates', enrichCandidates],
   ['recordswipes', recordSwipes],
   ['deleteaccount', deleteAccount],
+  ['mergeaccount', mergeAccount],
+  ['issuerestorekey', issueRestoreKey],
+  ['restoresession', restoreSession],
   ['resolvesharedlink', resolveSharedLink],
   ['addsharedtowatchlist', addSharedToWatchlist],
   ['evaluatebadges', evaluateBadges],
