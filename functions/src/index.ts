@@ -51,6 +51,7 @@ import {
 import * as carteAxes from './carte/axes';
 import * as carteEvening from './carte/evening';
 import * as carteLike from './carte/like';
+import * as carteLoved from './carte/loved';
 import * as carteModel from './carte/model';
 import {CarteSource} from './carte/pipeline';
 import * as carteSession from './carte/session';
@@ -15294,6 +15295,8 @@ function axisTweakFor(
  *   l'axe « léger ou sombre » est appris.
  * @param {?function(number): number} facetBonus Ce que la facette retenue
  *   ajoute à la note d'un film, s'il y en a une.
+ * @param {?Float64Array} loved La ressemblance de chaque film de la carte
+ *   aux coups de cœur les plus proches (`lovedClosenessOf`).
  * @return {carteEvening.Candidates} Les candidats.
  */
 function carteCandidates(
@@ -15301,6 +15304,7 @@ function carteCandidates(
     pack: Map<number, facettes.FilmFiche> | null,
     tweak: fiche.TweakKey | null = null,
     facetBonus: ((id: number) => number) | null = null,
+    loved: Float64Array | null = null,
 ): carteEvening.Candidates {
   const {carte} = rt;
   const axis = chosen.length > 0 ? axisTweakFor(rt, chosen[0].id, tweak) :
@@ -15312,13 +15316,51 @@ function carteCandidates(
   const along = (row: number) => axis ?
     CARTE_AXIS_SHIFT * axis.sign * (axis.along[row] - axis.anchor) /
       axis.spread : 0;
+  const params = carteLoved.DEFAULT_LOVED_PARAMS;
+  const taste = loved ? carteLoved.lovedBonus(loved, filtered.rows,
+      chosen.length > 0 ? params.anchoredWeight : params.weight,
+      params.clamp) : null;
   return carteEvening.prepareCandidates(carte, filtered.rows,
       (row) => rt.reception[row],
       chosen.length > 0 ? storyCloseness(rt, chosen, pack) : null,
-      filtered.widened || axis || facetBonus ? (row) => conforming(row) +
-        along(row) + (facetBonus ? facetBonus(carte.films[row].id) : 0) :
-        null,
+      filtered.widened || axis || facetBonus || taste ?
+        (row) => conforming(row) + along(row) + (taste?.get(row) ?? 0) +
+          (facetBonus ? facetBonus(carte.films[row].id) : 0) : null,
       CARTE_EVENING);
+}
+
+const ficheTables = new WeakMap<Map<number, facettes.FilmFiche>,
+  {carte: carteModel.Carte; table: carteLoved.FicheTable}>();
+
+/**
+ * La ressemblance de chaque film de la carte aux coups de cœur les plus
+ * proches (voir `carte/loved.ts`). Les films choisis ce soir n'y comptent
+ * pas : ils ont déjà leur place dans la note.
+ * @param {CarteRuntime} rt La carte.
+ * @param {CarteGallery} gallery La galerie.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
+ * @param {number[]} chosenIds Le film de départ et le second.
+ * @return {?Float64Array} Une valeur par rang, ou null sans fiches ou sans
+ *   assez de coups de cœur.
+ */
+function lovedClosenessOf(
+    rt: CarteRuntime, gallery: CarteGallery,
+    pack: Map<number, facettes.FilmFiche> | null, chosenIds: number[],
+): Float64Array | null {
+  if (!pack) return null;
+  let known = ficheTables.get(pack);
+  if (known?.carte !== rt.carte) {
+    known = {carte: rt.carte, table: carteLoved.buildFicheTable(
+        rt.carte.films.map((film) => film.id), pack, packIndex(pack))};
+    ficheTables.set(pack, known);
+  }
+  const rows = gallery.marks
+      .filter((mark) => mark.loved && !mark.disliked &&
+        !chosenIds.includes(mark.id))
+      .map((mark) => rt.carte.index.get(mark.id))
+      .filter((row): row is number => row !== undefined);
+  return carteLoved.lovedCloseness(known.table, rows,
+      carteLoved.DEFAULT_LOVED_PARAMS);
 }
 
 /**
@@ -15521,7 +15563,8 @@ async function runCartePicks(
     style: request.anchorId === null ? request.style : null,
   });
   const candidates = carteCandidates(rt, filtered, chosen, pack, request.tweak,
-      request.facetBonus ?? null);
+      request.facetBonus ?? null,
+      lovedClosenessOf(rt, gallery, pack, chosenIds));
   const random = engine.seededRandom(
       `${uid}:${eveningId ?? setup.now}:${refusedNow.join('.')}:` +
       `${(setup.extraExcludedIds ?? []).length}`);
@@ -15876,7 +15919,9 @@ async function carteNear(
     logger.error('loadFichePack failed', {error});
     return null;
   });
-  const candidates = carteCandidates(rt, filtered, [anchor], pack);
+  const loved = lovedClosenessOf(rt, gallery, pack, [nearId]);
+  const candidates = carteCandidates(rt, filtered, [anchor], pack, null, null,
+      loved);
   const base = carteEvening.expectedSlate(carte, candidates, point, 5,
       CARTE_EVENING);
 
@@ -15906,7 +15951,7 @@ async function carteNear(
       const sheets = id === nearId ? [anchor] : [anchor, rt.fiches[row]];
       return carteEvening.expectedSlate(carte,
           id === nearId ? candidates :
-            carteCandidates(rt, filtered, sheets, pack),
+            carteCandidates(rt, filtered, sheets, pack, null, null, loved),
           next, 5, CARTE_EVENING);
     });
     const vectors = shown.map((id) => vectorFor(id) as Float64Array);
@@ -15936,8 +15981,8 @@ async function carteNear(
         });
         if (kept.rows.length === filtered.rows.length) return false;
         const slate = carteEvening.expectedSlate(carte,
-            carteCandidates(rt, kept, [anchor], pack, tweak), point, 5,
-            CARTE_EVENING);
+            carteCandidates(rt, kept, [anchor], pack, tweak, null, loved),
+            point, 5, CARTE_EVENING);
         return slate.filter((row) => !base.includes(row)).length >=
           CARTE_SCREEN_MIN_CHANGE;
       });
@@ -15992,9 +16037,13 @@ async function carteDaily(
 ): Promise<{candidate: EnrichedCandidate; propensity: number | null} | null> {
   const userRef = db.collection('users').doc(uid);
   const now = Date.now();
-  const [gallery, exposure] = await Promise.all([
+  const [gallery, exposure, pack] = await Promise.all([
     loadCarteGallery(userRef),
     loadExposure(userRef, 'film', now),
+    loadFichePack(db).catch((error) => {
+      logger.error('loadFichePack failed', {error});
+      return null;
+    }),
   ]);
   const point = carteEveningPoint(rt, gallery, [], () => null);
   const filtered = carteCandidateRows(rt, {
@@ -16009,7 +16058,8 @@ async function carteDaily(
     count: 5,
   });
   const slate = carteEvening.drawSlate(rt.carte,
-      carteCandidates(rt, filtered, [], null), point, 5, CARTE_EVENING,
+      carteCandidates(rt, filtered, [], pack, null, null,
+          lovedClosenessOf(rt, gallery, pack, [])), point, 5, CARTE_EVENING,
       engine.seededRandom(`${uid}:${day}:daily`), CARTE_PROPENSITY_DRAWS);
   const order = [...slate.rows,
     ...slate.ranked.filter((row) => !slate.rows.includes(row))]

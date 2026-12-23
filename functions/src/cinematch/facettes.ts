@@ -484,7 +484,7 @@ const weightsOf = new WeakMap<FilmFiche, Map<string, number>>();
  * @param {FilmFiche} fiche La fiche.
  * @return {Map<string, number>} Le poids par clé, de 0 à 1.
  */
-function labelWeights(fiche: FilmFiche): Map<string, number> {
+export function labelWeights(fiche: FilmFiche): Map<string, number> {
   const known = weightsOf.get(fiche);
   if (known) return known;
   const out = new Map<string, number>();
@@ -576,6 +576,11 @@ export function measureGap(portrait: Portrait, film: FilmFiche): number {
   return Math.sqrt(gap);
 }
 
+/** Ce que valent les étiquettes partagées dans `ficheLikeness`. */
+export const LABEL_SCALE = 4;
+/** Ce que coûte l'écart des mesures dans `ficheLikeness`. */
+export const GAP_SCALE = 0.4;
+
 /**
  * La ressemblance des fiches, étiquettes et mesures ensemble, à l'échelle de
  * la note du moteur fiche. Elle y entre entière en mode `like`, quand la
@@ -590,9 +595,9 @@ export function ficheLikeness(
     portrait: Portrait, film: FilmFiche | null, index: FacetIndex,
 ): number {
   // Sans fiche, l'écart d'un candidat moyen : ni favorisé, ni écarté.
-  if (film === null) return -0.4 * 4;
-  return 4 * labelLikeness(portrait, film, index) -
-    0.4 * measureGap(portrait, film);
+  if (film === null) return -GAP_SCALE * 4;
+  return LABEL_SCALE * labelLikeness(portrait, film, index) -
+    GAP_SCALE * measureGap(portrait, film);
 }
 
 /* --------------------------------------------------------------------- *
