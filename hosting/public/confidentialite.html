@@ -28,12 +28,12 @@
 <tr><td>Goûts</td><td>Réponses aux questions de CinéMatch, films que CinéMatch t'a montrés et ceux que tu y as choisis, plateformes de streaming déclarées, pays de visionnage (celui de ton App Store ou, sur Android, de ton réseau mobile ; tu peux le changer dans « Mes plateformes »)</td><td>Toi, ton appareil et ton usage de l'app</td></tr>
 <tr><td>Social</td><td>Comptes que tu suis et qui te suivent, films recommandés à d'autres ou reçus d'eux</td><td>Ton usage de l'app</td></tr>
 <tr><td>Usage</td><td>Par jour : nombre de visites et heure de la dernière, soirées CinéMatch commencées, quittées ou terminées par un film, calculs de propositions, cartes passées dans Découvrir, version de l'app. Et la date à laquelle CinéMatch s'est ouvert pour toi</td><td>Ton usage de l'app</td></tr>
-<tr><td>Technique</td><td>Jeton d'attestation de l'appareil (App Attest), jeton de notification, langue de l'app, fuseau horaire, adresse IP dans les journaux des serveurs</td><td>Ton appareil</td></tr>
-<tr><td>Rapports de crash</td><td>Quand l'app plante : ce qu'elle faisait à ce moment-là, le modèle de ton téléphone, les versions d'iOS et de l'app, l'identifiant de ton compte</td><td>Ton appareil</td></tr>
+<tr><td>Technique</td><td>Jeton d'attestation de l'appareil (App Attest sur iPhone, Play Integrity sur Android), identifiant d'installation de l'app, jeton de notification, langue de l'app, fuseau horaire, adresse IP dans les journaux des serveurs</td><td>Ton appareil</td></tr>
+<tr><td>Rapports de crash</td><td>Quand l'app plante : ce qu'elle faisait à ce moment-là, le modèle de ton téléphone, la version de son système (iOS ou Android) et celle de l'app, l'identifiant de ton compte</td><td>Ton appareil</td></tr>
 </table></div>
 <p><strong>Ce qui reste sur ton téléphone et ne nous parvient jamais :</strong> tes préférences d'affichage et l'activité en direct de CinéMatch sur l'écran verrouillé.</p>
 <p><strong>Sans créer de compte :</strong> à la première ouverture, l'app crée un compte anonyme pour ton téléphone. Ta galerie, ta watchlist, tes plateformes et tes préférences sont stockées sur Firebase, sous ce compte. Tu peux sauvegarder tes films en reliant ce compte à Apple ou à Google. Sinon, l'app range une clé de reprise dans la sauvegarde de ton téléphone : sur Android, dans ton compte Google (Block Store) ; sur iPhone, dans ton trousseau iCloud. Si tu réinstalles l'app, elle s'en sert pour retrouver tes films.</p>
-<p><strong>Ce qu'on ne collecte pas :</strong> ta localisation, tes contacts, ton identifiant publicitaire. L'app ne contient aucun outil de statistiques tiers : on compte nous-mêmes, sur nos serveurs. Seuls les rapports de crash passent par un service de Google, Firebase Crashlytics.</p>
+<p><strong>Ce qu'on ne collecte pas :</strong> ta position (l'app connaît seulement ton pays de visionnage), tes contacts, ton identifiant publicitaire. L'app ne contient aucun outil de statistiques tiers : on compte nous-mêmes, sur nos serveurs. Seuls les rapports de crash passent par un service de Google, Firebase Crashlytics.</p>
 
 <h2>Pourquoi on les utilise</h2>
 <div class="table"><table>
@@ -68,6 +68,7 @@
 <tr><td>Google (Firebase)</td><td>Comptes, base de données, serveurs de l'app, protection contre la fraude, rapports de crash</td><td>Toutes les données stockées listées plus haut</td></tr>
 <tr><td>Google (Google Sign-In)</td><td>Sauvegarde de tes films avec un compte Google, si tu la choisis</td><td>Ta demande de connexion</td></tr>
 <tr><td>Google (Block Store, sur Android)</td><td>Garde la clé de reprise dans la sauvegarde de ton compte Google</td><td>La clé de reprise</td></tr>
+<tr><td>Google (Play Integrity, sur Android)</td><td>Attestation de l'appareil : vérifie que l'app vient de Google Play et tourne sur un vrai téléphone</td><td>Un jeton d'attestation</td></tr>
 <tr><td>Apple</td><td>Sauvegarde de tes films avec Apple, si tu la choisis ; attestation de l'appareil ; trousseau iCloud, qui garde la clé de reprise sur iPhone</td><td>Ta demande de connexion, un jeton d'attestation, la clé de reprise</td></tr>
 <tr><td>TMDB (The Movie Database)</td><td>Fiches, affiches et plateformes des films et séries</td><td>Les titres consultés, et ton adresse IP quand ton téléphone télécharge une affiche</td></tr>
 </table></div>
@@ -75,7 +76,7 @@
 <p>Les données de disponibilité sur les plateformes sont fournies par JustWatch, via TMDB. Aucune de tes données n'est envoyée à JustWatch.</p>
 
 <h2>Combien de temps on les garde</h2>
-<p>Tes données sont gardées tant que ton compte existe. Seule exception dans ta bibliothèque : un titre quitte ta watchlist au bout de 90 jours si tu ne demandes pas à le garder. Tu peux le supprimer à tout moment depuis l'app : <strong>Profil › Réglages › Supprimer mes données</strong>, ou <strong>Supprimer mon compte</strong> si tu as relié Apple ou Google ou si tu t'es inscrit par e-mail.</p>
+<p>Tes données sont gardées tant que ton compte existe. Seule exception dans ta bibliothèque : un titre quitte ta watchlist au bout de 90 jours si tu ne demandes pas à le garder. Tu peux le supprimer à tout moment depuis l'app : <strong>Profil › Réglages › Supprimer mes données</strong>, ou <strong>Supprimer mon compte</strong> si tu as relié Apple ou Google ou si tu t'es inscrit par e-mail. Si tu n'as plus l'app, demande-le par e-mail : la marche à suivre est sur la page <a href="/suppression">Supprimer ton compte</a>.</p>
 <p>La suppression est immédiate et définitive. Elle efface ton compte, ta galerie, ta watchlist, tes réponses, ton profil public, ton pseudo, tes liens avec les autres comptes et l'empreinte de ta clé de reprise. La clé restée dans la sauvegarde de ton téléphone ne permet plus de retrouver aucun compte. Si tu t'étais connecté avec Apple, l'autorisation donnée à Cinechill est aussi révoquée.</p>
 <p>Les données d'usage sont effacées au bout de 13 mois environ, ou avec ton compte s'il est supprimé avant. On garde ensuite les totaux de chaque journée, tous comptes réunis, qui ne contiennent ni nom ni identifiant.</p>
 <p>Les journaux techniques des serveurs, qui peuvent contenir ton adresse IP, sont effacés automatiquement par Google au bout de 30 jours. Les rapports de crash le sont au bout de 90 jours.</p>
@@ -88,7 +89,7 @@
 <p>Cinechill n'est pas destiné aux moins de 15 ans. Si tu apprends qu'un enfant plus jeune a créé un compte, écris-nous et on le supprimera.</p>
 
 <h2>Sécurité</h2>
-<p>Les échanges entre l'app et les serveurs sont chiffrés (HTTPS). Seul ton appareil, après attestation par Apple, peut appeler les serveurs de l'app. Ta bibliothèque et tes réglages ne sont lisibles que par ton compte. Seul le profil public décrit plus haut est visible des autres.</p>
+<p>Les échanges entre l'app et les serveurs sont chiffrés (HTTPS). Seul ton appareil, après attestation par Apple sur iPhone ou par Google Play sur Android, peut appeler les serveurs de l'app. Ta bibliothèque et tes réglages ne sont lisibles que par ton compte. Seul le profil public décrit plus haut est visible des autres.</p>
 
 <h2>Publicité et traçage</h2>
 <p>Cinechill n'affiche aucune publicité, ne vend aucune donnée et ne te suit pas sur d'autres apps ou sites.</p>
