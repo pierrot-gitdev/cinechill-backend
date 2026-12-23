@@ -24,6 +24,7 @@ export interface WatchEntry {
   episodeRuntime?: unknown;
   airedEpisodes?: unknown;
   episodes?: unknown;
+  viewCount?: unknown;
 }
 
 /** Les totaux, en minutes. */
@@ -54,13 +55,15 @@ export function needsRuntime(entry: WatchEntry): boolean {
 }
 
 /**
- * La durée d'une entrée : celle du film, ou celle des épisodes sortis de la
- * saison.
+ * La durée d'une entrée : celle du film, autant de fois qu'il a été vu, ou
+ * celle des épisodes sortis de la saison.
  * @param {WatchEntry} entry Entrée de galerie.
  * @return {number} Des minutes, 0 si la durée est inconnue.
  */
 export function entryMinutes(entry: WatchEntry): number {
-  if (entry.mediaType !== 'tv') return minutes(entry.runtime);
+  if (entry.mediaType !== 'tv') {
+    return minutes(entry.runtime) * Math.max(1, minutes(entry.viewCount));
+  }
   const count = typeof entry.airedEpisodes === 'number' ?
     entry.airedEpisodes : entry.episodes;
   return minutes(entry.episodeRuntime) * minutes(count);

@@ -212,6 +212,8 @@ function parseProviderIDs(value: unknown): number[] {
 interface TMDBContext {
   token: string;
   language: string;
+  /** Le pays où la personne regarde : ses plateformes, ses salles. */
+  region: string;
 }
 
 /** Les langues traduites. Toute autre demande retombe sur le français. */
@@ -249,6 +251,24 @@ function requestedLanguage(req: Request, res: Response): string {
 }
 
 /**
+ * Le pays où la personne regarde.
+ *
+ * L'app l'envoie avec chaque requête (`X-Watch-Region`). Les versions
+ * d'avant le 23 décembre 2026 ne le disent que dans la situation d'une
+ * soirée ou l'adresse, toujours « FR » : elles gardent la France.
+ * @param {Request} req Requête entrante.
+ * @param {Response} res Réponse en cours, pour y déclarer la variation.
+ * @return {string} Code pays en majuscules.
+ */
+function requestedRegion(req: Request, res: Response): string {
+  res.vary('X-Watch-Region');
+  const situation = (req.body as {situation?: {watchRegion?: unknown}} |
+    undefined)?.situation;
+  return regionOf(req.get('x-watch-region') ?? req.query.watchRegion ??
+    situation?.watchRegion);
+}
+
+/**
  * Assemble le contexte TMDB d'une requête entrante.
  * @param {Request} req Requête entrante.
  * @param {Response} res Réponse en cours.
@@ -258,6 +278,18 @@ function tmdb(req: Request, res: Response): TMDBContext {
   return {
     token: tmdbApiKey.value(),
     language: requestedLanguage(req, res),
+    region: requestedRegion(req, res),
+  };
+}
+
+/**
+ * Le contexte d'une tâche sans requête : en français, pour la France.
+ * @return {TMDBContext} Contexte prêt pour `tmdbGET`.
+ */
+function backgroundTMDB(): TMDBContext {
+  return {
+    token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE,
+    region: DEFAULT_REGION,
   };
 }
 
@@ -589,7 +621,7 @@ export const getPopularMovies = onRequest(
         const page = parsePage(req.query.page);
         const genreID = parseOptionalInt(req.query.genreId);
         const providerIDs = parseProviderIDs(req.query.providerIds);
-        const watchRegion = regionOf(req.query.watchRegion);
+        const ctx = tmdb(req, res);
 
         const useDiscover = genreID !== null || providerIDs.length > 0;
         const path = useDiscover ? '/discover/movie' : '/movie/popular';
@@ -606,7 +638,7 @@ export const getPopularMovies = onRequest(
             query.with_genres = String(genreID);
           }
           if (providerIDs.length > 0) {
-            query.watch_region = watchRegion;
+            query.watch_region = ctx.region;
             query.with_watch_providers = providerIDs.join('|');
             // Sans ce filtre, TMDB matche n'importe quel type d'offre de la
             // plateforme — y compris location/achat à l'unité. Un film encore
@@ -616,7 +648,6 @@ export const getPopularMovies = onRequest(
           }
         }
 
-        const ctx = tmdb(req, res);
         // Au-delà des premières pages, presque personne ne relira la réponse.
         const read = page <= SHARED_LIST_PAGES ? tmdbShared : tmdbGET;
         const data = await read(path, query, ctx);
@@ -627,8 +658,7 @@ export const getPopularMovies = onRequest(
           page: data.page ?? page,
           total_pages: data.total_pages ?? 1,
           results: providerIDs.length > 0 ?
-            await keepIncludedOn(rows, providerIDs, watchRegion,
-                ctx) : rows,
+            await keepIncludedOn(rows, providerIDs, ctx) : rows,
         });
       } catch (error) {
         if (sendTMDBError(error, res)) {
@@ -645,23 +675,21 @@ export const getPopularMovies = onRequest(
  * recherche de TMDB ne relie pas « sur cette plateforme » à « inclus dans
  * un abonnement » : un film à louer sur l'une et inclus sur une autre y
  * passait (voir `includedProviders`). Chaque film est relu ; une lecture
- * échouée le garde, comme avant.
+ * échouée l'écarte : sans réponse, rien ne dit qu'il est sur la plateforme.
  * @param {DiscoverRow[]} rows Les films de la liste.
  * @param {number[]} providerIds Les plateformes demandées.
- * @param {string} region Le pays des offres.
- * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @param {TMDBContext} ctx Jeton, langue et pays de la requête en cours.
  * @return {Promise<DiscoverRow[]>} Les films gardés, dans l'ordre.
  */
 async function keepIncludedOn(
-    rows: DiscoverRow[], providerIds: number[], region: string,
-    ctx: TMDBContext,
+    rows: DiscoverRow[], providerIds: number[], ctx: TMDBContext,
 ): Promise<DiscoverRow[]> {
   const offers = await Promise.allSettled(rows.map((row) =>
     tmdbShared(`/movie/${row.id}/watch/providers`, {}, ctx)));
   return rows.filter((row, i) => {
     const read = offers[i];
-    return read.status !== 'fulfilled' ||
-      includedProviders(read.value, providerIds, region).length > 0;
+    return read.status === 'fulfilled' &&
+      includedProviders(read.value, providerIds, ctx.region).length > 0;
   });
 }
 
@@ -789,7 +817,9 @@ export const getMovieDetails = onRequest(
           collection_id: collectionID,
           collection_count: collectionCount,
           credits: {cast, directors},
-          watch_providers_fr: frenchProvidersFrom(offers),
+          // Le nom date d'avant les autres pays : ce sont les offres du pays
+          // de la requête.
+          watch_providers_fr: providersFrom(offers, ctx.region),
         });
       } catch (error) {
         if (sendTMDBError(error, res)) return;
@@ -831,41 +861,47 @@ function trailerKeyFrom(videos: unknown): string | null {
 }
 
 /**
- * Toutes les plateformes où un film est inclus en France : abonnement,
+ * Toutes les plateformes où un titre est inclus dans un pays : abonnement,
  * gratuit ou avec publicité.
  * @param {unknown} providers Champ `watch/providers` de la fiche.
+ * @param {string} region Le pays, `FR`.
  * @return {number[]} Identifiants des plateformes.
  */
-function includedOffersOf(providers: unknown): number[] {
-  const fr = (providers as {results?: {FR?: Record<string, unknown>}})
-      ?.results?.FR;
-  if (!fr) return [];
-  const out: number[] = [];
-  for (const offer of ['flatrate', 'free', 'ads']) {
-    const list = fr[offer];
-    if (!Array.isArray(list)) continue;
-    for (const entry of list) {
-      const id = Number((entry as {provider_id?: unknown}).provider_id);
-      if (Number.isInteger(id) && !out.includes(id)) out.push(id);
-    }
-  }
-  return out;
+function includedOffersOf(providers: unknown, region: string): number[] {
+  return providersFrom(providers, region)
+      .map((provider) => Number(provider.provider_id))
+      .filter((id) => Number.isInteger(id));
 }
 
 /**
- * Les plateformes françaises d'abonnement d'une fiche TMDB.
+ * Les plateformes où un titre est inclus dans un pays, au format de la fiche
+ * film. Le gratuit et la publicité comptent : un film choisi parce qu'il est
+ * sur Arte ou TF1+ ouvrait une fiche qui ne les citait pas.
  * @param {unknown} providers Champ `watch/providers` de la fiche.
- * @return {Record<string, unknown>[]} Plateformes, au format de la fiche film.
+ * @param {string} region Le pays, `FR`.
+ * @return {Record<string, unknown>[]} Plateformes, abonnements d'abord.
  */
-function frenchProvidersFrom(providers: unknown): Record<string, unknown>[] {
-  const flatrate = (providers as {results?: {FR?: {flatrate?: unknown}}})
-      ?.results?.FR?.flatrate;
-  if (!Array.isArray(flatrate)) return [];
-  return (flatrate as Record<string, unknown>[]).map((p) => ({
-    provider_id: p.provider_id,
-    provider_name: p.provider_name,
-    logo_path: p.logo_path ?? null,
-  }));
+function providersFrom(
+    providers: unknown, region: string,
+): Record<string, unknown>[] {
+  const offers = (providers as {
+    results?: Record<string, Record<string, unknown> | undefined>;
+  } | null)?.results?.[region];
+  if (!offers) return [];
+  const byId = new Map<unknown, Record<string, unknown>>();
+  for (const offer of ['flatrate', 'free', 'ads']) {
+    const list = offers[offer];
+    if (!Array.isArray(list)) continue;
+    for (const p of list as Record<string, unknown>[]) {
+      if (byId.has(p.provider_id)) continue;
+      byId.set(p.provider_id, {
+        provider_id: p.provider_id,
+        provider_name: p.provider_name,
+        logo_path: p.logo_path ?? null,
+      });
+    }
+  }
+  return [...byId.values()];
 }
 
 /**
@@ -916,7 +952,6 @@ async function seasonFields(
     tmdbShared(`/tv/${tvId}/season/${season}`, {}, ctx),
   ]);
   const summary = series.summarizeSeason(seasonData.episodes, todayISO());
-  const providers = frenchProvidersFrom(seriesData['watch/providers']);
   const text = (value: unknown) =>
     typeof value === 'string' && value.length > 0 ? value : null;
   return {
@@ -933,9 +968,7 @@ async function seasonFields(
     episodeRuntime: summary.episodeRuntime,
     airedEpisodes: summary.airedEpisodes,
     nextAirDate: summary.nextAirDate,
-    providerIds: providers
-        .map((p) => Number(p.provider_id))
-        .filter((id) => Number.isFinite(id)),
+    providerIds: includedOffersOf(seriesData['watch/providers'], ctx.region),
     trailerKey: trailerKeyFrom(seriesData.videos),
   };
 }
@@ -996,9 +1029,9 @@ export const getTvDetails = onRequest(
           return;
         }
 
+        const ctx = tmdb(req, res);
         const data = await tmdbShared(
-            `/tv/${id}`, {append_to_response: TV_DETAIL_APPEND}, tmdb(req, res),
-        );
+            `/tv/${id}`, {append_to_response: TV_DETAIL_APPEND}, ctx);
         const today = todayISO();
         const seasons = series.listSeasons(data.seasons);
         // `episode_run_time` seul. Le dernier épisode diffusé est le plus
@@ -1053,7 +1086,8 @@ export const getTvDetails = onRequest(
           aired_season_count: series.airedSeasonCount(seasons, today),
           trailer_key: trailerKeyFrom(data.videos),
           credits: {cast},
-          watch_providers_fr: frenchProvidersFrom(data['watch/providers']),
+          watch_providers_fr:
+            providersFrom(data['watch/providers'], ctx.region),
         });
       } catch (error) {
         if (sendTMDBError(error, res)) return;
@@ -1343,10 +1377,10 @@ export const getMovieProviders = onRequest(
 
         if (!await passesAppCheck(req, res)) return;
 
-        const watchRegion = regionOf(req.query.watchRegion);
+        const ctx = tmdb(req, res);
         const data = await tmdbShared('/watch/providers/movie', {
-          watch_region: watchRegion,
-        }, tmdb(req, res));
+          watch_region: ctx.region,
+        }, ctx);
 
         const providers = Array.isArray(data.results) ? data.results : [];
         res.status(200).json({results: providers});
@@ -1488,6 +1522,98 @@ function mediaEntryFields(item: MediaItemPayload, now: Timestamp) {
   };
 }
 
+/** Au-delà, ce n'est plus un compte, c'est une faute de frappe. */
+const VIEW_COUNT_MAX = 99;
+
+/**
+ * Le nombre de fois où un film de la galerie a été vu. L'entrée n'a pas de
+ * champ tant qu'il n'a été vu qu'une fois.
+ * @param {unknown} raw Le champ `viewCount`.
+ * @return {number} Une fois au moins.
+ */
+function viewCountOf(raw: unknown): number {
+  return typeof raw === 'number' && Number.isInteger(raw) && raw > 1 ?
+    Math.min(raw, VIEW_COUNT_MAX) : 1;
+}
+
+/**
+ * Le compte de vues d'une entrée qu'on réécrit.
+ * @param {?DocumentSnapshot} snap L'entrée d'avant, si on l'a lue.
+ * @return {Object} Les champs à recopier.
+ */
+function keptViews(snap: DocumentSnapshot | null | undefined) {
+  const viewCount = viewCountOf(snap?.get('viewCount'));
+  const lastSeenAt = snap?.get('lastSeenAt');
+  return {
+    ...(viewCount > 1 ? {viewCount} : {}),
+    ...(lastSeenAt instanceof Timestamp ? {lastSeenAt} : {}),
+  };
+}
+
+/**
+ * Ce qu'une entrée de galerie gagne quand on revoit son film. Sa date
+ * d'ajout ne bouge pas : la galerie se range par première fois.
+ * @param {unknown} viewCount Le compte d'avant.
+ * @param {Timestamp} now L'instant du geste.
+ * @return {Object} Les champs à écrire.
+ */
+function seenAgain(viewCount: unknown, now: Timestamp) {
+  return {
+    viewCount: Math.min(viewCountOf(viewCount) + 1, VIEW_COUNT_MAX),
+    lastSeenAt: now,
+  };
+}
+
+/**
+ * « Revoir » : le film entre en watchlist et reste en galerie, avec son avis
+ * et son compte. `rewatch` marque l'entrée : la voir l'enlève de la
+ * watchlist et ajoute une fois, la retirer ne touche pas à la galerie.
+ *
+ * Les gestes sur une telle entrée se décident dans une transaction : deux
+ * appuis sur « Je l'ai vu » ne comptent qu'une fois, le second ne trouve plus
+ * rien à voir.
+ * @param {DocumentReference} userRef Le compte.
+ * @param {MediaItemPayload} item Le film, nettoyé.
+ * @param {MediaStatus} status Le geste.
+ * @param {Object} options Ce que l'app demande de plus.
+ * @param {boolean} options.rewatch Vrai pour « Revoir ».
+ * @param {boolean} options.everywhere Vrai pour retirer aussi de la galerie.
+ * @return {Promise<boolean>} Faux si le geste suit le chemin ordinaire.
+ */
+async function handleRewatch(
+    userRef: DocumentReference, item: MediaItemPayload, status: MediaStatus,
+    options: {rewatch: boolean; everywhere: boolean},
+): Promise<boolean> {
+  if (item.mediaType !== 'movie') return false;
+  const galleryRef = userRef.collection('gallery').doc(item.id);
+  const watchlistRef = userRef.collection('watchlist').doc(item.id);
+  return userRef.firestore.runTransaction(async (tx) => {
+    const [seen, queued] = await Promise.all([
+      tx.get(galleryRef), tx.get(watchlistRef),
+    ]);
+    if (!seen.exists) return false;
+    const now = Timestamp.now();
+    if (status === 'toWatch') {
+      if (!options.rewatch) return false;
+      // Redemander ne rajeunit rien : le délai se prolonge par `renew`.
+      if (!queued.exists) {
+        tx.set(watchlistRef, {
+          ...mediaEntryFields(item, now), rewatch: true,
+          expiresAt: watchlistExpiry.deadlineFor(item, now),
+        });
+      }
+      return true;
+    }
+    if (queued.get('rewatch') !== true) return false;
+    if (status === 'none' && options.everywhere) return false;
+    tx.delete(watchlistRef);
+    if (status === 'seen') {
+      tx.update(galleryRef, seenAgain(seen.get('viewCount'), now));
+    }
+    return true;
+  });
+}
+
 export const setMediaStatus = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public'},
     async (req: Request, res: Response) => {
@@ -1584,6 +1710,14 @@ export const setMediaStatus = onRequest(
           abandoned = typeof next === 'number' && next >= 2;
         }
 
+        if (await handleRewatch(userRef, item, status, {
+          rewatch: req.body?.rewatch === true,
+          everywhere: req.body?.everywhere === true,
+        })) {
+          res.status(200).json({ok: true});
+          return;
+        }
+
         const batch = db.batch();
         if (abandoned) {
           batch.set(abandonsRef, {
@@ -1619,6 +1753,7 @@ export const setMediaStatus = onRequest(
               {dislikedAt: previousDislikedAt} : {}),
             ...(Array.isArray(previousOrigin) ?
               {originCountry: previousOrigin} : {}),
+            ...keptViews(previousSnap),
             ...(recommendedBy.length > 0 ? {recommendedBy} : {}),
           });
         }
@@ -1714,6 +1849,57 @@ export const setGalleryLove = onRequest(
     },
 );
 
+/**
+ * Pose le nombre de fois où un film de la galerie a été vu.
+ *
+ * L'app envoie le compte voulu, pas « un de plus » : une requête rejouée
+ * après une coupure ne compte pas deux fois.
+ */
+export const setViewCount = onRequest(
+    {invoker: 'public', timeoutSeconds: 20},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const itemId = typeof body.itemId === 'string' ? body.itemId : '';
+        const count = body.count;
+        if (!/^movie-\d+$/.test(itemId) || typeof count !== 'number' ||
+            !Number.isInteger(count) || count < 1 || count > VIEW_COUNT_MAX) {
+          res.status(400).json({error: 'invalid_request'});
+          return;
+        }
+
+        const db = getAdmin().firestore();
+        const galleryRef = db.collection('users').doc(uid)
+            .collection('gallery').doc(itemId);
+        const found = await db.runTransaction(async (tx) => {
+          const snap = await tx.get(galleryRef);
+          if (!snap.exists) return false;
+          tx.update(galleryRef, {
+            viewCount: count > 1 ? count : FieldValue.delete(),
+            ...(count > viewCountOf(snap.get('viewCount')) ?
+              {lastSeenAt: Timestamp.now()} : {}),
+          });
+          return true;
+        });
+        if (!found) {
+          res.status(404).json({error: 'not_in_gallery'});
+          return;
+        }
+        res.status(200).json({ok: true});
+      } catch (error) {
+        logger.error('setViewCount failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
 /** Les quatre réponses de la notification du lendemain (N5). */
 const FILM_VERDICTS = ['loved', 'liked', 'disliked', 'notWatched'] as const;
 
@@ -1800,6 +1986,9 @@ export const setFilmVerdict = onRequest(
               lovedAt: verdict === 'loved' ? keptLoved : FieldValue.delete(),
               dislikedAt: verdict === 'disliked' ?
                 keptDisliked : FieldValue.delete(),
+              // L'avis du lendemain sur un film à revoir dit qu'il l'a été.
+              ...(watchlistSnap.get('rewatch') === true ?
+                seenAgain(gallerySnap.get('viewCount'), now) : {}),
               ...(recommendedBy.length > 0 ? {recommendedBy} : {}),
             });
           } else {
@@ -2000,7 +2189,8 @@ async function enrichCandidate(
 
     // Abonnement, gratuit ou avec publicité : Arte et TF1+ ne sont pas des
     // abonnements, et leurs films étaient écartés des plateformes choisies.
-    const providerIds = includedOffersOf(detail['watch/providers']);
+    const providerIds = includedOffersOf(
+        detail['watch/providers'], ctx.region);
 
     const certification = certificationFrom(detail);
 
@@ -4775,9 +4965,9 @@ function tvMetaFromDetail(detail: Record<string, unknown>): TvMeta {
     episodeCount: seasons.reduce((sum, s) => sum + s.episode_count, 0),
     status: tvStatusOf(detail.status),
     type: typeof detail.type === 'string' ? detail.type : null,
-    providerIds: frenchProvidersFrom(detail['watch/providers'])
-        .map((p) => Number(p.provider_id))
-        .filter((id) => Number.isFinite(id)),
+    // Celles de France : la fiche est gardée pour tout le monde. Une soirée
+    // relit celles du jour, dans son pays (`withCurrentOffers`).
+    providerIds: includedOffersOf(detail['watch/providers'], DEFAULT_REGION),
     certification: typeof french?.rating === 'string' && french.rating ?
       french.rating : null,
     trailerKey: trailerKeyFrom(detail.videos),
@@ -4835,6 +5025,26 @@ async function loadTvMeta(
     }
   }));
   return out;
+}
+
+/**
+ * Les mêmes fiches, avec les plateformes du jour dans le pays de la requête.
+ * La fiche gardée a jusqu'à quatorze jours et ne connaît que la France.
+ * @param {Map<number, TvMeta>} metas Les fiches gardées.
+ * @param {TMDBContext} ctx Jeton, langue et pays de la requête en cours.
+ * @return {Promise<Map<number, TvMeta>>} Des copies. Une série dont les
+ *   offres ne se lisent pas n'est sur aucune plateforme.
+ */
+async function withCurrentOffers(
+    metas: Map<number, TvMeta>, ctx: TMDBContext,
+): Promise<Map<number, TvMeta>> {
+  return new Map(await Promise.all([...metas].map(
+      async ([id, meta]): Promise<[number, TvMeta]> => {
+        const offers = await tmdbGET(`/tv/${id}/watch/providers`, {}, ctx)
+            .catch(() => null);
+        return [id, {...meta,
+          providerIds: includedOffersOf(offers, ctx.region)}];
+      })));
 }
 
 /**
@@ -5300,6 +5510,7 @@ export const recordSwipes = onRequest(
           dislikedAt: Timestamp | null;
           recommendedBy: unknown[] | null;
           originCountry: string[] | null;
+          views: ReturnType<typeof keptViews>;
         }>();
         const seenIds = decisions
             .filter((d) => d.decision === 'seen')
@@ -5325,6 +5536,7 @@ export const recordSwipes = onRequest(
                 originCountry.filter(
                     (c): c is string => typeof c === 'string',
                 ) : null,
+              views: keptViews(snap),
             });
           }
         }
@@ -5481,6 +5693,7 @@ export const recordSwipes = onRequest(
                 {recommendedBy: previous.recommendedBy} : {}),
               ...(previous?.originCountry ?
                 {originCountry: previous.originCountry} : {}),
+              ...(previous?.views ?? {}),
             });
             if (isFilm) {
               for (const genreId of genreIds) {
@@ -6324,7 +6537,8 @@ async function existingIds(
  *   l'un quand il écrit l'autre). Un film vu sur le téléphone sort donc de
  *   la watchlist du compte gardé, et un film à voir sur le téléphone n'y
  *   entre pas s'il est déjà vu. Avoir vu un film est un fait, pas un
- *   réglage : il l'emporte, d'où qu'il vienne.
+ *   réglage : il l'emporte, d'où qu'il vienne. Seul un film « à revoir »
+ *   est dans les deux.
  * - La galerie passe en premier, pour que la watchlist sache ce qui est vu.
  * @param {Firestore} db Firestore.
  * @param {string} from Le compte anonyme.
@@ -6340,13 +6554,15 @@ async function mergeAccountData(
     await Promise.all([
       fromRef.listCollections(),
       toRef.collection('gallery').select().get(),
-      toRef.collection('watchlist').select().get(),
+      toRef.collection('watchlist').select('rewatch').get(),
       toRef.collection('preferences').select().limit(1).get(),
       fromRef.get(),
       toRef.get(),
     ]);
   const seen = new Set(toGallery.docs.map((doc) => doc.id));
-  const queued = new Set(toWatchlist.docs.map((doc) => doc.id));
+  // Un film « à revoir » est dans les deux listes, et c'est voulu.
+  const queued = new Set(toWatchlist.docs
+      .filter((doc) => doc.get('rewatch') !== true).map((doc) => doc.id));
   const rank = (id: string) => id === 'gallery' ? 0 : 1;
   const ordered = [...collections].sort((x, y) => rank(x.id) - rank(y.id));
   const writer = new MergeWriter(db);
@@ -6360,7 +6576,8 @@ async function mergeAccountData(
     for (const doc of docs) {
       if (taken.has(doc.id)) continue;
       if (source.id === 'preferences' && doc.id === 'avatar') continue;
-      if (source.id === 'watchlist' && seen.has(doc.id)) continue;
+      if (source.id === 'watchlist' && seen.has(doc.id) &&
+          doc.get('rewatch') !== true) continue;
       await writer.set(target.doc(doc.id), doc.data());
       if (source.id !== 'gallery') continue;
       seen.add(doc.id);
@@ -6737,7 +6954,7 @@ async function fetchInTheaters(ctx: TMDBContext): Promise<DiscoverRow[]> {
   // La fenêtre glisse chaque nuit. Elle figure dans les paramètres, donc dans
   // l'URL, donc dans la clé de cache : la veille s'évince d'elle-même.
   const requests = [1, 2].map((page) => tmdbShared('/discover/movie', {
-    'region': DEFAULT_REGION,
+    'region': ctx.region,
     'include_adult': 'false',
     'include_video': 'false',
     // 3 = sortie en salle, 2 = première limitée.
@@ -9967,7 +10184,7 @@ export const recordRuntime = onDocumentWritten(
         getAdmin().firestore().collection(watchTime.RUNTIMES).doc(key);
       let fields = (await shared?.get())?.data();
       if (!fields) {
-        const ctx = {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE};
+        const ctx = backgroundTMDB();
         const resolved = await watchTime.resolveRuntime(
             entry,
             async (path) => {
@@ -11623,14 +11840,11 @@ function parseCineMatchSituation(raw: unknown): CineMatchSituationPayload {
       .map((value) => String(value).trim())
       .filter((value) => /^\d+$/.test(value) &&
         !RETIRED_PROVIDER_IDS.has(value));
-  const region = typeof record.watchRegion === 'string' &&
-    /^[A-Za-z]{2}$/.test(record.watchRegion) ?
-    record.watchRegion.toUpperCase() : DEFAULT_REGION;
   return {
     company: oneOf(record.company, CINEMATCH_COMPANIES) ?? 'alone',
     duration: oneOf(record.duration, CINEMATCH_DURATIONS) ?? 'any',
     platformIds: [...new Set(platformIds)],
-    watchRegion: region,
+    watchRegion: regionOf(record.watchRegion),
     engagement: oneOf(record.engagement, CINEMATCH_ENGAGEMENTS) ?? 'any',
   };
 }
@@ -12069,6 +12283,57 @@ function eveningAvoid(
 }
 
 /**
+ * Ce que la personne a déjà eu sous les yeux, et ce qu'on vient de lui
+ * envoyer.
+ *
+ * L'app ne déclare que les affiches apparues, et seulement en quittant
+ * l'écran. Du 1er au 22 décembre 2026, 46 des 51 films revenus n'avaient
+ * laissé aucune trace ici : relancer dans la minute rendait les mêmes. Les
+ * propositions servies, que le serveur note lui-même, comblent ce trou.
+ * @param {DocumentReference} userRef Le compte.
+ * @param {CineMatchFormat} format Films ou séries.
+ * @param {number} now Instant présent, en millisecondes.
+ * @return {Promise<Map<number, engine.ExposureRecord>>} Par titre.
+ */
+async function loadExposure(
+    userRef: DocumentReference, format: CineMatchFormat, now: number,
+): Promise<Map<number, engine.ExposureRecord>> {
+  const store = cineMatchStoreFor(format);
+  const daysAgo = (days: number) =>
+    Timestamp.fromMillis(now - days * 24 * 3600 * 1000);
+  const [shown, served] = await Promise.all([
+    userRef.collection(store.exposure)
+        .where('lastShownAt', '>=', daysAgo(engine.EXPOSURE_MEMORY_DAYS)).get(),
+    userRef.collection(store.history)
+        .where('createdAt', '>=', daysAgo(engine.SERVED_REST_DAYS))
+        .select('createdAt', 'replacedAt', 'tmdbIds').get(),
+  ]);
+  const out = new Map<number, engine.ExposureRecord>();
+  for (const doc of shown.docs) {
+    const id = Number(doc.get('tmdbId') ?? doc.id);
+    if (!Number.isInteger(id)) continue;
+    const count = doc.get('shownCount');
+    out.set(id, {
+      shownCount: typeof count === 'number' ? count : 0,
+      lastShownAt: millisOf(doc.get('lastShownAt')),
+      chosenAt: millisOf(doc.get('chosenAt')),
+    });
+  }
+  for (const doc of served.docs) {
+    const at = millisOf(doc.get('replacedAt')) ??
+      millisOf(doc.get('createdAt'));
+    const ids = doc.get('tmdbIds');
+    if (at === null || !Array.isArray(ids)) continue;
+    for (const id of ids as number[]) {
+      const record = out.get(id) ??
+        {shownCount: 0, lastShownAt: null, chosenAt: null};
+      out.set(id, {...record, servedAt: Math.max(record.servedAt ?? 0, at)});
+    }
+  }
+  return out;
+}
+
+/**
  * Lit tout ce que la soirée sait déjà : galerie, watchlist et journal
  * d'exposition des quatorze derniers jours.
  * @param {Firestore} db Firestore.
@@ -12083,14 +12348,10 @@ async function loadCineMatchSetup(
 ): Promise<CineMatchSetup> {
   const now = Date.now();
   const userRef = db.collection('users').doc(uid);
-  const cutoff = Timestamp.fromMillis(
-      now - engine.EXPOSURE_MEMORY_DAYS * 24 * 3600 * 1000,
-  );
-  const [gallery, watchlistSnap, exposureSnap, refusedIds] = await Promise.all([
+  const [gallery, watchlistSnap, exposure, refusedIds] = await Promise.all([
     loadCineMatchGallery(userRef),
     filmsIn(userRef.collection('watchlist')).get(),
-    userRef.collection('cinematchExposure')
-        .where('lastShownAt', '>=', cutoff).get(),
+    loadExposure(userRef, 'film', now),
     loadRefusedForever(userRef, 'film'),
   ]);
 
@@ -12098,17 +12359,6 @@ async function loadCineMatchSetup(
   for (const doc of watchlistSnap.docs) {
     const row = watchlistRowFrom(doc);
     if (row) watchlistRows.push(row);
-  }
-  const exposure = new Map<number, engine.ExposureRecord>();
-  for (const doc of exposureSnap.docs) {
-    const id = Number(doc.get('tmdbId') ?? doc.id);
-    if (!Number.isInteger(id)) continue;
-    const count = doc.get('shownCount');
-    exposure.set(id, {
-      shownCount: typeof count === 'number' ? count : 0,
-      lastShownAt: millisOf(doc.get('lastShownAt')),
-      chosenAt: millisOf(doc.get('chosenAt')),
-    });
   }
   return {
     situation,
@@ -12285,31 +12535,15 @@ async function loadSeriesSetup(
 ): Promise<CineMatchSetup> {
   const now = Date.now();
   const userRef = db.collection('users').doc(uid);
-  const store = cineMatchStoreFor('series');
-  const cutoff = Timestamp.fromMillis(
-      now - engine.EXPOSURE_MEMORY_DAYS * 24 * 3600 * 1000,
-  );
-  const [gallery, watchlistSnap, exposureSnap, abandons, refusedIds] =
+  const [gallery, watchlistSnap, exposure, abandons, refusedIds] =
     await Promise.all([
       loadSeriesGallery(db, userRef, ctx),
       userRef.collection('watchlist').where('mediaType', '==', 'tv').get(),
-      userRef.collection(store.exposure)
-          .where('lastShownAt', '>=', cutoff).get(),
+      loadExposure(userRef, 'series', now),
       loadSeriesAbandons(userRef),
       loadRefusedForever(userRef, 'series'),
     ]);
 
-  const exposure = new Map<number, engine.ExposureRecord>();
-  for (const doc of exposureSnap.docs) {
-    const id = Number(doc.get('tmdbId') ?? doc.id);
-    if (!Number.isInteger(id)) continue;
-    const count = doc.get('shownCount');
-    exposure.set(id, {
-      shownCount: typeof count === 'number' ? count : 0,
-      lastShownAt: millisOf(doc.get('lastShownAt')),
-      chosenAt: millisOf(doc.get('chosenAt')),
-    });
-  }
   // On propose des séries à commencer, jamais à reprendre : une série dont
   // la file sait déjà quel épisode lancer n'attend aucune décision.
   const watchlistIds = new Set<number>();
@@ -13667,10 +13901,9 @@ async function buildFilmPickPool(
     if (keepListed(row)) takePickRow(rows, sources, row, 'watchlist');
   }
 
-  const servable = keepStyle((await servableRows(
-      getAdmin().firestore(), [...rows.values()], ctx))
-      .filter((row) =>
-        !engine.isResting(setup.exposure.get(row.id), setup.now)),
+  const servable = keepStyle(engine.freshFirst(await servableRows(
+      getAdmin().firestore(), [...rows.values()], ctx),
+  setup.exposure, setup.now, PICKS_ENRICH_MAX / 2),
   (row) => row.genre_ids ?? null, anchor !== null, style);
   const shortlist =
     preselectPickRows(servable, sources, anchor, PICKS_ENRICH_MAX);
@@ -13943,13 +14176,17 @@ async function buildSeriesPickPool(
   }
   const toldIds = new Set(told.map((row) => row.id));
   const shortlist = [...told, ...preselectPickRows(
-      keepStyle([...rows.values()].filter((row) =>
-        rested(row.id) && !toldIds.has(row.id)),
+      keepStyle(engine.freshFirst(
+          [...rows.values()].filter((row) => !toldIds.has(row.id)),
+          setup.exposure, setup.now, SERIES_PICKS_ENRICH_MAX / 2),
       (row) => row.genre_ids ?? null, anchor !== null, style),
       sources, anchor, SERIES_PICKS_ENRICH_MAX - told.length,
       story?.likeness ?? null)];
-  const metas = await loadTvMeta(
+  const stored = await loadTvMeta(
       db, shortlist.map((row) => row.id), ctx, shortlist.length);
+  const metas = situation.platformIds.length === 0 &&
+    ctx.region === DEFAULT_REGION ? stored :
+    await withCurrentOffers(stored, ctx);
 
   const films: engine.EngineFilm[] = [];
   const fiches = new Map<number, fiche.Fiche>();
@@ -13962,7 +14199,7 @@ async function buildSeriesPickPool(
     // France (13 décembre 2026).
     if (toldIds.has(row.id) &&
         (meta.voteCount < SERIES_CINEMATCH_VOTE_FLOOR ||
-        (situation.watchRegion === 'FR' && meta.providerIds.length === 0))) {
+        meta.providerIds.length === 0)) {
       continue;
     }
     enriched.set(row.id, meta);
@@ -14500,11 +14737,11 @@ export const getCineMatchPicks = onRequest(
         // déjà la fiche, et entrelacer deux classements ne mesurerait rien.
         // La fiche sert si la carte manque ou n'a rien trouvé.
         const fromLike = like && rt ?
-          await runLikePicks(db, rt, setup, request, pack, replace !== null,
-              ctx).catch((error) => {
-            logger.error('runLikePicks failed', {error});
-            return null;
-          }) : null;
+          await runLikePicks(db, rt, setup, request, pack, ctx)
+              .catch((error) => {
+                logger.error('runLikePicks failed', {error});
+                return null;
+              }) : null;
         const [result, fromCarte] = fromLike ? [NO_FICHE_PICKS, fromLike] :
           await Promise.all([
             runFilmPicks(db, setup, request, ctx, rt),
@@ -14738,8 +14975,6 @@ const CARTE_EVENING = carteEvening.DEFAULT_EVENING_PARAMS;
 const CARTE_NEAR_POOL = 40;
 /** En deçà, un écran ne change pas assez les cinq pour être posé. */
 const CARTE_SCREEN_MIN_CHANGE = 3;
-/** Un film montré dans les cinq se repose quatorze jours. */
-const CARTE_REST_MS = 14 * 24 * 3600 * 1000;
 /** Les tirages qui mesurent la probabilité d'affichage d'un film. */
 const CARTE_PROPENSITY_DRAWS = 100;
 /** Fiches TMDB lues, au plus, pour placer des films absents de la carte. */
@@ -14942,8 +15177,6 @@ interface CarteFilterInput {
   count: number;
   /** Ce que les refus motivés de la soirée écartent. */
   avoid?: ((film: engine.EngineFilm) => boolean) | null;
-  /** Vrai pour laisser revenir un film montré il y a moins de 14 jours. */
-  allowShown?: boolean;
   /** Le style choisi : il ne filtre que sans film de départ. */
   style?: fiche.StyleKey | null;
 }
@@ -14957,10 +15190,10 @@ interface CarteFiltered {
 
 /**
  * Les filtres du soir sur toute la carte : ceux du moteur d'aujourd'hui
- * (durée et plateformes avec leur élargissement, famille, déjà vu, repos),
- * puis quatorze jours de repos pour un film déjà montré, un film encore en
- * salle, le remake d'un film vu, la réception minimale et la retouche,
- * chacune levée si elle ne laisse plus de quoi choisir.
+ * (durée et plateformes avec leur élargissement, famille, déjà vu, repos
+ * d'un film déjà proposé), puis un film encore en salle, le remake d'un film
+ * vu, la réception minimale et la retouche, chacune levée si elle ne laisse
+ * plus de quoi choisir.
  * @param {CarteRuntime} rt La carte.
  * @param {CarteFilterInput} input La soirée.
  * @return {CarteFiltered} Les films retenus.
@@ -14982,9 +15215,6 @@ function carteCandidateRows(
       .map((film) => carte.index.get(film.id) as number)
       .filter((row) => {
         const film = carte.films[row];
-        const shown = input.exposure.get(film.id)?.lastShownAt ?? null;
-        if (!input.allowShown && shown !== null &&
-            input.now - shown < CARTE_REST_MS) return false;
         // Un film récent qui n'est sur aucune plateforme est sans doute
         // encore en salle : la vérification de `servableRows` tranchera
         // pour les autres, après l'enrichissement.
@@ -15189,9 +15419,14 @@ function carteEveningPoint(
 
 /**
  * Enrichit des films de la carte dans l'ordre, jusqu'à en avoir assez qui
- * puissent se servir ce soir : sortis chez soi, avec une affiche, et
- * regardables en famille si c'est la soirée.
+ * puissent se servir ce soir : sortis chez soi, avec une affiche, encore sur
+ * les plateformes demandées, et regardables en famille si c'est la soirée.
+ *
+ * La carte date du lundi. Un film qu'elle dit sur Netflix et qui n'y est
+ * plus est écarté ; celui qu'elle savait déjà ailleurs n'est là que parce
+ * qu'il a fallu élargir, et l'app le dit.
  * @param {Firestore} db Firestore.
+ * @param {CarteRuntime} rt La carte.
  * @param {number[]} ids Les films, du meilleur au moins bon.
  * @param {CineMatchSituationPayload} situation La soirée.
  * @param {number} need Nombre voulu.
@@ -15199,10 +15434,13 @@ function carteEveningPoint(
  * @return {Promise<Map<number, EnrichedCandidate>>} Les films retenus.
  */
 async function servableCarteFilms(
-    db: Firestore, ids: number[], situation: CineMatchSituationPayload,
-    need: number, ctx: TMDBContext,
+    db: Firestore, rt: CarteRuntime, ids: number[],
+    situation: CineMatchSituationPayload, need: number, ctx: TMDBContext,
 ): Promise<Map<number, EnrichedCandidate>> {
   const out = new Map<number, EnrichedCandidate>();
+  const asked = new Set(situation.platformIds.map(Number));
+  const onAsked = (providerIds: number[]): boolean =>
+    providerIds.some((id) => asked.has(id));
   let at = 0;
   for (let round = 0; round < 3 && out.size < need && at < ids.length;
     round++) {
@@ -15215,6 +15453,9 @@ async function servableCarteFilms(
           candidate.genre_ids ?? [], candidate.certification ?? null)) {
         continue;
       }
+      const row = rt.carte.index.get(candidate.id);
+      if (row !== undefined && onAsked(rt.carte.films[row].providers) &&
+          !onAsked(candidate.providerIds)) continue;
       out.set(candidate.id, candidate);
     }
   }
@@ -15289,7 +15530,7 @@ async function runCartePicks(
   const order = [...slate.rows,
     ...slate.ranked.filter((row) => !slate.rows.includes(row))]
       .map((row) => rt.carte.films[row].id);
-  const enriched = await servableCarteFilms(db, order, setup.situation,
+  const enriched = await servableCarteFilms(db, rt, order, setup.situation,
       request.count + 4, ctx);
   const propensity = new Map<number, number>();
   for (const [row, p] of slate.propensity) {
@@ -15314,23 +15555,22 @@ const NO_FICHE_PICKS: PicksResult<EnrichedCandidate> = {
  * plus (voir `carte/like.ts`). Le film choisi peut être vu ou non, sur la
  * carte ou non. La galerie ne sert qu'à retirer les films vus.
  *
- * Un film montré la semaine dernière peut revenir : la même demande rend la
- * même réponse, et cacher le meilleur voisin d'un film parce qu'il est passé
- * mardi serait une réponse fausse. Un remplacement, lui, écarte tout ce qui
- * vient d'être montré.
+ * Redemander « un film comme » le même film donne les suivants, et non les
+ * mêmes cinq : la moitié des films revenus entre le 1er et le 22 décembre
+ * 2026 venaient de cette demande répétée. Les premiers reviennent après
+ * leur repos (`engine.isResting`).
  * @param {Firestore} db Firestore.
  * @param {CarteRuntime} rt La carte.
  * @param {CineMatchSetup} setup La soirée (exposition, exclusions).
  * @param {PicksRequest} request Film choisi, nombre voulu.
  * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
- * @param {boolean} replacing Vrai pour un remplacement.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
  * @return {Promise<?CartePicks>} Les films, ou null s'il n'y en a pas.
  */
 async function runLikePicks(
     db: Firestore, rt: CarteRuntime, setup: CineMatchSetup,
     request: PicksRequest, pack: Map<number, facettes.FilmFiche> | null,
-    replacing: boolean, ctx: TMDBContext,
+    ctx: TMDBContext,
 ): Promise<CartePicks | null> {
   const {carte} = rt;
   const anchorId = request.anchorId as number;
@@ -15357,7 +15597,6 @@ async function runLikePicks(
     seenMakers: carteSeenMakers(rt, seenIds),
     count: request.count,
     avoid: setup.avoid ?? null,
-    allowShown: !replacing,
   });
   // La saga d'un film gardé ne revient pas dans ses remplaçants.
   const keptSagas = new Set((request.like?.keepIds ?? []).map((id) => {
@@ -15391,7 +15630,7 @@ async function runLikePicks(
   });
   const order = [...new Set([...slate.rows, ...slate.ranked])]
       .map((row) => carte.films[row].id);
-  const enriched = await servableCarteFilms(db, order, setup.situation,
+  const enriched = await servableCarteFilms(db, rt, order, setup.situation,
       request.count + 4, ctx);
   const ordered = order.filter((id) => enriched.has(id));
   return ordered.length === 0 ? null :
@@ -15485,19 +15724,27 @@ function interleavePicks(
 }
 
 /**
+ * Une même plateforme sous ses identifiants selon les pays : Prime Video est
+ * 119 en France et 9 aux États-Unis. Le compte n'en garde qu'un.
+ */
+const SAME_SERVICE_IDS = [['9', '119'], ['531', '2303'], ['1899', '384']];
+
+/**
  * Les plateformes déclarées du compte : elles tiennent lieu de soirée pour
  * la règle des écrans, posée avant que l'app n'envoie la sienne.
  * @param {DocumentReference} userRef Le compte.
+ * @param {string} watchRegion Le pays de la requête.
  * @return {Promise<CineMatchSituationPayload>} Une soirée par défaut.
  */
 async function defaultSituation(
-    userRef: DocumentReference,
+    userRef: DocumentReference, watchRegion: string,
 ): Promise<CineMatchSituationPayload> {
   const snap = await userRef.collection('preferences').doc('home').get();
   const raw = snap.get('preferredPlatformIDs');
   return parseCineMatchSituation({
-    platformIds: Array.isArray(raw) ? raw : [],
-    watchRegion: DEFAULT_REGION,
+    platformIds: [...new Set((Array.isArray(raw) ? raw : []).flatMap(
+        (id) => SAME_SERVICE_IDS.find((ids) => ids.includes(id)) ?? [id]))],
+    watchRegion,
   });
 }
 
@@ -15585,7 +15832,7 @@ async function carteNear(
   const userRef = db.collection('users').doc(uid);
   const [events, situation] = await Promise.all([
     eveningEvents(userRef, eveningId),
-    defaultSituation(userRef),
+    defaultSituation(userRef, ctx.region),
   ]);
   // Le second film n'est pas encore choisi : l'écran le demande.
   const touches = carteSession.touchesFromJournal(events,
@@ -15745,23 +15992,10 @@ async function carteDaily(
 ): Promise<{candidate: EnrichedCandidate; propensity: number | null} | null> {
   const userRef = db.collection('users').doc(uid);
   const now = Date.now();
-  const cutoff = Timestamp.fromMillis(now - CARTE_REST_MS);
-  const [gallery, exposureSnap] = await Promise.all([
+  const [gallery, exposure] = await Promise.all([
     loadCarteGallery(userRef),
-    userRef.collection('cinematchExposure')
-        .where('lastShownAt', '>=', cutoff).get(),
+    loadExposure(userRef, 'film', now),
   ]);
-  const exposure = new Map<number, engine.ExposureRecord>();
-  for (const doc of exposureSnap.docs) {
-    const id = Number(doc.get('tmdbId') ?? doc.id);
-    if (!Number.isInteger(id)) continue;
-    const count = doc.get('shownCount');
-    exposure.set(id, {
-      shownCount: typeof count === 'number' ? count : 0,
-      lastShownAt: millisOf(doc.get('lastShownAt')),
-      chosenAt: millisOf(doc.get('chosenAt')),
-    });
-  }
   const point = carteEveningPoint(rt, gallery, [], () => null);
   const filtered = carteCandidateRows(rt, {
     situation,
@@ -15780,7 +16014,7 @@ async function carteDaily(
   const order = [...slate.rows,
     ...slate.ranked.filter((row) => !slate.rows.includes(row))]
       .map((row) => rt.carte.films[row].id);
-  const enriched = await servableCarteFilms(db, order, situation, 1, ctx);
+  const enriched = await servableCarteFilms(db, rt, order, situation, 1, ctx);
   const id = order.find((candidate) => enriched.has(candidate));
   if (id === undefined) return null;
   const row = rt.carte.index.get(id) as number;
@@ -16025,7 +16259,7 @@ export const expireWatchlists = onSchedule(
       retryCount: 2,
     },
     async () => {
-      const ctx = {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE};
+      const ctx = backgroundTMDB();
       const result = await watchlistExpiry.sweep(getAdmin().firestore(), {
         season: async (tvId, season) => series.summarizeSeason(
             (await tmdbGET(`/tv/${tvId}/season/${season}`, {}, ctx)).episodes,
@@ -16171,7 +16405,7 @@ async function buildArtist(
     // sortie françaises, et rien de rangé ici ne s'affiche.
     const artist = await hallOfFame.readArtist(
         person ?? await tmdbGET(`/person/${personId}`, PERSON_QUERY,
-            {token: tmdbApiKey.value(), language: DEFAULT_LANGUAGE}),
+            backgroundTMDB()),
         tmdbOnce, todayISO(), known);
     await db.collection('artists').doc(String(personId))
         .set({artist, readAt: Timestamp.now()});
@@ -17220,8 +17454,10 @@ export const announceArtistReleases = onSchedule(
             try {
               const path = `/movie/${release.title.id}`;
               const [french, english] = await Promise.all([
-                tmdbGET(path, {}, {token, language: DEFAULT_LANGUAGE}),
-                tmdbGET(path, {}, {token, language: 'en-US'}),
+                tmdbGET(path, {}, {token, language: DEFAULT_LANGUAGE,
+                  region: DEFAULT_REGION}),
+                tmdbGET(path, {}, {token, language: 'en-US',
+                  region: DEFAULT_REGION}),
               ]);
               return await announceRelease(
                   db, release, french, String(english.title ?? ''));
@@ -17296,6 +17532,7 @@ const API_ROUTES: ReadonlyMap<
   ['getblockedusers', getBlockedUsers],
   ['setmediastatus', setMediaStatus],
   ['setgallerylove', setGalleryLove],
+  ['setviewcount', setViewCount],
   ['setnextepisode', setNextEpisode],
   ['followuser', followUser],
   ['unfollowuser', unfollowUser],

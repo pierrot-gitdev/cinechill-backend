@@ -70,6 +70,8 @@ export interface ExposureRecord {
   shownCount: number;
   lastShownAt: number | null;
   chosenAt: number | null;
+  /** Envoyé à l'app, vu ou non : elle ne déclare que ce qui est apparu. */
+  servedAt?: number | null;
 }
 
 /** Ce qui a été élargi pour trouver assez de films. */
@@ -87,8 +89,15 @@ const EXPOSURE_PENALTY = 1.2;
 const EXPOSURE_DECAY_DAYS = 7;
 /** Au-delà, un film montré ne pèse plus rien. */
 export const EXPOSURE_MEMORY_DAYS = 14;
-/** Un film montré deux fois et jamais choisi se repose ce nombre de jours. */
-const EXPOSURE_REST_DAYS = 5;
+/** Un film apparu à l'écran se repose ce nombre de jours. */
+const EXPOSURE_REST_DAYS = 14;
+/** Un film servi sans qu'on sache s'il a été vu revient plus vite. */
+export const SERVED_REST_DAYS = 3;
+/**
+ * Le repos cède quand il ne laisse plus ce nombre de films qui conviennent :
+ * deux propositions de cinq. Les plus anciens reviennent d'abord.
+ */
+const REST_KEEPS = 10;
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -172,9 +181,9 @@ export const SERIES_DURATION_WIDEN_MAX_MINUTES =
   SERIES_WIDEN_STEP * WIDEN_DURATION_STEPS;
 
 /**
- * Vrai si un film montré trop souvent doit se reposer : deux apparitions,
- * jamais choisi, la dernière il y a moins de cinq jours. Le proposer une
- * troisième fois dirait qu'on n'a rien retenu.
+ * Vrai si un film déjà proposé doit se reposer : quatorze jours s'il est
+ * apparu à l'écran, trois s'il a seulement été servi. Il fallait deux
+ * apparitions jusqu'au 23 décembre 2026, et les mêmes films revenaient.
  * @param {ExposureRecord | undefined} record Journal du film.
  * @param {number} now Instant présent.
  * @return {boolean} Vrai si le film est exclu.
@@ -182,11 +191,38 @@ export const SERIES_DURATION_WIDEN_MAX_MINUTES =
 export function isResting(
     record: ExposureRecord | undefined, now: number,
 ): boolean {
-  if (!record || record.shownCount < 2 || record.chosenAt !== null) {
-    return false;
-  }
-  if (record.lastShownAt === null) return false;
-  return (now - record.lastShownAt) / DAY_MS < EXPOSURE_REST_DAYS;
+  if (!record) return false;
+  const within = (at: number | null | undefined, days: number): boolean =>
+    typeof at === 'number' && (now - at) / DAY_MS < days;
+  return within(record.lastShownAt, EXPOSURE_REST_DAYS) ||
+    within(record.servedAt, SERVED_REST_DAYS);
+}
+
+/**
+ * Les films qui ne se reposent pas, complétés par ceux qui se reposent
+ * depuis le plus longtemps quand il n'en reste pas assez.
+ * @param {T[]} films Les films, dans leur ordre.
+ * @param {Map<number, ExposureRecord>} exposure Le journal d'exposition.
+ * @param {number} now Instant présent.
+ * @param {number} keep Nombre de films à laisser, s'il y en a autant.
+ * @return {T[]} Les films gardés, dans le même ordre.
+ */
+export function freshFirst<T extends {id: number}>(
+    films: T[], exposure: Map<number, ExposureRecord>, now: number,
+    keep: number,
+): T[] {
+  const lastSeen = (film: T): number => {
+    const record = exposure.get(film.id);
+    return Math.max(record?.lastShownAt ?? 0, record?.servedAt ?? 0);
+  };
+  const resting = films.filter((film) =>
+    isResting(exposure.get(film.id), now));
+  const back = new Set(resting
+      .sort((a, b) => lastSeen(a) - lastSeen(b))
+      .slice(0, Math.max(0, keep - (films.length - resting.length)))
+      .map((film) => film.id));
+  return films.filter((film) => back.has(film.id) ||
+    !isResting(exposure.get(film.id), now));
 }
 
 /**
@@ -244,12 +280,11 @@ export function applyFilters(
           .filter((id) => Number.isFinite(id)),
   );
 
-  // Ce qui ne s'élargit jamais : le déjà-vu, le repos d'exposition, et ce
-  // qu'on ne montre pas à des enfants.
-  const base = films.filter((film) => {
+  // Ce qui ne s'élargit jamais : le déjà-vu, et ce qu'on ne montre pas à
+  // des enfants.
+  const allowed = films.filter((film) => {
     if (!Number.isFinite(film.id) || film.id <= 0) return false;
     if (ctx.excludedIds.has(film.id)) return false;
-    if (isResting(ctx.exposure.get(film.id), ctx.now)) return false;
     if (ctx.avoid && ctx.avoid(film)) return false;
     if (situation.company === 'family' &&
         !familyAllows(film.genreIds, film.certification)) {
@@ -261,6 +296,14 @@ export function applyFilters(
   const onPlatform = (film: EngineFilm): boolean =>
     platforms.size === 0 ||
     film.providerIds.some((id) => platforms.has(id));
+  // Un film déjà proposé, sur la bonne plateforme et de la bonne durée, vaut
+  // mieux qu'un film neuf qui ne convient pas : le repos cède avant.
+  const rested = new Set(freshFirst(allowed.filter((film) =>
+    fitsDuration(film.runtime, situation.duration, 0, situation.kind) &&
+    onPlatform(film)), ctx.exposure, ctx.now, REST_KEEPS)
+      .map((film) => film.id));
+  const base = allowed.filter((film) => rested.has(film.id) ||
+    !isResting(ctx.exposure.get(film.id), ctx.now));
   const pass = (steps: number, anyPlatform: boolean): EngineFilm[] =>
     base.filter((film) =>
       fitsDuration(film.runtime, situation.duration, steps, situation.kind) &&
@@ -318,8 +361,9 @@ export function applyFilters(
 export function exposurePenalty(
     record: ExposureRecord | undefined, now: number,
 ): number {
-  if (!record || record.lastShownAt === null) return 0;
-  const days = Math.max(0, (now - record.lastShownAt) / DAY_MS);
+  const last = Math.max(record?.lastShownAt ?? 0, record?.servedAt ?? 0);
+  if (last === 0) return 0;
+  const days = Math.max(0, (now - last) / DAY_MS);
   if (days >= EXPOSURE_MEMORY_DAYS) return 0;
   return EXPOSURE_PENALTY * Math.exp(-days / EXPOSURE_DECAY_DAYS);
 }

@@ -76,13 +76,22 @@ const ids = (result) => result.eligible.map((f) => f.id).sort((a, b) => a - b).j
 {
   const record = (shownCount, daysAgo, chosen = false) =>
     ({shownCount, lastShownAt: NOW - daysAgo * DAY, chosenAt: chosen ? NOW - DAY : null});
-  check('montré deux fois, jamais choisi, il y a deux jours : au repos', E.isResting(record(2, 2), NOW));
-  check('montré une fois : pas au repos', !E.isResting(record(1, 1), NOW));
-  check('choisi : pas au repos', !E.isResting(record(3, 1, true), NOW));
-  check('au bout de cinq jours : de retour', !E.isResting(record(2, 6), NOW));
+  check('montré une fois hier : au repos', E.isResting(record(1, 1), NOW));
+  check('choisi hier : au repos aussi', E.isResting(record(3, 1, true), NOW));
+  check('au bout de quatorze jours : de retour', !E.isResting(record(2, 14), NOW));
+  const served = (daysAgo) => ({shownCount: 0, lastShownAt: null, chosenAt: null, servedAt: NOW - daysAgo * DAY});
+  check('servi hier sans trace à l\'écran : au repos', E.isResting(served(1), NOW));
+  check('servi il y a trois jours : de retour', !E.isResting(served(3), NOW));
   const exposure = new Map([[2, record(2, 1)]]);
   check('un film au repos sort des candidats',
-      ids(E.applyFilters([film(1), film(2)], context({}, {exposure}))) === '1');
+      ids(E.applyFilters([film(2), ...Array.from({length: 10}, (_, i) => film(i + 10))],
+          context({}, {exposure}))) === '10,11,12,13,14,15,16,17,18,19');
+  check('sauf s\'il ne reste pas assez de films',
+      ids(E.applyFilters([film(1), film(2)], context({}, {exposure}))) === '1,2');
+  const many = new Map(Array.from({length: 12}, (_, i) => [i + 1, record(1, i + 1)]));
+  check('les plus anciens reviennent d\'abord',
+      ids(E.applyFilters(Array.from({length: 12}, (_, i) => film(i + 1)), context({}, {exposure: many}))) ===
+      '3,4,5,6,7,8,9,10,11,12');
   const fresh = E.exposurePenalty(record(1, 0), NOW);
   const older = E.exposurePenalty(record(1, 7), NOW);
   check('la pénalité d\'exposition décroît avec le temps', fresh > older && older > 0, `${fresh} ${older}`);
