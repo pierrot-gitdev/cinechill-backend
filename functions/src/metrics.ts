@@ -47,6 +47,19 @@ export const ACTIVITY_FIELDS = [
   'dailyLaunches',
   /** Films proposés mis de côté (« À voir plus tard »). */
   'laters',
+  /**
+   * Soirées guidées où un film a été lancé ou gardé pour plus tard, comptées
+   * une fois chacune (depuis le 24 décembre 2026).
+   */
+  'wins',
+  /** Affiches des cinq apparues à l'écran, une fois par titre et par soirée. */
+  'shownFilms',
+  /** Synopsis ouverts depuis les cinq, une fois par titre et par soirée. */
+  'synopses',
+  /** Bandes-annonces lancées depuis les cinq, comptées de même. */
+  'trailers',
+  /** Films écartés (« Pas celui-là »). */
+  'passes',
   /** Soirées closes par « Rien ne me tente ». */
   'nothing',
   /** Soirées quittées en route. */

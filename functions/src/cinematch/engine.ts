@@ -72,6 +72,11 @@ export interface ExposureRecord {
   chosenAt: number | null;
   /** Envoyé à l'app, vu ou non : elle ne déclare que ce qui est apparu. */
   servedAt?: number | null;
+  /**
+   * Jours de repos depuis la dernière apparition (`restDaysOf`), `Infinity`
+   * pour toujours. Absent : le repos court.
+   */
+  restDays?: number;
 }
 
 /** Ce qui a été élargi pour trouver assez de films. */
@@ -89,8 +94,27 @@ const EXPOSURE_PENALTY = 1.2;
 const EXPOSURE_DECAY_DAYS = 7;
 /** Au-delà, un film montré ne pèse plus rien. */
 export const EXPOSURE_MEMORY_DAYS = 14;
-/** Un film apparu à l'écran se repose ce nombre de jours. */
-const EXPOSURE_REST_DAYS = 14;
+/** Le repos court : un film lancé, ou mis dans « À voir plus tard ». */
+const SHORT_REST_DAYS = 14;
+/**
+ * Le repos d'un titre vu et laissé de côté, selon le nombre de soirées où il
+ * est apparu : la première, la deuxième, puis les suivantes. Quatorze jours
+ * pour tous jusqu'au 24 décembre 2026 : une personne qui venait chaque
+ * semaine revoyait un film sur deux. Avec 45 jours pour les séries, elle en
+ * revoyait encore 40 % ; avec 120, 4 %, et les cinq restent remplis. Moins
+ * nombreuses que les films, elles finissent par revenir après deux ans.
+ */
+const FILM_REST_DAYS = [120, 365, Infinity];
+const SERIES_REST_DAYS = [120, 365, 720];
+/** À partir de ce nombre de soirées, le repos est le plus long. */
+export const LONGEST_REST_FROM = 3;
+/** Le plus long des repos qui finissent. */
+export const REST_MEMORY_DAYS = 720;
+/**
+ * Deux apparitions à moins de douze heures font une seule soirée : l'app
+ * déclare une affiche à chaque retour sur l'écran.
+ */
+export const SAME_EVENING_MS = 12 * 3600 * 1000;
 /** Un film servi sans qu'on sache s'il a été vu revient plus vite. */
 export const SERVED_REST_DAYS = 3;
 /**
@@ -181,9 +205,31 @@ export const SERIES_DURATION_WIDEN_MAX_MINUTES =
   SERIES_WIDEN_STEP * WIDEN_DURATION_STEPS;
 
 /**
- * Vrai si un film déjà proposé doit se reposer : quatorze jours s'il est
- * apparu à l'écran, trois s'il a seulement été servi. Il fallait deux
- * apparitions jusqu'au 23 décembre 2026, et les mêmes films revenaient.
+ * Combien de jours un titre apparu à l'écran se repose.
+ * @param {Object} shown Ce qu'on sait de ses apparitions.
+ * @param {number} shown.evenings Soirées où il est apparu.
+ * @param {?number} shown.lastShownAt Dernière apparition.
+ * @param {?number} shown.chosenAt Dernier lancement.
+ * @param {boolean} shown.wanted Il est dans « À voir plus tard ».
+ * @param {string} kind Film ou série.
+ * @return {number} Jours, `Infinity` pour toujours.
+ */
+export function restDaysOf(
+    shown: {evenings: number; lastShownAt: number | null;
+      chosenAt: number | null; wanted: boolean},
+    kind: 'film' | 'series',
+): number {
+  // Lancé la dernière fois qu'il est apparu : il n'a pas été laissé de côté.
+  const chosen = shown.chosenAt !== null &&
+    shown.chosenAt >= (shown.lastShownAt ?? 0) - SAME_EVENING_MS;
+  if (shown.wanted || chosen) return SHORT_REST_DAYS;
+  const steps = kind === 'series' ? SERIES_REST_DAYS : FILM_REST_DAYS;
+  return steps[Math.min(Math.max(shown.evenings, 1), steps.length) - 1];
+}
+
+/**
+ * Vrai si un film déjà proposé doit se reposer : `restDays` jours s'il est
+ * apparu à l'écran, trois s'il a seulement été servi.
  * @param {ExposureRecord | undefined} record Journal du film.
  * @param {number} now Instant présent.
  * @return {boolean} Vrai si le film est exclu.
@@ -194,13 +240,14 @@ export function isResting(
   if (!record) return false;
   const within = (at: number | null | undefined, days: number): boolean =>
     typeof at === 'number' && (now - at) / DAY_MS < days;
-  return within(record.lastShownAt, EXPOSURE_REST_DAYS) ||
+  return within(record.lastShownAt, record.restDays ?? SHORT_REST_DAYS) ||
     within(record.servedAt, SERVED_REST_DAYS);
 }
 
 /**
  * Les films qui ne se reposent pas, complétés par ceux qui se reposent
- * depuis le plus longtemps quand il n'en reste pas assez.
+ * depuis le plus longtemps quand il n'en reste pas assez. Ceux qui ne
+ * devaient plus revenir passent en dernier.
  * @param {T[]} films Les films, dans leur ordre.
  * @param {Map<number, ExposureRecord>} exposure Le journal d'exposition.
  * @param {number} now Instant présent.
@@ -215,10 +262,12 @@ export function freshFirst<T extends {id: number}>(
     const record = exposure.get(film.id);
     return Math.max(record?.lastShownAt ?? 0, record?.servedAt ?? 0);
   };
+  const retired = (film: T): number =>
+    exposure.get(film.id)?.restDays === Infinity ? 1 : 0;
   const resting = films.filter((film) =>
     isResting(exposure.get(film.id), now));
   const back = new Set(resting
-      .sort((a, b) => lastSeen(a) - lastSeen(b))
+      .sort((a, b) => retired(a) - retired(b) || lastSeen(a) - lastSeen(b))
       .slice(0, Math.max(0, keep - (films.length - resting.length)))
       .map((film) => film.id));
   return films.filter((film) => back.has(film.id) ||

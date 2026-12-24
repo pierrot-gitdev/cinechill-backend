@@ -63,6 +63,12 @@ function demoDays() {
         dailyLaunches: Math.round(active * 0.05), nothing: Math.round(evenings * 0.09),
         abandons: Math.round(evenings * 0.35), successes: Math.round(launches * 0.4),
         swipes: active * 24,
+        // Les compteurs du 24 décembre 2026 manquent aux journées d'avant.
+        ...(i < 45 ? {
+          laters: Math.round(evenings * 0.3), wins: Math.round(evenings * 0.6),
+          shownFilms: evenings * 4, synopses: Math.round(evenings * 1.1),
+          trailers: Math.round(evenings * 0.7), passes: Math.round(evenings * 0.9),
+        } : {}),
       },
       retention: {
         d1: cohort(age >= 1 ? 8 : 0, 0.4), d7: cohort(age >= 7 ? 8 : 0, 0.25),

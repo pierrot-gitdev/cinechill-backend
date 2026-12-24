@@ -79,6 +79,23 @@ const ids = (result) => result.eligible.map((f) => f.id).sort((a, b) => a - b).j
   check('montré une fois hier : au repos', E.isResting(record(1, 1), NOW));
   check('choisi hier : au repos aussi', E.isResting(record(3, 1, true), NOW));
   check('au bout de quatorze jours : de retour', !E.isResting(record(2, 14), NOW));
+  const rest = (evenings, extra = {}, kind = 'film') =>
+    E.restDaysOf({evenings, lastShownAt: NOW, chosenAt: null, wanted: false, ...extra}, kind);
+  check('un film laissé de côté : 120 jours, un an, puis plus jamais',
+      [1, 2, 3, 9].map((n) => rest(n)).join() === '120,365,Infinity,Infinity');
+  check('une série : 120 jours, un an, puis deux ans',
+      [1, 2, 3, 9].map((n) => rest(n, {}, 'series')).join() === '120,365,720,720');
+  check('gardé pour plus tard : repos court', rest(3, {wanted: true}) === 14);
+  check('lancé ce soir-là : repos court', rest(3, {chosenAt: NOW - 3600 * 1000}) === 14);
+  check('lancé il y a un mois, revu depuis et laissé : repos long', rest(2, {chosenAt: NOW - 30 * DAY}) === 365);
+  const left = (evenings, daysAgo) => ({...record(evenings, daysAgo), restDays: rest(evenings)});
+  check('laissé une fois : au repos à 119 jours, de retour à 120',
+      E.isResting(left(1, 119), NOW) && !E.isResting(left(1, 120), NOW));
+  check('laissé trois fois : au repos dix ans après', E.isResting(left(3, 3650), NOW));
+  check('s\'il manque des films, ceux qui ne devaient plus revenir passent en dernier',
+      E.freshFirst([{id: 1}, {id: 2}, {id: 3}],
+          new Map([[1, left(3, 900)], [2, left(1, 5)], [3, left(1, 50)]]), NOW, 2)
+          .map((f) => f.id).join() === '2,3');
   const served = (daysAgo) => ({shownCount: 0, lastShownAt: null, chosenAt: null, servedAt: NOW - daysAgo * DAY});
   check('servi hier sans trace à l\'écran : au repos', E.isResting(served(1), NOW));
   check('servi il y a trois jours : de retour', !E.isResting(served(3), NOW));

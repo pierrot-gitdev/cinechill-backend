@@ -11,7 +11,9 @@
 //  - la question des facettes : posée combien de fois, et la part des
 //    soirées lancées selon qu'on a choisi une facette ou « Un peu de tout » ;
 //  - le rang du film lancé parmi les cinq ;
-//  - l'entrelacement des deux moteurs (comme `measure-b.mjs`).
+//  - l'entrelacement des deux moteurs (comme `measure-b.mjs`) ;
+//  - par moteur, ce que devient chaque titre vu : synopsis, bande-annonce,
+//    gardé, lancé, écarté. Ces signes arrivent bien avant 300 lancements.
 //
 // Les signaux de réglage ne se lisent qu'à partir de 300 soirées lancées :
 // en dessous, le rapport le dit et ne recommande rien.
@@ -69,6 +71,7 @@ let facetChosenLaunched = 0;
 let facetSkipped = 0;
 let facetSkippedLaunched = 0;
 let wins = {fiche: 0, carte: 0};
+const signals = {fiche: new Map(), carte: new Map()};
 let totalLaunched = 0;
 let totalSuccess = 0;
 let verdicts = 0;
@@ -125,6 +128,22 @@ for (const user of exported.users) {
         if (launched.length > 0) facetSkippedLaunched++;
       }
     }
+    // Ce que devient chaque titre vu, une fois par titre et par signe.
+    const teams = new Map(events.filter((e) => e.type === 'picks' || e.type === 'replace')
+        .flatMap((e) => (e.served ?? []).map((s) => [Number(s?.id), s?.team])));
+    const seenHere = new Set(events.filter((e) => e.type === 'shown' && e.kind === 'five')
+        .flatMap((e) => (e.ids ?? []).map(Number)));
+    const told = new Set();
+    const tell = (id, sign) => {
+      const table = signals[teams.get(id)];
+      if (!table || !seenHere.has(id) || told.has(`${id}:${sign}`)) return;
+      told.add(`${id}:${sign}`);
+      table.set(sign, (table.get(sign) ?? 0) + 1);
+    };
+    for (const id of seenHere) tell(id, 'shown');
+    for (const e of events) {
+      if (['synopsis', 'trailer', 'later', 'launch', 'pass'].includes(e.type)) tell(Number(e.id), e.type);
+    }
     // Le rang et le moteur du film lancé, d'après les cinq servis.
     for (const id of launched) {
       for (const e of [...picks, ...events.filter((x) => x.type === 'replace')].reverse()) {
@@ -178,6 +197,15 @@ console.log('\n## L\'entrelacement des deux moteurs\n');
 const p = signTest(wins.carte, wins.fiche);
 console.log(`  films lancés venus de la carte : ${wins.carte}, de la fiche : ${wins.fiche} ` +
   `(test du signe : p = ${p.toFixed(3)})`);
+
+console.log('\n## Ce que devient chaque titre vu, par moteur\n');
+console.log('moteur   vus  synopsis  bande-annonce  gardé  lancé  écarté');
+for (const [team, table] of Object.entries(signals)) {
+  const seen = table.get('shown') ?? 0;
+  const part = (sign, width) => pct(table.get(sign) ?? 0, seen).padStart(width);
+  console.log(`${team.padEnd(6)} ${String(seen).padStart(5)}  ${part('synopsis', 8)}  ${part('trailer', 13)}  ` +
+    `${part('later', 5)}  ${part('launch', 5)}  ${part('pass', 6)}`);
+}
 
 console.log('\n## Signaux de réglage\n');
 if (totalLaunched < MIN_LAUNCHED) {

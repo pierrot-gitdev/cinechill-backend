@@ -4,6 +4,7 @@
 //   npm run kpi:matin                            installe l'envoi de chaque matin
 //   npm run kpi:matin -- --retirer               le retire
 //   node scripts/kpi-tableau.mjs                 envoie tout de suite
+//   node scripts/kpi-tableau.mjs --tout          renvoie aussi les jours déjà envoyés
 //
 // macOS lance ce script toutes les heures. Il ne fait rien avant 6 h, ni quand
 // la veille est déjà envoyée. Si le Mac était éteint, les jours manquants
@@ -95,6 +96,9 @@ function rowOf(m) {
     picks: c.picks, replaces: c.replaces, daily_runs: c.dailyRuns, served: c.served,
     launches: c.launches, daily_launches: c.dailyLaunches,
     nothing: c.nothing, abandons: c.abandons, successes: c.successes, swipes: c.swipes,
+    // Null, et non zéro : une journée d'avant ces compteurs ne sait rien.
+    laters: c.laters ?? null, wins: c.wins ?? null, shown_films: c.shownFilms ?? null,
+    synopses: c.synopses ?? null, trailers: c.trailers ?? null, passes: c.passes ?? null,
     d1_created: m.retention.d1.created, d1_back: m.retention.d1.back,
     d7_created: m.retention.d7.created, d7_back: m.retention.d7.back,
     d30_created: m.retention.d30.created, d30_back: m.retention.d30.back,
@@ -188,7 +192,7 @@ exec ${quote(existsSync(local) ? local : 'claude')} --model opus --session-id ${
 async function main(now) {
   const sent = new Set(existsSync(sentFile) ? JSON.parse(readFileSync(sentFile, 'utf8')) : []);
   if (args.includes('--auto') && (now.hour < FIRST_HOUR || sent.has(now.yesterday))) return;
-  const todo = (await readMetrics()).filter(({day}) => !sent.has(day));
+  const todo = (await readMetrics()).filter(({day}) => args.includes('--tout') || !sent.has(day));
   if (todo.length === 0) {
     console.log(`${now.day} ${now.hour} h : aucun nouveau relevé.`);
     return;

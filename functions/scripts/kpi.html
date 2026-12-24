@@ -272,6 +272,10 @@ function render() {
   const evenings = total('evenings');
   const asked = total('picks') + total('replaces');
   const launched = total('launches') + total('dailyLaunches');
+  // Ces compteurs datent du 24 décembre 2026 : une journée d'avant n'en a pas,
+  // et ne compte ni au-dessus ni au-dessous de la barre.
+  const counted = rows.filter((d) => d.counts.wins != null);
+  const since = (key) => sum(counted, (d) => d.counts[key]);
   const charts = {
     visits: chart({title: 'Visites par jour', sub: 'Deux ouvertures à moins de 30 minutes comptent pour une', type: 'bar',
       series: [{name: 'Visites', color: 'var(--s1)', value: (d) => d.counts.visits}]}, days),
@@ -291,7 +295,8 @@ function render() {
     ['Sauvegardés', (d) => maybe(d.savedAccounts)], ['Anonymes', (d) => maybe(d.anonymousAccounts)], ['Nouveaux', (d) => num(d.newAccounts)],
     ['Actifs', (d) => num(d.activeDay)], ['Actifs 7 j', (d) => num(d.active7)], ['Actifs 30 j', (d) => num(d.active30)],
     ['Visites', (d) => num(d.counts.visits)], ['Galerie', (d) => num(d.galleryFilms.mean, 1)], ['Watchlist', (d) => num(d.watchlistFilms.mean, 1)],
-    ['Soirées', (d) => num(d.counts.evenings)], ['Film lancé', (d) => num(d.counts.launches)], ['Rien ne me tente', (d) => num(d.counts.nothing)],
+    ['Soirées', (d) => num(d.counts.evenings)], ['Film lancé', (d) => num(d.counts.launches)], ['Lancé ou gardé', (d) => maybe(d.counts.wins)],
+    ['Gardés pour plus tard', (d) => maybe(d.counts.laters)], ['Rien ne me tente', (d) => num(d.counts.nothing)],
     ['Quittées', (d) => num(d.counts.abandons)], ['Calculs', (d) => num(runs(d))], ['Films aimés', (d) => num(d.counts.successes)],
     ['Cartes Découvrir', (d) => num(d.counts.swipes)]];
   const open = root.querySelector('details')?.open ?? false;
@@ -324,11 +329,19 @@ function render() {
           tile('CinéMatch ouvert', pct(last.cinematchOpen, last.accounts), plural(last.cinematchOpen, 'compte', 'comptes')),
           tile('Soirées commencées', num(evenings), versus((d) => d.counts.evenings)),
           tile('Terminées par un film', pct(total('launches'), evenings), `${plural(total('launches'), 'soirée', 'soirées')}`),
+          tile('Film lancé ou gardé', counted.length ? pct(since('wins'), since('evenings')) : '–',
+              counted.length ? `${plural(since('wins'), 'soirée', 'soirées')} sur ${num(since('evenings'))}` : 'compté depuis le 24 décembre 2026'),
+          tile('Gardés pour plus tard', num(sum(rows, (d) => d.counts.laters ?? 0)), 'proposition du jour comprise'),
           tile('« Rien ne me tente »', pct(total('nothing'), evenings), plural(total('nothing'), 'soirée', 'soirées')),
           tile('Quittées en route', pct(total('abandons'), evenings), plural(total('abandons'), 'soirée', 'soirées')),
           tile('Films lancés puis aimés', num(total('successes')), `pour ${plural(launched, 'film lancé', 'films lancés')}, proposition du jour comprise`),
           tile('Calculs de l\'algo', num(sum(rows, runs)), versus(runs)),
           tile('Calculs sans résultat', pct(Math.max(0, asked - total('served')), asked), 'erreur, ou aucun film à proposer')),
+      ...(counted.length ? [grid('tiles',
+          tile('Titres vus parmi les cinq', num(since('shownFilms')), 'une fois par titre et par soirée'),
+          tile('Synopsis ouverts', pct(since('synopses'), since('shownFilms')), 'des titres vus'),
+          tile('Bandes-annonces lancées', pct(since('trailers'), since('shownFilms')), 'des titres vus'),
+          tile('Titres écartés', pct(since('passes'), since('shownFilms')), 'des titres vus'))] : []),
       grid('charts', charts.evenings.card, charts.runs.card),
       details);
   draws = Object.values(charts).map((c) => c.draw);
