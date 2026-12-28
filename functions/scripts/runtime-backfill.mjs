@@ -1,4 +1,5 @@
-// Écrit la durée des titres rangés avant le déclencheur `recordRuntime`.
+// Écrit ce que `recordRuntime` pose à l'ajout sur les titres rangés avant lui :
+// la durée, et pour un film son réalisateur et sa saga.
 // À lancer une fois, après son déploiement.
 //
 // Depuis `functions/`, avec des identifiants par défaut de l'application
@@ -9,7 +10,7 @@
 //   node scripts/runtime-backfill.mjs --write   écrit pour de bon
 //
 // Un titre présent dans cent galeries n'est demandé à TMDB qu'une fois.
-// Rejouable sans risque : seules les entrées sans durée sont traitées.
+// Rejouable sans risque : seules les entrées incomplètes sont traitées.
 
 import {existsSync, readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -35,14 +36,16 @@ if (!apiKey) {
 }
 
 /** Une lecture TMDB, avec deux nouveaux essais quand il demande d'attendre. */
-async function read(path, attempt = 0) {
+async function read(path, query = {}, attempt = 0) {
+  const params = new URLSearchParams(
+      {language: 'fr-FR', ...query, api_key: apiKey});
   const response = await fetch(
-      `https://api.themoviedb.org/3${path}?api_key=${apiKey}`,
+      `https://api.themoviedb.org/3${path}?${params}`,
       {signal: AbortSignal.timeout(10000)});
   if (response.status === 404) return null;
   if (response.status === 429 && attempt < 2) {
     await new Promise((done) => setTimeout(done, 2000));
-    return read(path, attempt + 1);
+    return read(path, query, attempt + 1);
   }
   if (!response.ok) throw new Error(`TMDB ${response.status} sur ${path}`);
   return response.json();
@@ -59,12 +62,12 @@ for (const user of users) {
   const snap = await user.collection('gallery').get();
   for (const doc of snap.docs) {
     const entry = doc.data();
-    if (W.needsRuntime(entry)) waiting.push({ref: doc.ref, entry});
+    if (W.needsFacts(entry)) waiting.push({ref: doc.ref, entry});
   }
 }
 const titles = new Map(waiting.map(({entry}) => [W.runtimeKey(entry), entry]));
 titles.delete(null);
-console.log(`${users.length} comptes, ${waiting.length} entrées sans durée, ` +
+console.log(`${users.length} comptes, ${waiting.length} entrées incomplètes, ` +
     `${titles.size} titres distincts.`);
 
 if (!WRITE) {
@@ -72,6 +75,8 @@ if (!WRITE) {
   process.exit(0);
 }
 
+// Une entrée sans identifiant lisible : on ne la redemandera pas.
+const UNKNOWN = {runtime: 0, filmFacts: W.FILM_FACTS};
 const today = new Date().toISOString().slice(0, 10);
 const known = new Map();
 let failed = 0;
@@ -81,7 +86,7 @@ for (let at = 0; at < list.length; at += PARALLEL) {
     const shared = db.collection(W.RUNTIMES).doc(key);
     try {
       let fields = (await shared.get()).data();
-      if (!fields) {
+      if (!fields || W.needsFacts({mediaType: entry.mediaType, ...fields})) {
         const resolved = await W.resolveRuntime(entry, read, today);
         fields = resolved.fields;
         if (resolved.shared) await shared.set(fields);
@@ -96,9 +101,31 @@ for (let at = 0; at < list.length; at += PARALLEL) {
 }
 process.stdout.write('\n');
 
+// Le nombre d'opus de chaque saga, pour le badge « L'Intégrale ». Il n'entre
+// pas dans la table commune : il grandit avec les suites.
+const sagas = [...new Set([...known.values()].map((f) => f.collectionId))]
+    .filter((id) => typeof id === 'number');
+const totals = new Map();
+for (let at = 0; at < sagas.length; at += PARALLEL) {
+  await Promise.all(sagas.slice(at, at + PARALLEL).map(async (id) => {
+    try {
+      const saga = await read(`/collection/${id}`);
+      if (Array.isArray(saga?.parts)) totals.set(id, saga.parts.length);
+    } catch (error) {
+      failed++;
+      console.warn(`saga ${id} : ${error.message}`);
+    }
+  }));
+}
+for (const [key, fields] of known) {
+  const total = totals.get(fields.collectionId);
+  if (total) known.set(key, {...fields, collectionTotal: total});
+}
+console.log(`${totals.size} sagas.`);
+
 const writes = waiting.flatMap(({ref, entry}) => {
   const key = W.runtimeKey(entry);
-  const fields = key === null ? {runtime: 0} : known.get(key);
+  const fields = key === null ? UNKNOWN : known.get(key);
   return fields ? [{ref, fields}] : [];
 });
 // Par paquets : la galerie d'un compte change d'un coup, pas film par film.

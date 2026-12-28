@@ -6,6 +6,8 @@
  * dire « demandé à TMDB, qui ne sait pas » : on ne le redemande pas.
  *
  * La durée s'écrit à l'ajout (`recordRuntime`) : l'app n'a plus qu'à sommer.
+ * La même lecture donne le réalisateur et la saga d'un film, qui servent à
+ * ranger la Galerie.
  * Le rattrapage des galeries antérieures est dans
  * `scripts/runtime-backfill.mjs`.
  *
@@ -21,6 +23,7 @@ export interface WatchEntry {
   tmdbId?: unknown;
   season?: unknown;
   runtime?: unknown;
+  filmFacts?: unknown;
   episodeRuntime?: unknown;
   airedEpisodes?: unknown;
   episodes?: unknown;
@@ -52,6 +55,23 @@ export function needsRuntime(entry: WatchEntry): boolean {
   if (typeof entry.runtime === 'number') return false;
   if (entry.mediaType === 'tv') return minutes(entry.episodeRuntime) === 0;
   return true;
+}
+
+/**
+ * Le témoin posé avec le réalisateur et la saga. Un film isolé n'a pas de
+ * saga, et TMDB ne connaît pas tous les réalisateurs : sans lui, on
+ * redemanderait sans fin ce qui n'existe pas.
+ */
+export const FILM_FACTS = 1;
+
+/**
+ * Manque-t-il à cette entrée ce que TMDB sait d'elle ?
+ * @param {WatchEntry} entry Entrée de galerie, ou de la table commune.
+ * @return {boolean} Vrai s'il faut l'interroger.
+ */
+export function needsFacts(entry: WatchEntry): boolean {
+  return needsRuntime(entry) ||
+    (entry.mediaType !== 'tv' && entry.filmFacts !== FILM_FACTS);
 }
 
 /**
@@ -93,12 +113,15 @@ export function watchTotals(entries: WatchEntry[]): WatchTotals {
 export const RUNTIMES = 'titleRuntimes';
 
 /** Une lecture TMDB : le corps de la réponse, ou null sur un 404. */
-export type TMDBRead = (path: string) =>
+export type TMDBRead = (path: string, query?: Record<string, string>) =>
   Promise<Record<string, unknown> | null>;
+
+/** Les champs à écrire sur une entrée. */
+export type EntryFields = Record<string, number | string | null>;
 
 /** Ce qu'on écrit sur l'entrée, et si les autres comptes peuvent le relire. */
 export interface Resolved {
-  fields: Record<string, number>;
+  fields: EntryFields;
   shared: boolean;
 }
 
@@ -139,7 +162,28 @@ function showEpisodeRuntime(show: Record<string, unknown>): number | null {
 }
 
 /**
- * Demande à TMDB la durée d'un titre.
+ * Le réalisateur et la saga d'un film. Le premier réalisateur du générique,
+ * le même que celui de la fiche (`getMovieDetails`).
+ * @param {?Record<string, unknown>} detail Réponse de `/movie/{id}` avec
+ *   `credits`, ou null si TMDB ne connaît pas le film.
+ * @return {EntryFields} Les champs à écrire.
+ */
+function filmFacts(detail: Record<string, unknown> | null): EntryFields {
+  const credits = detail?.credits as {crew?: unknown} | undefined;
+  const crew = Array.isArray(credits?.crew) ?
+    credits?.crew as {job?: unknown; name?: unknown}[] : [];
+  const name = crew.find((member) => member.job === 'Director')?.name;
+  const saga = detail?.belongs_to_collection as {id?: unknown} | null;
+  return {
+    filmFacts: FILM_FACTS,
+    director: typeof name === 'string' && name ? name : null,
+    collectionId: positive(saga?.id),
+  };
+}
+
+/**
+ * Demande à TMDB la durée d'un titre, et pour un film son réalisateur et sa
+ * saga.
  *
  * `runtime: 0` sur l'entrée veut dire « demandé, inconnu ». Seule une durée
  * connue et définitive entre dans la table commune : une saison en cours de
@@ -152,13 +196,14 @@ function showEpisodeRuntime(show: Record<string, unknown>): number | null {
 export async function resolveRuntime(
     entry: WatchEntry, read: TMDBRead, today: string,
 ): Promise<Resolved> {
+  if (entry.mediaType !== 'tv') {
+    const detail = runtimeKey(entry) === null ? null :
+      await read(`/movie/${entry.tmdbId}`, {append_to_response: 'credits'});
+    const runtime = minutes(detail?.runtime);
+    return {fields: {runtime, ...filmFacts(detail)}, shared: runtime > 0};
+  }
   const unknown = {fields: {runtime: 0}, shared: false};
   if (runtimeKey(entry) === null) return unknown;
-  if (entry.mediaType !== 'tv') {
-    const detail = await read(`/movie/${entry.tmdbId}`);
-    const runtime = minutes(detail?.runtime);
-    return {fields: {runtime}, shared: runtime > 0};
-  }
   const data = await read(`/tv/${entry.tmdbId}/season/${entry.season}`);
   if (data === null) return unknown;
   const summary = series.summarizeSeason(data.episodes, today);

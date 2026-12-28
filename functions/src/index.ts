@@ -4639,6 +4639,63 @@ export const getCollection = onRequest(
     },
 );
 
+/** Sagas rendues par appel, et lues de front chez TMDB à froid. */
+const COLLECTIONS_PER_CALL = 50;
+const COLLECTIONS_PARALLEL = 10;
+
+/**
+ * Plusieurs sagas d'un coup, pour ranger la Galerie par saga et dire ce qui
+ * manque à chacune. Une saga que TMDB ne rend pas est absente de la réponse.
+ */
+export const getCollections = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public'},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'GET') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        if (!await passesAppCheck(req, res)) return;
+
+        const ids = Array.from(new Set(String(req.query.ids ?? '').split(',')
+            .map(Number)
+            .filter((id) => Number.isInteger(id) && id > 0)));
+        if (ids.length === 0 || ids.length > COLLECTIONS_PER_CALL) {
+          res.status(400).json({error: 'invalid_ids'});
+          return;
+        }
+
+        const db = getAdmin().firestore();
+        const ctx = tmdb(req, res);
+        const sagas: SagaCache[] = [];
+        for (let at = 0; at < ids.length; at += COLLECTIONS_PARALLEL) {
+          const loaded = await Promise.all(
+              ids.slice(at, at + COLLECTIONS_PARALLEL)
+                  .map((id) => loadSaga(db, id, ctx)));
+          for (const saga of loaded) if (saga) sagas.push(saga);
+        }
+
+        // Un seul contrôle des sorties pour toutes : la même règle que
+        // `getCollection`, sans une lecture par saga.
+        const served = new Set((await servableRows(
+            db, sagas.flatMap((saga) => saga.parts), ctx, false))
+            .map((part) => part.id));
+        res.status(200).json({
+          sagas: sagas.map((saga) => ({
+            id: saga.id,
+            name: saga.name,
+            parts: saga.parts.filter((part) => served.has(part.id))
+                .map(discoverRowToJSON),
+          })),
+        });
+      } catch (error) {
+        if (sendTMDBError(error, res)) return;
+        logger.error('getCollections failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
 /* ===================================================================== *
  *  La filmographie d'un acteur, ouverte depuis le casting d'une fiche
  * ===================================================================== */
@@ -10166,7 +10223,8 @@ const PUBLIC_PROFILE_GENRES = 5;
  * ===================================================================== */
 
 /**
- * Écrit la durée d'un titre à son entrée en Galerie.
+ * Écrit la durée d'un titre à son entrée en Galerie, et pour un film son
+ * réalisateur et sa saga.
  *
  * Un déclencheur plutôt qu'un ajout dans chaque chemin d'écriture : la fiche,
  * le deck, la grille de départ et les chemins à venir passent tous par là,
@@ -10195,19 +10253,21 @@ export const recordRuntime = onDocumentWritten(
             });
       }
       // Un retrait, ou l'écriture que cette fonction vient de faire.
-      if (!after || !entry || !watchTime.needsRuntime(entry)) return;
+      if (!after || !entry || !watchTime.needsFacts(entry)) return;
 
       const key = watchTime.runtimeKey(entry);
       const shared = key === null ? null :
         getAdmin().firestore().collection(watchTime.RUNTIMES).doc(key);
+      const ctx = backgroundTMDB();
       let fields = (await shared?.get())?.data();
-      if (!fields) {
-        const ctx = backgroundTMDB();
+      // Une ligne d'avant les réalisateurs ne porte que la durée.
+      if (!fields ||
+        watchTime.needsFacts({mediaType: entry.mediaType, ...fields})) {
         const resolved = await watchTime.resolveRuntime(
             entry,
-            async (path) => {
+            async (path, query) => {
               try {
-                return await tmdbGET(path, {}, ctx);
+                return await tmdbGET(path, query ?? {}, ctx);
               } catch (error) {
                 if (error instanceof TMDBRequestError &&
                   error.status === 404) return null;
@@ -10218,6 +10278,13 @@ export const recordRuntime = onDocumentWritten(
         );
         fields = resolved.fields;
         if (resolved.shared) await shared?.set(fields);
+      }
+      // Le nombre d'opus grandit avec les suites : il vient du cache des
+      // sagas, relu tous les trente jours, et non de la table commune.
+      if (typeof fields.collectionId === 'number') {
+        const saga = await loadSaga(
+            getAdmin().firestore(), fields.collectionId, ctx);
+        if (saga) fields = {...fields, collectionTotal: saga.parts.length};
       }
 
       // `update` et non `set` : une entrée retirée entretemps ne doit pas
@@ -17711,6 +17778,7 @@ const API_ROUTES: ReadonlyMap<
   ['gettvdetails', getTvDetails],
   ['gettvseason', getTvSeason],
   ['getcollection', getCollection],
+  ['getcollections', getCollections],
   ['getartist', getArtist],
   ['searchartists', searchArtists],
   ['gethalloffame', getHallOfFame],
