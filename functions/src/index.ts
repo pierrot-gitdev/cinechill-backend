@@ -881,17 +881,19 @@ function includedOffersOf(providers: unknown, region: string): number[] {
  * sur Arte ou TF1+ ouvrait une fiche qui ne les citait pas.
  * @param {unknown} providers Champ `watch/providers` de la fiche.
  * @param {string} region Le pays, `FR`.
+ * @param {string[]} kinds Les façons de le voir à retenir.
  * @return {Record<string, unknown>[]} Plateformes, abonnements d'abord.
  */
 function providersFrom(
     providers: unknown, region: string,
+    kinds: readonly string[] = ['flatrate', 'free', 'ads'],
 ): Record<string, unknown>[] {
   const offers = (providers as {
     results?: Record<string, Record<string, unknown> | undefined>;
   } | null)?.results?.[region];
   if (!offers) return [];
   const byId = new Map<unknown, Record<string, unknown>>();
-  for (const offer of ['flatrate', 'free', 'ads']) {
+  for (const offer of kinds) {
     const list = offers[offer];
     if (!Array.isArray(list)) continue;
     for (const p of list as Record<string, unknown>[]) {
@@ -2124,6 +2126,8 @@ interface EnrichedCandidate extends DiscoverRow {
   belongsToCollection: boolean;
   castPopularities: number[];
   providerIds: number[];
+  /** Où le louer ce soir : boutique, nom et logo. Vide : nulle part. */
+  rentOffers?: Record<string, unknown>[];
   trailerKey: string | null;
   /** Classification française du film ('U', '10', '12', '16', '18'), à défaut
    * l'américaine. `null` quand TMDB n'en connaît aucune, ce qui est le cas le
@@ -2193,6 +2197,8 @@ async function enrichCandidate(
     // abonnements, et leurs films étaient écartés des plateformes choisies.
     const providerIds = includedOffersOf(
         detail['watch/providers'], ctx.region);
+    const rentOffers = providersFrom(
+        detail['watch/providers'], ctx.region, ['rent']);
 
     const certification = certificationFrom(detail);
 
@@ -2246,6 +2252,7 @@ async function enrichCandidate(
         detail.belongs_to_collection !== undefined,
       castPopularities,
       providerIds,
+      rentOffers,
       trailerKey,
       certification,
       // Le même appel porte déjà l'équipe, les acteurs et les identifiants
@@ -11963,9 +11970,19 @@ function parseCineMatchSituation(raw: unknown): CineMatchSituationPayload {
     company: oneOf(record.company, CINEMATCH_COMPANIES) ?? 'alone',
     duration: oneOf(record.duration, CINEMATCH_DURATIONS) ?? 'any',
     platformIds: [...new Set(platformIds)],
+    includeRent: record.includeRent === true,
     watchRegion: regionOf(record.watchRegion),
     engagement: oneOf(record.engagement, CINEMATCH_ENGAGEMENTS) ?? 'any',
   };
+}
+
+/**
+ * Vrai si la soirée limite où regarder : des plateformes, ou la location.
+ * @param {engine.Situation} situation La soirée.
+ * @return {boolean} Vrai s'il y a un filtre.
+ */
+function filtersPlace(situation: engine.Situation): boolean {
+  return situation.platformIds.length > 0 || situation.includeRent === true;
 }
 
 /**
@@ -12166,7 +12183,13 @@ function cineMatchDiscoverParams(
     query['with_runtime.gte'] = String(121 - slack);
   }
 
-  if (!relaxed && situation.platformIds.length > 0) {
+  if (!relaxed && situation.includeRent) {
+    // TMDB ne sait pas dire « inclus ici, ou à louer n'importe où » : on
+    // demande les films qui se voient ce soir d'une façon ou d'une autre, et
+    // le moteur trie sur les offres de chaque fiche.
+    query.watch_region = situation.watchRegion;
+    query.with_watch_monetization_types = 'flatrate|free|ads|rent';
+  } else if (!relaxed && situation.platformIds.length > 0) {
     query.watch_region = situation.watchRegion;
     query.with_watch_providers = situation.platformIds.join('|');
     // Location et achat exclus : seul compte ce que la plateforme couvre.
@@ -12649,6 +12672,7 @@ function cineMatchFiveFilmJSON(c: EnrichedCandidate) {
     genre_ids: c.genre_ids ?? [],
     runtime_minutes: c.runtimeMinutes,
     provider_ids: c.providerIds,
+    ...(c.rentOffers?.length ? {rent_offers: c.rentOffers} : {}),
     trailer_key: c.trailerKey,
   };
 }
@@ -12712,7 +12736,8 @@ async function loadSeriesSetup(
   }
 
   return {
-    situation: {...situation, kind: 'series'},
+    // TMDB ne connaît presque aucune série à louer.
+    situation: {...situation, includeRent: false, kind: 'series'},
     gallery,
     watchlistRows: [],
     watchlistIds,
@@ -14124,6 +14149,7 @@ async function buildFilmPickPool(
         voteCount: candidate.vote_count ?? null,
         runtime: candidate.runtimeMinutes,
         providerIds: candidate.providerIds,
+        rentable: isRentable(candidate),
         listed,
         certification: candidate.certification ?? null,
       });
@@ -14133,10 +14159,25 @@ async function buildFilmPickPool(
     rows: new Map(shortlist.map((row) => [row.id, row]))};
 }
 
+/**
+ * Vrai si on peut louer ce film ce soir.
+ * @param {EnrichedCandidate} candidate La fiche du jour.
+ * @return {boolean} Vrai s'il se loue quelque part.
+ */
+function isRentable(candidate: EnrichedCandidate): boolean {
+  return (candidate.rentOffers?.length ?? 0) > 0;
+}
+
 /** Les finalistes lus en plus du compte : de quoi départager les moteurs. */
 const PICKS_FINALISTS_SPARE = 4;
 /** Les classements refaits, au plus, quand un finaliste ne tient pas. */
 const PICKS_SETTLE_ROUNDS = 3;
+/**
+ * Avec la location, on ne sait qu'à la fiche du jour si un film se loue :
+ * les productions des plateformes ne se louent pas, et il faut plus de tours
+ * pour les remplacer.
+ */
+const RENT_SETTLE_ROUNDS = 5;
 /**
  * Le délai des finalistes, qu'on attend tous : une fiche en retard écartait
  * l'un des meilleurs films. Ils ne sont qu'une dizaine ; passé deux
@@ -14154,15 +14195,18 @@ const FINALISTS_PATIENCE = {ms: 2000, share: 1};
  * @param {number} count Nombre voulu.
  * @param {Function} rank Le classement du vivier.
  * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @param {boolean} includeRent La soirée accepte les films à louer.
  * @return {Promise<Object>} Le dernier classement.
  */
 async function settleFilmPicks<R extends {
   picks: fiche.RankedPick[]; ranked: fiche.RankedPick[];
 }>(
     pool: FilmPickPool, count: number, rank: () => R, ctx: TMDBContext,
+    includeRent = false,
 ): Promise<R> {
   let result = rank();
-  for (let round = 0; round < PICKS_SETTLE_ROUNDS; round++) {
+  const rounds = includeRent ? RENT_SETTLE_ROUNDS : PICKS_SETTLE_ROUNDS;
+  for (let round = 0; round < rounds; round++) {
     const finalists = [...new Set([...result.picks, ...result.ranked]
         .map((pick) => pick.fiche.id))]
         .slice(0, count + PICKS_FINALISTS_SPARE);
@@ -14185,11 +14229,12 @@ async function settleFilmPicks<R extends {
       // La carte ne retient que les plateformes de l'app : une offre en plus
       // ne change rien au classement, une offre en moins peut le changer.
       if (film.providerIds.some((id) => !candidate.providerIds.includes(id)) ||
-        film.runtime !== candidate.runtimeMinutes) {
+        film.runtime !== candidate.runtimeMinutes ||
+        (includeRent && !isRentable(candidate))) {
         moved = true;
       }
       return [{...film, providerIds: candidate.providerIds,
-        runtime: candidate.runtimeMinutes}];
+        rentable: isRentable(candidate), runtime: candidate.runtimeMinutes}];
     });
     if (!moved) break;
     result = rank();
@@ -14573,7 +14618,7 @@ async function runFilmPicks(
     }));
 
   const constrained = setup.situation.duration !== 'any' ||
-    setup.situation.platformIds.length > 0;
+    filtersPlace(setup.situation);
   let pool = firstPool;
   const facetBonus = request.facetBonus ?? null;
   const like = request.like ?? null;
@@ -14583,7 +14628,7 @@ async function runFilmPicks(
   const settle = (from: FilmPickPool) => settleFilmPicks(from, request.count,
       () => rankPickPool(from, setup, anchor, loved, reference,
           request.count, refine, facetBonus, like, keptSagas,
-          request.likeness ?? null), ctx);
+          request.likeness ?? null), ctx, setup.situation.includeRent);
   let ranked = await settle(pool);
   if (ranked.picks.length < Math.min(3, request.count) && constrained) {
     pool = await buildFilmPickPool(
@@ -14644,7 +14689,7 @@ async function runSeriesPicks(
   const story = seriesStoryOf(pack, likeness);
 
   const constrained = setup.situation.duration !== 'any' ||
-    setup.situation.platformIds.length > 0;
+    filtersPlace(setup.situation);
   let pool = await buildSeriesPickPool(
       db, setup, anchor, second, request.style, false, ctx, story);
   const like = request.like ?? null;
@@ -15703,8 +15748,9 @@ async function servableCarteFilms(
   const asked = new Set(situation.platformIds.map(Number));
   const onAsked = (providerIds: number[]): boolean =>
     providerIds.some((id) => asked.has(id));
+  const rounds = situation.includeRent ? RENT_SETTLE_ROUNDS : 3;
   let at = 0;
-  for (let round = 0; round < 3 && out.size < need && at < ids.length;
+  for (let round = 0; round < rounds && out.size < need && at < ids.length;
     round++) {
     const batch = ids.slice(at, at + need - out.size + 3);
     at += batch.length;
@@ -15713,6 +15759,13 @@ async function servableCarteFilms(
     for (const candidate of servable) {
       if (situation.company === 'family' && !engine.familyAllows(
           candidate.genre_ids ?? [], candidate.certification ?? null)) {
+        continue;
+      }
+      // La carte ne sait pas ce qui se loue : c'est la fiche du jour qui dit
+      // si le film est bien là où on veut le voir.
+      if (situation.includeRent) {
+        if (!onAsked(candidate.providerIds) && !isRentable(candidate)) continue;
+        out.set(candidate.id, candidate);
         continue;
       }
       const row = rt.carte.index.get(candidate.id);

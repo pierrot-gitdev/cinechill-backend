@@ -21,6 +21,12 @@ export interface EngineFilm {
   /** La durée du film, ou celle d'un épisode pour une série. */
   runtime: number | null;
   providerIds: number[];
+  /**
+   * Vrai si on peut le louer. Absent : on ne le sait pas encore (la carte ne
+   * relève que les offres incluses) ; il passe le filtre, et sa fiche du
+   * jour tranche avant qu'on le propose.
+   */
+  rentable?: boolean;
   listed: boolean;
   certification: string | null;
   /** Séries seulement : saisons sorties. */
@@ -61,6 +67,11 @@ export interface Situation {
   duration: Duration;
   /** Identifiants de plateformes TMDB, en chaîne. Vide = pas de filtre. */
   platformIds: string[];
+  /**
+   * Films seulement : ceux qu'on peut louer comptent aussi, où que ce soit.
+   * Avec `platformIds` vide, on ne cherche que ceux-là.
+   */
+  includeRent?: boolean;
   /** Absent : un film. */
   kind?: 'film' | 'series';
 }
@@ -342,9 +353,12 @@ export function applyFilters(
     return true;
   });
 
+  const rent = situation.includeRent === true;
+  const filtersPlace = platforms.size > 0 || rent;
   const onPlatform = (film: EngineFilm): boolean =>
-    platforms.size === 0 ||
-    film.providerIds.some((id) => platforms.has(id));
+    !filtersPlace ||
+    film.providerIds.some((id) => platforms.has(id)) ||
+    (rent && film.rentable !== false);
   // Un film déjà proposé, sur la bonne plateforme et de la bonne durée, vaut
   // mieux qu'un film neuf qui ne convient pas : le repos cède avant.
   const rested = new Set(freshFirst(allowed.filter((film) =>
@@ -377,7 +391,7 @@ export function applyFilters(
     }
   }
 
-  if (platforms.size > 0) {
+  if (filtersPlace) {
     for (const steps of [0, ...durationSteps]) {
       last = pass(steps, true);
       widened = {duration: steps > 0, platforms: true};

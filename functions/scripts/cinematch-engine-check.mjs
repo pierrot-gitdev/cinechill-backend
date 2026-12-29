@@ -60,6 +60,19 @@ const ids = (result) => result.eligible.map((f) => f.id).sort((a, b) => a - b).j
       ids(E.applyFilters(films, context({}, {excludedIds: new Set([1, 2])}))) === '3,4,5,6');
 }
 
+/* La location : `rentable` absent veut dire « pas encore vérifié ». */
+{
+  const films = [
+    film(1), film(2, {providerIds: [119], rentable: false}), film(3, {providerIds: [], rentable: true}),
+    film(4, {providerIds: [119]}), film(5, {providerIds: [8], rentable: false}),
+  ];
+  const strict = (situation) => [...E.applyFilters(films, context(situation)).conforming]
+      .sort((a, b) => a - b).join();
+  check('mes plateformes et la location', strict({platformIds: ['8'], includeRent: true}) === '1,3,4,5');
+  check('la location seule écarte ce qui ne se loue pas', strict({includeRent: true}) === '1,3,4');
+  check('sans la location, un film à louer reste dehors', strict({platformIds: ['8']}) === '1,5');
+}
+
 /* La famille. */
 {
   const films = [
