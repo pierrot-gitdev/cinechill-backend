@@ -459,15 +459,57 @@ export function styleGenres(key: StyleKey): number[] {
   return STYLES.find((style) => style.key === key)?.genres ?? [];
 }
 
+/** Les styles qui définissent un film dès qu'il en porte un genre. */
+const DEFINING_STYLES: StyleKey[] = ['horror', 'scifi', 'history'];
+
 /**
- * Vrai si le style est le genre principal du film : le premier genre que
- * TMDB lui donne en fait partie.
+ * Le style principal d'un film, un seul.
+ *
+ * L'ordre des genres de TMDB n'est pas un ordre d'importance : Interstellar
+ * y est « aventure, drame, science-fiction », et passait pour un film
+ * d'action. On lit donc d'abord les genres qui définissent un film
+ * (animation, documentaire, horreur, science-fiction, histoire). Entre les
+ * autres, le style qui en porte le plus l'emporte (Heat : policier et
+ * thriller, contre action), puis l'ordre de TMDB. Le drame cède à la comédie
+ * et à la romance : TMDB l'ajoute à presque tout.
+ * @param {number[]} genreIds Genres du film, dans l'ordre de TMDB.
+ * @return {?StyleKey} Son style principal, ou null sans genre connu.
+ */
+export function mainStyleOf(genreIds: number[]): StyleKey | null {
+  if (genreIds.includes(99)) return 'documentary';
+  if (genreIds.includes(16)) return 'animation';
+  // « Familial » accompagne une comédie ou une aventure : seul, il désigne
+  // un film pour enfants.
+  const ids = genreIds.filter((id) => id !== 10751);
+  const found = STYLES
+      .map(({key, genres}) => ({
+        key,
+        count: ids.filter((id) => genres.includes(id)).length,
+        first: ids.findIndex((id) => genres.includes(id)),
+      }))
+      .filter((entry) => entry.count > 0);
+  if (found.length === 0) {
+    return genreIds.includes(10751) ? 'animation' : null;
+  }
+  const defining = found
+      .filter((entry) => DEFINING_STYLES.includes(entry.key))
+      .sort((a, b) => a.first - b.first);
+  if (defining.length > 0) return defining[0].key;
+  const lighter = found.some((entry) =>
+    entry.key === 'comedy' || entry.key === 'romance');
+  return found
+      .filter((entry) => !(lighter && entry.key === 'drama'))
+      .sort((a, b) => b.count - a.count || a.first - b.first)[0].key;
+}
+
+/**
+ * Vrai si le style est le genre principal du film.
  * @param {number[]} genreIds Genres du film, dans l'ordre de TMDB.
  * @param {StyleKey} key Le style.
  * @return {boolean} Vrai si c'est son genre principal.
  */
 export function isCoreStyle(genreIds: number[], key: StyleKey): boolean {
-  return genreIds.length > 0 && styleGenres(key).includes(genreIds[0]);
+  return mainStyleOf(genreIds) === key;
 }
 
 /**

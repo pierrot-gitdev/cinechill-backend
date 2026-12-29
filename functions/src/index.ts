@@ -13377,9 +13377,11 @@ function starterFilmJSON(film: StarterFilm, inGallery = true) {
 
 /**
  * Les trois affiches d'une tuile : des films qu'on reconnaît d'un coup
- * d'œil. D'abord les coups de cœur dont c'est le genre principal, puis les
- * autres films de ce genre principal, puis le reste ; le jour fait tourner
- * les affiches à rang égal.
+ * d'œil. Seulement ceux dont c'est le genre principal, coups de cœur
+ * d'abord : une tuile « Action » complétée par un drame se lisait comme une
+ * erreur, et la même affiche revenait dans trois tuiles. Les autres films du
+ * style ne servent que si aucun n'en a fait son genre principal. Le jour fait
+ * tourner les affiches à rang égal.
  * @param {StarterFilm[]} members Les films du style.
  * @param {fiche.StyleKey} style Le style.
  * @param {function(): number} random Tirage du jour.
@@ -13390,10 +13392,10 @@ function tileFilms(
     style: fiche.StyleKey,
     random: () => number,
 ): StarterFilm[] {
-  const rank = (film: StarterFilm): number =>
-    (fiche.isCoreStyle(film.genreIds, style) ? 2 : 0) + (film.loved ? 1 : 0);
-  return members
-      .map((film) => ({film, rank: rank(film), jitter: random()}))
+  const core = members.filter((film) =>
+    fiche.isCoreStyle(film.genreIds, style));
+  return (core.length > 0 ? core : members)
+      .map((film) => ({film, rank: film.loved ? 1 : 0, jitter: random()}))
       .sort((a, b) => b.rank - a.rank || a.jitter - b.jitter)
       .slice(0, STYLE_TILE_FILMS)
       .map((entry) => entry.film);
