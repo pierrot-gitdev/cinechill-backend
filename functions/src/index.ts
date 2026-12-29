@@ -14962,42 +14962,69 @@ export const getCineMatchPicks = onRequest(
         // En mode `like`, la carte seule : ses quatre signaux comprennent
         // déjà la fiche, et entrelacer deux classements ne mesurerait rien.
         // La fiche sert si la carte manque ou n'a rien trouvé.
-        const fromLike = like && rt ?
-          await runLikePicks(db, rt, setup, request, pack, ctx)
-              .catch((error) => {
-                logger.error('runLikePicks failed', {error});
-                return null;
-              }) : null;
-        const [result, fromCarte] = fromLike ? [NO_FICHE_PICKS, fromLike] :
-          await Promise.all([
-            runFilmPicks(db, setup, request, ctx, rt),
-            rt && !like ? runCartePicks(db, rt, uid, setup, request,
+        const search = async (part: CineMatchSetup): Promise<{
+          result: PicksResult<EnrichedCandidate>;
+          fromCarte: CartePicks | null;
+        }> => {
+          const fromLike = like && rt ?
+            await runLikePicks(db, rt, part, request, pack, ctx)
+                .catch((error) => {
+                  logger.error('runLikePicks failed', {error});
+                  return null;
+                }) : null;
+          if (fromLike) return {result: NO_FICHE_PICKS, fromCarte: fromLike};
+          const [result, fromCarte] = await Promise.all([
+            runFilmPicks(db, part, request, ctx, rt),
+            rt && !like ? runCartePicks(db, rt, uid, part, request,
                 pack, replace?.refusedIds ?? [], eveningId, ctx,
             ).catch((error) => {
               logger.error('runCartePicks failed', {error});
               return null;
             }) : Promise.resolve(null),
           ]);
-        if (rt && fromCarte && fromCarte.ordered.length > 0) {
-          // La carte seule : le tirage par équipes ne reçoit rien de la
-          // fiche, et tous les films viennent de la carte.
-          //
-          // Le vivier de la fiche est petit : le repos y cède vite, et les
-          // films déjà vus revenaient par là. Tant que la carte a de quoi
-          // remplir les cinq, un film au repos n'entre pas.
+          return {result, fromCarte};
+        };
+        // Des plateformes et la location : deux recherches, puis les films
+        // inclus d'abord. Dans un seul classement, les films à louer, bien
+        // plus nombreux, prenaient toutes les places.
+        const both = situation.includeRent && situation.platformIds.length > 0;
+        const [found, rented] = await Promise.all([
+          search(both ? {...setup,
+            situation: {...setup.situation, includeRent: false}} : setup),
+          both ? search({...setup,
+            situation: {...setup.situation, platformIds: []}}) : null,
+        ]);
+        const {result, fromCarte} = found;
+        // La carte seule : le tirage par équipes ne reçoit rien de la fiche,
+        // et tous les films viennent de la carte.
+        //
+        // Le vivier de la fiche est petit : le repos y cède vite, et les
+        // films déjà vus revenaient par là. Tant que la carte a de quoi
+        // remplir les cinq, un film au repos n'entre pas.
+        const mix = (part: typeof found): MixedPicks | null => {
+          if (!rt || !part.fromCarte || part.fromCarte.ordered.length === 0) {
+            return null;
+          }
           const rested = (id: number): boolean =>
             !engine.isResting(setup.exposure.get(id), setup.now);
           const enough =
-            fromCarte.ordered.filter(rested).length >= request.count;
+            part.fromCarte.ordered.filter(rested).length >= request.count;
           const ficheSide = engines === 'carte' ?
-            {...result, picks: [], ranked: []} : !enough ? result : {
-              ...result,
-              picks: result.picks.filter((pick) => rested(pick.fiche.id)),
-              ranked: result.ranked.filter((pick) => rested(pick.fiche.id)),
+            {...part.result, picks: [], ranked: []} : !enough ? part.result : {
+              ...part.result,
+              picks: part.result.picks.filter((pick) => rested(pick.fiche.id)),
+              ranked: part.result.ranked
+                  .filter((pick) => rested(pick.fiche.id)),
             };
-          const mixed = interleavePicks(ficheSide, fromCarte, rt, request.count,
+          return interleavePicks(ficheSide, part.fromCarte, rt, request.count,
               engine.seededRandom(`${uid}:${eveningId ?? setup.now}:draft:` +
                 `${(setup.extraExcludedIds ?? []).length}`));
+        };
+        const mixed = rented ? includedFirst(
+            mix(found) ?? fichePicks(found.result),
+            mix(rented) ?? fichePicks(rented.result),
+            request.count, situation) : mix(found);
+        if (mixed) {
           if (mixed.drafted.length === 0) {
             if (replace) {
               res.status(200).json({films: [], widened: mixed.widened,
@@ -15009,7 +15036,8 @@ export const getCineMatchPicks = onRequest(
           }
           // Le mode `like` a son propre nom au journal : la mesure B ne
           // compare que des soirées entrelacées.
-          const engineName = like ? 'like' : 'interleaved';
+          const engineName = !fromCarte ? 'fiche' :
+            like ? 'like' : 'interleaved';
           const served = like ? mixed.served.map((film) =>
             ({...film, team: 'like'})) : mixed.served;
           // Les raisons se lisent pendant que la soirée s'enregistre.
@@ -15033,9 +15061,9 @@ export const getCineMatchPicks = onRequest(
               fiche: picksHistoryFilms(result.ranked.slice(0, 25),
                   result.sources,
                   (id) => result.enriched.get(id)?.title ?? null),
-              carte: fromCarte.ordered.map((id) => ({
-                id, title: fromCarte.enriched.get(id)?.title ?? null,
-                propensity: fromCarte.propensity.get(id) ?? null,
+              carte: (fromCarte?.ordered ?? []).map((id) => ({
+                id, title: fromCarte?.enriched.get(id)?.title ?? null,
+                propensity: fromCarte?.propensity.get(id) ?? null,
               })),
             } : undefined;
           const reasons = await reasonsRead;
@@ -15984,6 +16012,82 @@ async function cineMatchEngines(db: Firestore): Promise<CineMatchEngines> {
   return value;
 }
 
+/** Des films prêts à servir, avec le moteur qui a trouvé chacun. */
+interface MixedPicks {
+  drafted: carteSession.Drafted[];
+  enrichedOf: (id: number) => EnrichedCandidate | undefined;
+  /** Une ligne du journal par film, dans le même ordre. */
+  served: Record<string, unknown>[];
+  widened: engine.Widening | null;
+}
+
+/**
+ * Les films de la fiche quand elle sert seule, sous la même forme.
+ * @param {PicksResult<EnrichedCandidate>} result Le moteur de la fiche.
+ * @return {MixedPicks} Les films.
+ */
+function fichePicks(result: PicksResult<EnrichedCandidate>): MixedPicks {
+  const picks = result.picks
+      .filter((pick) => result.enriched.has(pick.fiche.id));
+  return {
+    drafted: picks.map((pick) => ({id: pick.fiche.id, team: 'fiche'})),
+    enrichedOf: (id) => result.enriched.get(id),
+    served: picksHistoryFilms(picks, result.sources,
+        (id) => result.enriched.get(id)?.title ?? null),
+    widened: result.widened,
+  };
+}
+
+/**
+ * La part des places gardée aux films inclus quand la soirée accepte aussi
+ * la location : trois sur cinq. Tout leur donner ferait disparaître la
+ * location : une seule plateforme suffit à remplir les cinq.
+ */
+const INCLUDED_SHARE = 0.6;
+
+/**
+ * Les films inclus d'abord, puis ceux à louer. L'un comble ce que l'autre ne
+ * remplit pas. Un film trouvé en élargissant à d'autres plateformes n'est pas
+ * inclus : la location le remplace.
+ * @param {MixedPicks} onPlatforms La recherche sur les plateformes.
+ * @param {MixedPicks} toRent La recherche parmi les films à louer.
+ * @param {number} count Nombre voulu.
+ * @param {engine.Situation} situation La soirée.
+ * @return {MixedPicks} Les films.
+ */
+function includedFirst(
+    onPlatforms: MixedPicks, toRent: MixedPicks, count: number,
+    situation: engine.Situation,
+): MixedPicks {
+  const asked = new Set(situation.platformIds.map(Number));
+  const linesOf = (part: MixedPicks, wantsIncluded: boolean) =>
+    part.drafted.flatMap((entry, at) => {
+      const film = part.enrichedOf(entry.id);
+      const isIncluded = film?.providerIds.some((id) => asked.has(id));
+      return film && isIncluded === wantsIncluded ?
+        [{entry, film, served: part.served[at],
+          saga: film.fiche?.collection ?? null}] : [];
+    });
+  const included = linesOf(onPlatforms, true);
+  const sagas = new Set(included.map((line) => line.saga));
+  sagas.delete(null);
+  const rented = linesOf(toRent, false)
+      .filter((line) => !sagas.has(line.saga));
+  const kept = Math.max(Math.ceil(count * INCLUDED_SHARE),
+      count - rented.length);
+  const first = included.slice(0, kept);
+  const lines = [...first, ...rented.slice(0, count - first.length)];
+  const films = new Map(lines.map((line) => [line.entry.id, line.film]));
+  const duration = (first.length > 0 && onPlatforms.widened?.duration) ||
+    (lines.length > first.length && toRent.widened?.duration) || false;
+  return {
+    drafted: lines.map((line) => line.entry),
+    enrichedOf: (id) => films.get(id),
+    served: lines.map((line, at) => ({...line.served, rank: at + 1})),
+    widened: duration ? {duration, platforms: false} : null,
+  };
+}
+
 /**
  * Entrelace les cinq de la fiche et ceux de la carte.
  * @param {PicksResult<EnrichedCandidate>} fromFiche Le moteur de la fiche.
@@ -15996,12 +16100,7 @@ async function cineMatchEngines(db: Firestore): Promise<CineMatchEngines> {
 function interleavePicks(
     fromFiche: PicksResult<EnrichedCandidate>, fromCarte: CartePicks,
     rt: CarteRuntime, count: number, random: () => number,
-): {
-  drafted: carteSession.Drafted[];
-  enrichedOf: (id: number) => EnrichedCandidate | undefined;
-  served: Record<string, unknown>[];
-  widened: engine.Widening | null;
-} {
+): MixedPicks {
   const ficheOrder = [...new Set([...fromFiche.picks, ...fromFiche.ranked]
       .map((pick) => pick.fiche.id)
       .filter((id) => fromFiche.enriched.has(id)))];
