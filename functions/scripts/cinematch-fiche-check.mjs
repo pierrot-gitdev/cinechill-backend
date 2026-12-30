@@ -350,10 +350,14 @@ check('like : un coup de cœur n\'est jamais la raison',
  *  Les étiquettes montrées et les réponses de « Un film comme… »
  * ------------------------------------------------------------------ */
 
-const words = JSON.parse(readFileSync(
-    new URL('../../fiches/vocabulaire.json', import.meta.url), 'utf8')).types;
-const known = new Set(Object.entries(words).flatMap(([type, list]) =>
-  list.map((word) => `${type}|${word.nom}`)));
+const wordsOf = (file) => Object.entries(JSON.parse(readFileSync(
+    new URL(`../../fiches/${file}`, import.meta.url), 'utf8')).types)
+    .flatMap(([type, list]) => list.map((word) => `${type}|${word.nom}`));
+const seriesWords = wordsOf('vocabulaire-series.json');
+const known = new Set([...wordsOf('vocabulaire.json'), ...seriesWords]);
+check('étiquettes : celles des séries ont leur texte, hors lieux réels',
+    seriesWords.filter((key) => !key.startsWith('lieu|'))
+        .every((key) => X.facetText(key) !== null));
 check('étiquettes : toutes sont au vocabulaire',
     X.shownFacetKeys().every((key) => known.has(key)));
 check('étiquettes : jamais une ville ni une décennie',
@@ -383,6 +387,21 @@ check('réponses : portée 1, voisine 0,5, absente 0',
     Q.wantedShare(ogre, ['personnages|duo comique']) === 1 &&
     Q.wantedShare(ogre, ['personnages|duo mal assorti']) === 0.5 &&
     Q.wantedShare(ogre, ['theme|foi']) === 0 && Q.wantedShare(ogre, []) === 0);
+check('réponses : deux étiquettes au même texte se valent',
+    Q.wantedShare(sheetOf(1, ['personnages|amour naissant']),
+        ['situation|rencontre amoureuse']) === 1);
+const byText = new Map();
+for (const key of X.shownFacetKeys()) {
+  const {fr, en, family} = X.facetText(key);
+  byText.set(fr, new Set([...(byText.get(fr) ?? []), `${en}|${family}`]));
+}
+check('étiquettes : même texte, même anglais et même famille',
+    [...byText.values()].every((set) => set.size === 1));
+check('étiquettes : majuscule au début, pas de tiret cadratin ni de vous',
+    X.shownFacetKeys().every((key) => ['fr', 'en'].every((language) => {
+      const text = X.facetText(key)[language];
+      return /^\p{Lu}/u.test(text) && !/—|\bvo(us|tre|s)\b/i.test(text);
+    })));
 check('réponses : les valeurs mal formées tombent',
     Q.facetKeysOf(['theme|foi', 'theme|foi', 'x', 3]).join() === 'theme|foi' &&
     Q.facetKeysOf('theme|foi').length === 0);

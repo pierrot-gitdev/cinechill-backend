@@ -289,6 +289,20 @@ export function facetOptions(
   return out.length < 2 ? [] : out;
 }
 
+/**
+ * Deux étiquettes de même sens : la même, ou deux qui portent le même texte
+ * (« crise de couple » est une situation, « couple en crise » des
+ * personnages). Qui choisit l'une a lu l'autre.
+ * @param {string} a Une étiquette.
+ * @param {string} b L'autre.
+ * @return {boolean} Vrai si l'écran les écrit pareil.
+ */
+function sameMeaning(a: string, b: string): boolean {
+  if (a === b) return true;
+  const text = facetText(a);
+  return text !== null && text.fr === facetText(b)?.fr;
+}
+
 /** Ce que vaut une étiquette de la même famille que la réponse. */
 const RELATED_FACET = 0.5;
 
@@ -309,7 +323,7 @@ export function wantedShare(
   const keys = candidate.facettes.map(facetKey);
   let got = 0;
   for (const key of chosen) {
-    if (keys.includes(key)) {
+    if (keys.some((k) => sameMeaning(k, key))) {
       got += 1;
       continue;
     }
@@ -723,7 +737,8 @@ export function reasonFor(input: {
       .filter((key) => !SPOILERS.has(key));
   // Ce qu'on a demandé d'abord. Avec plusieurs réponses, chaque film dit
   // celle que les précédents n'ont pas encore dite.
-  const answered = carried.filter((key) => facets.includes(key))
+  const answered = carried
+      .filter((key) => facets.some((facet) => sameMeaning(facet, key)))
       .sort((a, b) => Number(used.has(a)) - Number(used.has(b)));
   for (const key of answered) {
     const text = facetText(key);
