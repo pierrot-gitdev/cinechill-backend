@@ -4887,6 +4887,7 @@ async function fetchSwipeExclusions(
 
   const [
     gallerySnap, watchlistSnap, tvGallerySnap, tvWatchlistSnap, skipsSnap,
+    abandons,
   ] = await Promise.all([
     filmsIn(userRef.collection('gallery')).get(),
     filmsIn(userRef.collection('watchlist')).get(),
@@ -4896,6 +4897,7 @@ async function fetchSwipeExclusions(
         .where('resurfaceAt', '>', now)
         .limit(SWIPE_MAX_ACTIVE_SKIPS)
         .get(),
+    loadSeriesAbandons(userRef),
   ]);
 
   // Deux ensembles, jamais un : la série 1399 et le film 1399 n'ont rien à
@@ -4911,6 +4913,7 @@ async function fetchSwipeExclusions(
   for (const doc of watchlistSnap.docs) add(excluded, doc);
   for (const doc of tvGallerySnap.docs) add(tvExcluded, doc);
   for (const doc of tvWatchlistSnap.docs) add(tvExcluded, doc);
+  for (const id of abandons) tvExcluded.add(id);
   // Les écarts antérieurs aux séries n'ont pas de `mediaType` : ce sont tous
   // des films. Ceux écrits avant la durée fixe portent parfois un
   // `resurfaceAt` à six mois ou un an : c'est la date du skip qui décide,
@@ -5459,6 +5462,9 @@ interface SwipeDecisionPayload {
    * bibliothèque, puisque personne n'a rien répondu.
    */
   soft: boolean;
+  /** « J'ai arrêté » sans avoir fini de saison : la série ne doit plus être
+   * proposée. Accompagne un « skipped » sur une série. */
+  stopped: boolean;
   /** D'où vient la décision : seules celles du deck font le rendement. */
   via: 'deck' | 'reserve' | 'grid' | 'sheet' | 'saga';
   /** Ce que le serveur avait dit de la carte en la servant. */
@@ -5542,6 +5548,8 @@ function parseSwipeDecisions(value: unknown): SwipeDecisionPayload[] {
       disliked: decision === 'seen' && entry.disliked === true &&
         entry.loved !== true,
       soft: decision === 'skipped' && entry.soft === true,
+      stopped: decision === 'skipped' && item.mediaType === 'tv' &&
+        entry.stopped === true,
       via: SWIPE_VIAS.find((v) => v === entry.via) ?? 'deck',
       log: parseSwipeLog(entry.log),
       item,
@@ -5671,7 +5679,7 @@ export const recordSwipes = onRequest(
         const batch = db.batch();
 
         for (const {
-          decision, loved, disliked, soft, via, log, item,
+          decision, loved, disliked, soft, stopped, via, log, item,
         } of decisions) {
           const galleryRef = userRef.collection('gallery').doc(item.id);
           const watchlistRef = userRef.collection('watchlist').doc(item.id);
@@ -5712,6 +5720,15 @@ export const recordSwipes = onRequest(
           // Une case laissée vide n'écrit rien d'autre : ni cooldown, ni
           // compteur. Seul le modèle l'apprend, à demi-poids.
           if (soft) continue;
+
+          // Une série lâchée ne revient pas au bout du délai d'un « pas vue » :
+          // elle rejoint les abandons, que le moteur des séries lit déjà.
+          // Ranger une de ses saisons plus tard l'en retire.
+          if (item.mediaType === 'tv' && (stopped || decision !== 'skipped')) {
+            batch.set(userRef.collection('taste').doc('seriesAbandons'), {
+              [String(item.tmdbId)]: stopped ? now : FieldValue.delete(),
+            }, {merge: true});
+          }
 
           if (decision === 'skipped') {
             // Une case laissée vide n'arrive pas ici : elle n'écarte rien.
@@ -5789,8 +5806,15 @@ export const recordSwipes = onRequest(
             // « je veux le voir » contredit « je l'ai vu et adoré ». Le pays
             // d'origine repart aussi ; l'enrichissement le rapprendra.
             batch.delete(galleryRef);
+            // La saison qu'on regarde entre dans la file à son épisode.
+            const episodes = Number(seasonExtras.get(item.id)?.episodes ?? 0);
+            const next = item.nextEpisode;
             batch.set(watchlistRef, {
-              ...data, expiresAt: watchlistExpiry.deadlineFor(item, now),
+              ...data,
+              ...(item.mediaType === 'tv' && next !== undefined &&
+                (episodes === 0 || next <= episodes) ?
+                {nextEpisode: next} : {}),
+              expiresAt: watchlistExpiry.deadlineFor(item, now),
             });
             if (isFilm) {
               for (const genreId of genreIds) {
