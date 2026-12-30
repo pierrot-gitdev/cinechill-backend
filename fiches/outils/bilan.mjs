@@ -10,6 +10,7 @@
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {applyReviews} from './relecture.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const index = JSON.parse(readFileSync(join(root, 'lots', 'index.json'), 'utf8'));
@@ -42,6 +43,8 @@ for (const l of done) {
       consigne: /^(res|opus)-/.test(l.lot) ? `${meta.consigne}+resume-1` : meta.consigne, date: meta.date}});
   }
 }
+// La relecture des étiquettes passe par-dessus toutes les séries.
+const reviews = applyReviews(latest);
 const lines = [];
 for (const f of latest.values()) {
   connus[f.connu]++;
@@ -68,6 +71,7 @@ if (opus) {
   console.log(`films restants (Opus) : ${opusDone.length} lots sur ${opus.lots.length}` +
     (nextOpus ? ` · prochain : ${nextOpus.lot}` : ' · terminée'));
 }
+if (reviews.reviewed) console.log(`relecture : ${reviews.reviewed} films relus, ${reviews.changed} corrigés`);
 if (failed.length) console.log(`lots à corriger : ${failed.join(', ')}`);
 if (next && !plat) console.log(`prochain lot : ${next.lot} (de ${next.votes_max} à ${next.votes_min} votes)`);
 console.log(`bien connus ${connus[2]}, vaguement ${connus[1]}, inconnus ${connus[0]}`);
@@ -89,7 +93,7 @@ if (existsSync(seriesFile)) {
   const {lots} = JSON.parse(readFileSync(seriesFile, 'utf8'));
   const ready = lots.filter((l) => state.lots[l.lot]?.valide);
   const nextSeries = lots.find((l) => !state.lots[l.lot]?.valide);
-  const out = []; const known = {2: 0, 1: 0, 0: 0}; const carried = {}; const missing = new Map(); let labels = 0;
+  const byId = new Map(); const known = {2: 0, 1: 0, 0: 0}; const carried = {}; const missing = new Map(); let labels = 0;
   for (const l of ready) {
     const meta = state.lots[l.lot];
     for (const f of JSON.parse(readFileSync(join(root, 'fiches', `${l.lot}.json`), 'utf8'))) {
@@ -100,12 +104,15 @@ if (existsSync(seriesFile)) {
         const k = `${m.type} : ${String(m.proposition).toLowerCase()}`;
         missing.set(k, (missing.get(k) ?? 0) + 1);
       }
-      out.push(JSON.stringify({...f, _: {lot: l.lot, modele: meta.modele, vocabulaire: meta.vocabulaire,
-        consigne: `${meta.consigne}+resume-1+serie-1`, date: meta.date}}));
+      byId.set(f.id, {...f, _: {lot: l.lot, modele: meta.modele, vocabulaire: meta.vocabulaire,
+        consigne: `${meta.consigne}+resume-1+serie-1`, date: meta.date}});
     }
   }
+  const reviewed = applyReviews(byId, 'series');
+  const out = [...byId.values()].map((f) => JSON.stringify(f));
   console.log(`\nséries : ${ready.length} lots sur ${lots.length} · ${out.length} séries` +
     (nextSeries ? ` · prochain : ${nextSeries.lot}` : ' · terminée'));
+  if (reviewed.reviewed) console.log(`relecture : ${reviewed.reviewed} séries relues, ${reviewed.changed} corrigées`);
   console.log(`bien connues ${known[2]}, vaguement ${known[1]}, inconnues ${known[0]} · ${(labels / (out.length || 1)).toFixed(1)} étiquettes par série`);
   const top = Object.entries(carried).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${k.split('|')[1]} (${n})`);
   console.log(`les plus portées : ${top.join(', ')}`);

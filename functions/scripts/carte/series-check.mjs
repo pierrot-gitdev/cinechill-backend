@@ -52,11 +52,11 @@ const proposable = [...series.values()].filter((s) => s.votes >= FLOOR);
 
 const fichesDir = join(here, '..', '..', '..', 'fiches', 'fiches');
 const pack = new Map();
-for (const file of readdirSync(fichesDir).filter((f) => /^serie-\d{4}\.json$/.test(f))) {
-  for (const entry of JSON.parse(readFileSync(join(fichesDir, file), 'utf8'))) {
-    const fiche = Q.filmFicheOf(entry);
-    if (fiche) pack.set(fiche.id, fiche);
-  }
+// Les fiches assemblées (`fiches/outils/bilan.mjs --assembler`), relecture
+// comprise.
+for (const line of readFileSync(join(fichesDir, 'series.jsonl'), 'utf8').split('\n').filter(Boolean)) {
+  const fiche = Q.filmFicheOf(JSON.parse(line));
+  if (fiche) pack.set(fiche.id, fiche);
 }
 const index = new Q.FacetIndex([...pack.values()]);
 console.log(`${series.size} séries, ${proposable.length} proposables, ${pack.size} fichées`);

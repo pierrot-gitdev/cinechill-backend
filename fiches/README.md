@@ -326,3 +326,29 @@ jamais aux films : leurs identifiants TMDB se recoupent.
   8,13 puis 7,93. Sans série de départ, les fiches n'apportaient rien : elles
   n'y entrent pas.
 - Les nouvelles séries n'ont pas de file automatique, contrairement aux films.
+
+## La relecture des étiquettes, par Sonnet 5.6 (30 et 31 décembre 2026)
+
+Demande de Pierre : revoir le choix des étiquettes de chaque film, puis de
+chaque série. Les fiches d'origine n'ont pas bougé ; `bilan.mjs --assembler`
+applique la relecture par-dessus.
+
+- **Deux lectures** (`consigne-relecture.md`, `consigne-relecture-series.md`).
+  Un premier appel étiquette sans voir la fiche (`relecture/etiquettes/`), un
+  second classe chaque désaccord en essentielle, vraie ou fausse, sans savoir
+  d'où il vient (`relecture/arbitrages/`).
+- **La règle** (`outils/relecture.mjs`, `settle`) : une étiquette d'origine ne
+  part que si elle est fausse, une nouvelle n'entre que si elle est essentielle
+  et s'il reste de la place.
+- **Résultat** : 17 816 films, 7 550 corrigés, 1 443 étiquettes retirées, 8 836
+  ajoutées ; 4 185 séries, 1 883 corrigées, 400 retirées, 2 149 ajoutées. 79 %
+  et 77 % des étiquettes d'origine retrouvées à l'aveugle.
+- **Bancs**, avant puis après. « Un film comme… » : 3,22 → 3,26, 2,12 → 2,12,
+  1,41 → 1,51 et 1,67 → 1,67 film attendu selon la liste ; questionnaire 1,91 →
+  1,88. Séries : 2,13 → 2,04, « Une série comme… » 2,04 → 2,00. Les étiquettes
+  sont plus justes, les propositions ne changent pas de niveau.
+- **Écarté** : montrer la fiche au relecteur (6 films corrigés sur 150, il
+  validait en bloc) ; laisser l'arbitre choisir librement (il échangeait des
+  étiquettes vraies contre des voisines).
+- **Relancer** : `node outils/relire.mjs [--series]`, dix appels à la fois ; la
+  file reprend où elle en était. `node outils/relecture.mjs bilan [--series]`.
