@@ -3171,7 +3171,8 @@ type SwipeSource =
   | 'franchise'
   | 'people'
   | 'pillars'
-  | 'france';
+  | 'france'
+  | 'theaters';
 
 interface SwipeCandidate extends DiscoverRow {
   source: SwipeSource;
@@ -4028,6 +4029,8 @@ function observationOf(
     d: SwipeDecisionPayload, french = false,
 ): deck.Observation | null {
   if (d.item.mediaType !== 'movie') return null;
+  // Ne pas avoir vu un film à l'affiche ne dit rien des goûts.
+  if (d.log?.kind === 'theaters' && d.decision === 'skipped') return null;
   const voteCount = deckVotes(
       d.item.originalLanguage, d.item.voteCount, french);
   const logged = (d.log?.families ?? [])
@@ -4233,6 +4236,11 @@ async function buildFilmLot(
   ), ctx)).filter((c) => !cards.some((card) => card.id === c.id));
 
   const meta = {lotId: newLotId(), phase, mode: args.mode};
+  const served = new Set([...reserveBlocked, ...reserve.map((c) => c.id)]);
+  const theaters = cards.length > 0 ?
+    await theaterCards(served, declared, ctx) : [];
+  const shown = withTheaters(cards.map((c, i) => deckCardJSON(c, i, meta)),
+      theaters.map((c, i) => deckCardJSON(c, i, meta)));
   if (cards.length === 0) {
     logger.info('getSwipeFeed: empty deck', {
       uid, poolSize: rows.length, gallerySize, phase, mode: args.mode,
@@ -4240,7 +4248,7 @@ async function buildFilmLot(
     });
   }
   return {
-    cards: cards.map((c, i) => deckCardJSON(c, i, meta)),
+    cards: shown,
     reserve: reserve.map((c, i) => deckCardJSON(c, i, meta)),
     gallery_size: exclusions.galleryDocs.length,
     exhausted: cards.length === 0,
@@ -4252,6 +4260,54 @@ async function buildFilmLot(
     start_grid: !model.startGridDone && exclusions.galleryDocs.length < 30 &&
       model.n < 10,
   };
+}
+
+/** Un film à l'affiche toutes les tant de cartes. */
+const THEATER_SPACING = 10;
+/** Films à l'affiche dans un même lot, au plus. */
+const THEATERS_PER_LOT = 3;
+
+/**
+ * Les films à l'affiche à glisser dans le lot. Ils ne passent ni par le
+ * modèle ni par `servableRows`, qui écarte exprès ce qui n'est pas encore
+ * visible chez soi : ici c'est le sujet. Ni les films déjà vus, à voir ou
+ * refusés, ni les genres bannis.
+ * @param {Set<number>} blocked Films à ne pas servir.
+ * @param {DeclaredProfile} declared Réponses de la personne.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<SwipeCandidate[]>} Les plus populaires d'abord. Vide si
+ *   TMDB ne répond pas : le lot part sans eux.
+ */
+async function theaterCards(
+    blocked: Set<number>, declared: DeclaredProfile, ctx: TMDBContext,
+): Promise<SwipeCandidate[]> {
+  const rows = await fetchInTheaters(ctx).catch(() => []);
+  const today = todayISO();
+  return rows
+      .filter((row) => !blocked.has(row.id) &&
+        looksServable(row, today, true) &&
+        !(row.genre_ids ?? []).some((id) => declared.bannedGenreIDs.has(id)))
+      .slice(0, THEATERS_PER_LOT)
+      .map((row) => ({
+        ...row, source: 'theaters' as const, kind: 'theaters', score: 0,
+      }));
+}
+
+/**
+ * Glisse les films à l'affiche parmi les cartes : le premier en cinquième
+ * position, les suivants toutes les dix. Un lot trop court pour un rang n'en
+ * reçoit pas à ce rang.
+ * @param {T[]} cards Cartes du lot.
+ * @param {T[]} theaters Films à l'affiche.
+ * @return {T[]} Le lot complété.
+ */
+function withTheaters<T>(cards: T[], theaters: T[]): T[] {
+  const lot = [...cards];
+  theaters.forEach((film, index) => {
+    const at = THEATER_SPACING / 2 - 1 + index * THEATER_SPACING;
+    if (at <= lot.length) lot.splice(at, 0, film);
+  });
+  return lot.map((card, position) => ({...card, position}));
 }
 
 /* ===================================================================== *
@@ -5690,6 +5746,7 @@ export const recordSwipes = onRequest(
           // films : une série n'y entre pas, comme elle n'entre pas dans
           // CinéMatch.
           const isFilm = item.mediaType === 'movie';
+          const freshRelease = log?.kind === 'theaters';
 
           // Le journal : une ligne par décision sur un film, avec ce que le
           // serveur pensait de la carte en la servant. C'est lui qui dira le
@@ -5743,7 +5800,7 @@ export const recordSwipes = onRequest(
                   now.toMillis() + SWIPE_SKIP_COOLDOWN_MS,
               ),
             }, {merge: true});
-            if (isFilm) {
+            if (isFilm && !freshRelease) {
               for (const genreId of genreIds) {
                 bump('genreSkipped', String(genreId));
               }
@@ -6091,20 +6148,16 @@ export const getProbeGrid = onRequest(
 );
 
 /* ===================================================================== *
- *  Les feuilles « Dans la même veine » et du réalisateur
+ *  La feuille du réalisateur
  *
- *  Après un « vu », six affiches à cocher : les autres films du réalisateur
- *  si c'est le deuxième qu'on voit de lui, sinon les films proches que la
- *  personne a de bonnes chances d'avoir vus. C'est la feuille de saga,
- *  étendue à ce qui n'est pas une saga.
+ *  Après un « vu », six affiches à cocher au plus : les autres films du
+ *  réalisateur, si c'est le deuxième qu'on voit de lui. C'est la feuille de
+ *  saga, étendue à ce qui n'est pas une saga.
  * ===================================================================== */
 
 /** Affiches d'une feuille, au plus et au moins. */
 const SHEET_MAX = 6;
 const SHEET_DIRECTOR_MIN = 3;
-const SHEET_VEIN_MIN = 4;
-/** Probabilité d'avoir vu un voisin, sous laquelle il ne figure pas. */
-const SHEET_VEIN_P_SEEN = 0.6;
 
 /**
  * Renvoie la feuille à proposer après un « vu », ou rien.
@@ -6129,13 +6182,10 @@ export const getDeckSheet = onRequest(
         const db = getAdmin().firestore();
         const ctx = tmdb(req, res);
 
-        const [exclusions, profileSnap, declared, detail] = await Promise.all([
+        const [exclusions, declared, detail] = await Promise.all([
           fetchSwipeExclusions(db, uid),
-          db.collection('users').doc(uid)
-              .collection('preferences').doc('swipeProfile').get(),
           fetchDeclaredProfile(db, uid),
-          tmdbGET(`/movie/${tmdbId}`,
-              {append_to_response: 'credits,recommendations'}, ctx),
+          tmdbGET(`/movie/${tmdbId}`, {append_to_response: 'credits'}, ctx),
         ]);
         const blocked = new Set<number>(exclusions.excluded);
         blocked.add(tmdbId);
@@ -6151,9 +6201,8 @@ export const getDeckSheet = onRequest(
         const galleryIds = new Set(exclusions.galleryDocs
             .map((doc) => doc.get('tmdbId'))
             .filter((id): id is number => typeof id === 'number'));
-        const model = deck.parseModel(profileSnap.get('model'));
 
-        // Le réalisateur d'abord : « deux films de lui vus » est un signal
+        // Le réalisateur, et lui seul : « deux films de lui vus » est un signal
         // plus sûr que n'importe quel voisinage.
         const credits = detail.credits as Record<string, unknown> | undefined;
         const crew = Array.isArray(credits?.crew) ?
@@ -6190,37 +6239,6 @@ export const getDeckSheet = onRequest(
           }
         }
 
-        const recommendations =
-          detail.recommendations as Record<string, unknown> | undefined;
-        const neighbors = (Array.isArray(recommendations?.results) ?
-          recommendations?.results as unknown[] : [])
-            .map((raw) => poolRowFrom(
-                raw as Record<string, unknown>, 'neighbors', []))
-            .filter((row): row is DeckPoolRow => row !== null && servable(row));
-        const vein = (await servableRows(db, neighbors, ctx))
-            .map((row) => {
-              const candidate = {
-                ...candidateOf(row, ctx.language === 'fr-FR'),
-                neighborCount: 1,
-              };
-              const families = deck.familiesOf(candidate);
-              return {row, families, pSeen: deck.pSeenOf(
-                  model, candidate, families)};
-            })
-            .filter((entry) => entry.pSeen >= SHEET_VEIN_P_SEEN)
-            .sort((a, b) => b.pSeen - a.pSeen)
-            .slice(0, SHEET_MAX);
-        if (vein.length >= SHEET_VEIN_MIN) {
-          res.status(200).json({
-            kind: 'vein',
-            name: null,
-            cards: vein.map((entry, i) => deckCardJSON({
-              ...entry.row, score: 0, pSeen: entry.pSeen,
-              families: entry.families, kind: 'sheet',
-            }, i, meta)),
-          });
-          return;
-        }
         res.status(200).json({kind: null, name: null, cards: []});
       } catch (error) {
         if (sendTMDBError(error, res)) return;
