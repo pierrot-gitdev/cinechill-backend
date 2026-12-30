@@ -14,6 +14,8 @@
 // Il compare des réglages ; il ne donne pas un taux de réussite.
 //
 // Depuis `functions/`, après `npm run build` et `series-cache.mjs` :
+//   node scripts/carte/series-check.mjs --question    la question de « Une
+//     série comme… » : combien des cinq portent la réponse, selon son poids
 //   node scripts/carte/series-check.mjs [--show "Dark,Friends"] [--share 0.5]
 
 import {createRequire} from 'node:module';
@@ -91,7 +93,7 @@ const likenessTo = (id) => {
 const nearestTo = (likeness) => top([...pack.keys()].map((id) => ({id, v: likeness(id)})), (x) => x.v, 80).map((x) => x.id);
 
 /** Une soirée : les séries servies et les candidates. */
-function evening({anchor, loved, seen, pool, score, like}) {
+function evening({anchor, loved, seen, pool, score, like, facets = [], weight = 0}) {
   const sources = new Map();
   const take = (s, source) => {
     if (!s || s.votes < FLOOR || seen.has(s.id) || s.id === anchor?.id) return;
@@ -107,7 +109,11 @@ function evening({anchor, loved, seen, pool, score, like}) {
     top(proposable.filter((s) => genres.every((g) => s.genres.includes(g))), (s) => s.votes, 20).forEach((s) => take(s, 'genre'));
   } else loved.slice(0, SEEDS).forEach((l) => l.near.slice(0, 20).forEach((id) => take(series.get(id), 'taste')));
 
-  const likeness = anchor ? likenessTo(anchor.id) : null;
+  const alike = anchor ? likenessTo(anchor.id) : null;
+  // Une réponse à la question compte dans la ressemblance, donc aussi dans le
+  // choix des candidates.
+  const likeness = alike && facets.length > 0 ? (id) => alike(id) +
+    weight * Math.sqrt(facets.length) * Q.wantedShare(pack.get(id) ?? null, facets) : alike;
   const told = [];
   if (pool) {
     const order = likeness ? nearestTo(likeness) : [];
@@ -145,6 +151,32 @@ const PROFILES = [
 const mean = (xs) => xs.reduce((s, x) => s + x, 0) / (xs.length || 1);
 const name = (id) => french.get(id) ?? series.get(id).title;
 const usable = anchors.filter((a) => a.serie);
+if (process.argv.includes('--question')) {
+  const ask = (a) => pack.has(a.serie.id) ? Q.facetOptions(pack.get(a.serie.id), index, 'fr', {...Q.DEFAULT_FACET_PARAMS, options: 6}) : [];
+  const holds = (id, keys) => keys.map((k) => Q.wantedShare(pack.get(id) ?? null, [k]) === 1);
+  for (const weight of (arg('--weights') ?? '0,0.25,0.5,1,1.5,2').split(',').map(Number)) {
+    const one = []; const any = []; const both = []; const hits = []; const notes = [];
+    for (const a of usable) {
+      const options = ask(a); const seen = new Set();
+      const run = (facets) => evening({anchor: a.serie, loved: [], seen, like: true, pool: true, score: true, facets, weight}).served;
+      for (const o of options) {
+        const served = run([o.key]);
+        one.push(mean(served.map((id) => Number(holds(id, [o.key])[0]))));
+        hits.push(served.filter((id) => a.goodIds.has(id)).length);
+        notes.push(mean(served.map((id) => series.get(id).note)));
+        if (weight > 0 && shown.has(a.title)) console.log(`   ${a.title}, ${weight}, ${o.label} : ${served.map(name).join(' · ')}`);
+      }
+      for (let i = 0; i + 1 < options.length; i++) {
+        const keys = [options[i].key, options[i + 1].key]; const served = run(keys);
+        any.push(mean(served.map((id) => Number(holds(id, keys).some(Boolean)))));
+        both.push(mean(served.map((id) => Number(holds(id, keys).every(Boolean)))));
+      }
+    }
+    const pc = (xs) => `${(100 * mean(xs)).toFixed(0)} %`;
+    console.log(`poids ${weight} : une réponse ${pc(one)} ; deux réponses, au moins une ${pc(any)}, les deux ${pc(both)} ; ${mean(hits).toFixed(2)} attendue(s), note ${mean(notes).toFixed(2)}`);
+  }
+  process.exit(0);
+}
 for (const [label, like] of [['questionnaire', false], ['« Une série comme… »', true]]) {
   for (const [setting, opts] of [['sans fiches', {}], ['candidats seulement', {pool: true}],
     ['classement seulement', {score: true}], ['avec fiches', {pool: true, score: true}]]) {

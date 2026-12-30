@@ -13273,6 +13273,12 @@ const PICK_CONFORMING_BONUS = 3;
  * elle, 1,9 film attendu parmi ses cinq, contre 1,4 sans (13 décembre 2026).
  */
 const PICK_LIKENESS_SHARE = 0.5;
+/**
+ * Ce que pèse, pour une série, une réponse à « Tu veux retrouver quoi de
+ * Friends ? ». À 2, 87 % des cinq tiennent la réponse ; à 1, 70 % ; à 3, 95 %,
+ * mais les séries proches s'effacent (`series-check.mjs --question`).
+ */
+const SERIES_WANTED_WEIGHT = 2;
 /** En deçà, un film n'est pas un long métrage de soirée. */
 const PICK_MIN_FEATURE_MINUTES = 70;
 /**
@@ -13648,12 +13654,14 @@ export const getCineMatchStarters = onRequest(
         // « Un film comme… » : sa seule question. Une panne ou un film sans
         // fiche rend une liste vide, et l'app part chercher les cinq.
         if (nearId !== null && body.mode === 'like') {
-          const options = rt ? await likeQuestion(db, rt, uid, nearId,
-              parseCineMatchSituation(body.situation), ctx)
-              .catch((error) => {
-                logger.error('likeQuestion failed', {error});
-                return [];
-              }) : [];
+          const situation = parseCineMatchSituation(body.situation);
+          const asked = format === 'series' ?
+            seriesLikeQuestion(db, uid, nearId, situation, ctx) :
+            rt ? likeQuestion(db, rt, uid, nearId, situation, ctx) : [];
+          const options = await Promise.resolve(asked).catch((error) => {
+            logger.error('likeQuestion failed', {format, error});
+            return [];
+          });
           await journalEvening(userRef, format, eveningId, {
             type: 'likeQuestion',
             anchorId: nearId,
@@ -14734,7 +14742,13 @@ async function runSeriesPicks(
   });
   // Sans paquet, ou sans fiche pour la série choisie, la soirée se classe
   // comme avant.
-  const likeness = ficheLikenessTo(pack, request);
+  const alike = ficheLikenessTo(pack, request);
+  // Ce qu'on veut retrouver compte dans la ressemblance : elle choisit aussi
+  // les candidates, et une série qui tient la réponse doit d'abord y entrer.
+  const wanted = request.like?.facets ?? [];
+  const likeness = alike && wanted.length > 0 ? (id: number): number =>
+    alike(id) + SERIES_WANTED_WEIGHT * Math.sqrt(wanted.length) *
+      facettes.wantedShare(pack?.get(id) ?? null, wanted) : alike;
   const entries = setup.gallery.entries;
   const lovedIds = entries
       .filter((entry) => entry.film.loved)
@@ -16063,6 +16077,42 @@ async function likeQuestion(
   const candidates = rows
       .map((row) => pack.get(rt.carte.films[row].id))
       .filter((film): film is facettes.FilmFiche => film !== undefined);
+  return facettes.facetOptions(sheet, new facettes.FacetIndex(candidates),
+      facetLanguage(ctx.language),
+      {...facettes.DEFAULT_FACET_PARAMS, options: LIKE_QUESTION_OPTIONS});
+}
+
+/**
+ * La même question pour « Une série comme… ». Pas de carte ici : les
+ * étiquettes se comptent parmi les séries fichées qui se voient sur les
+ * plateformes de la soirée, sauf celles déjà vues.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Le compte.
+ * @param {number} anchorId La série choisie.
+ * @param {CineMatchSituationPayload} situation La soirée.
+ * @param {TMDBContext} ctx Langue et pays de la requête en cours.
+ * @return {Promise<facettes.FacetOption[]>} Les réponses possibles, ou aucune
+ *   si la série n'a pas de fiche.
+ */
+async function seriesLikeQuestion(
+    db: Firestore, uid: string, anchorId: number,
+    situation: CineMatchSituationPayload, ctx: TMDBContext,
+): Promise<facettes.FacetOption[]> {
+  const pack = await loadSeriesFichePack(db);
+  const sheet = pack?.get(anchorId);
+  if (!pack || !sheet) return [];
+  const [setup, offered] = await Promise.all([
+    loadSeriesSetup(db, uid, situation, ctx),
+    seriesOffers.loadOffered(db, ctx.region, situation.platformIds.map(Number))
+        .catch((error) => {
+          logger.warn('loadOffered failed', {error});
+          return null;
+        }),
+  ]);
+  const excluded = new Set([...setup.gallery.seenIds, anchorId,
+    ...(setup.extraExcludedIds ?? [])]);
+  const candidates = [...pack.values()].filter((series) =>
+    !excluded.has(series.id) && (!offered || offered.has(series.id)));
   return facettes.facetOptions(sheet, new facettes.FacetIndex(candidates),
       facetLanguage(ctx.language),
       {...facettes.DEFAULT_FACET_PARAMS, options: LIKE_QUESTION_OPTIONS});
