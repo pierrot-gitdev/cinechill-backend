@@ -3,8 +3,9 @@
  *
  *  `filmFichesPack/current` : le paquet des moteurs (étiquettes et mesures
  *  de chaque film fiché), relu une fois par instance puis regardé toutes les
- *  dix minutes. `filmFiches/{id}` : la fiche entière d'un film, formules
- *  comprises, lue pour le film de départ seulement.
+ *  dix minutes. `filmFiches/{id}` garde la fiche entière d'un film, formules
+ *  comprises : plus rien ne la lit ici depuis que l'écran montre les
+ *  étiquettes communes (30 décembre 2026).
  *
  *  Les séries ont les leurs, `seriesFichesPack/current` et
  *  `seriesFiches/{id}`, sous la même forme. Jamais ensemble : un film et une
@@ -16,11 +17,10 @@
  * ===================================================================== */
 
 import {Firestore} from 'firebase-admin/firestore';
-import {FilmFiche, decodePack, filmFicheOf} from './facettes';
+import {FilmFiche, decodePack} from './facettes';
 
 const PACK = 'filmFichesPack/current';
 const SERIES_PACK = 'seriesFichesPack/current';
-const FICHES = 'filmFiches';
 /** Le temps entre deux coups d'œil à un paquet, dans une instance. */
 const RECHECK_MS = 10 * 60 * 1000;
 
@@ -65,16 +65,3 @@ function packReader(
 export const loadFichePack = packReader(PACK);
 /** Le paquet des séries. */
 export const loadSeriesFichePack = packReader(SERIES_PACK);
-
-/**
- * La fiche entière d'un film, formules comprises.
- * @param {Firestore} db Firestore.
- * @param {number} id Le film.
- * @return {Promise<?FilmFiche>} La fiche, ou null s'il n'en a pas.
- */
-export async function readFilmFiche(
-    db: Firestore, id: number,
-): Promise<FilmFiche | null> {
-  const snap = await db.collection(FICHES).doc(String(id)).get();
-  return snap.exists ? filmFicheOf(snap.data()) : null;
-}

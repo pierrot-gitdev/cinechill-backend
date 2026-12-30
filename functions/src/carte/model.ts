@@ -41,6 +41,12 @@ export interface CarteFilm {
   runtime: number | null;
   voteCount: number;
   voteAverage: number;
+  /**
+   * La langue d'origine chez TMDB. Elle ne rapproche jamais deux films ; elle
+   * fait reculer un cinéma lointain dans « Un film comme… » (`like.ts`).
+   * Absente des cartes d'avant le 30 décembre 2026.
+   */
+  language?: string | null;
   /** Plateformes françaises où il est inclus dans l'abonnement. */
   providers: number[];
   /**
@@ -587,6 +593,7 @@ export function encodeCarte(carte: Carte): EncodedCarte {
     runtime: f.map((x) => x.runtime),
     voteCount: f.map((x) => x.voteCount),
     voteAverage: f.map((x) => Math.round(x.voteAverage * 100) / 100),
+    language: f.map((x) => x.language ?? null),
     providers: f.map((x) => x.providers),
     related: f.map((x) => x.related ?? []),
     fetchedDay: f.map((x) => x.fetchedDay ?? 0),
@@ -636,6 +643,7 @@ export function decodeCarte(encoded: EncodedCarte): Carte {
       runtime: (c.runtime as (number | null)[])[i],
       voteCount: (c.voteCount as number[])[i],
       voteAverage: (c.voteAverage as number[])[i],
+      language: (c.language as (string | null)[] | undefined)?.[i] ?? null,
       providers: (c.providers as number[][])[i],
       related: (c.related as number[][] | undefined)?.[i] ?? [],
       fetchedDay: (c.fetchedDay as number[] | undefined)?.[i] ?? 0,

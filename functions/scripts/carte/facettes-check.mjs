@@ -134,7 +134,7 @@ for (const [name, seeds] of Object.entries(PROFILES)) {
     const five = (bonus) => E.expectedSlate(carte,
         E.prepareCandidates(carte, base, (r) => reception[r], sim, bonus, params), pA, 5, params);
     const before = five(null);
-    const options = anchor ? Q.facetOptions(anchor, index, QP) : [];
+    const options = anchor ? Q.facetOptions(anchor, index, 'fr', QP) : [];
     agg.asked.push(options.length > 0 ? 1 : 0);
     if (options.length === 0) continue;
     agg.options.push(options.length);

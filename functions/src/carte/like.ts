@@ -29,6 +29,15 @@
  *  3,04 sur cinq) et changeait davantage les cinq d'une galerie à l'autre
  *  (0,74 → 1,22 film).
  *
+ *  Deux corrections s'ajoutent depuis le 30 décembre 2026
+ *  (`scripts/carte/like-questions-check.mjs`) :
+ *
+ *   - ce que la personne veut retrouver du film (`facettes.wantedShare`),
+ *     demandé juste après l'avoir choisi ;
+ *   - le recul d'un cinéma lointain (`originPenalty`). Sur Netflix, un film
+ *     sur vingt est indien, et une demande sur huit en recevait un : Spectre
+ *     donnait War et Ek Tha Tiger.
+ *
  *  Pas de tirage : la même demande rend les mêmes films. La variété vient de
  *  « Pas celui-là » et du repos d'un film montré deux fois.
  *
@@ -50,10 +59,23 @@ export interface LikeParams {
   notoriety: number;
   /** Les voisins qui prêtent leur portrait à un film sans fiche. */
   neighbours: number;
+  /**
+   * L'avance d'un film qui tient la réponse de la personne ; avec plusieurs
+   * réponses, celle d'un film qui les tient toutes, fois la racine de leur
+   * nombre. Mesuré sur Netflix, 40 films : à 8, 4,6 des cinq tiennent la
+   * réponse, et 4,8 au moins une des deux ; à 6, 4,2 et 4,4.
+   */
+  wanted: number;
+  /**
+   * Le recul d'un film d'un cinéma lointain et peu connu. À 5, les films
+   * indiens passent de 3,3 à 0,4 % des propositions sur Netflix, et les
+   * films attendus restent les mêmes (2,24 → 2,22 sur cinq).
+   */
+  origin: number;
 }
 
 export const DEFAULT_LIKE_PARAMS: LikeParams = {
-  reception: 1, notoriety: 0.5, neighbours: 20,
+  reception: 1, notoriety: 0.5, neighbours: 20, wanted: 8, origin: 5,
 };
 
 /**
@@ -83,6 +105,31 @@ export interface LikeInput {
   /** L'avance d'un film qui tient la soirée quand on a élargi, ou null. */
   bonusOf: ((row: number) => number) | null;
   count: number;
+}
+
+/** Les langues qu'on ne fait jamais reculer : la nôtre et l'anglais. */
+const NEAR_LANGUAGES: ReadonlySet<string> = new Set(['fr', 'en']);
+
+/**
+ * Le recul d'un film dont le cinéma est loin de celui du film choisi. Entier
+ * pour un film peu connu, nul à partir de `KNOWN_VOTES` : Parasite et Oldboy
+ * restent des réponses à un film américain. La langue ne rapproche jamais
+ * deux films, elle évite seulement une réponse inattendue.
+ * @param {Object} film Le candidat.
+ * @param {?string} film.language Sa langue d'origine, ou null.
+ * @param {number} film.voteCount Ses votes.
+ * @param {ReadonlySet<string>} close Les langues proches ce soir : celle du
+ *   film choisi, et celles que la personne regarde déjà.
+ * @return {number} De 0 (proche ou très connu) à 1.
+ */
+export function originPenalty(
+    film: {language: string | null; voteCount: number},
+    close: ReadonlySet<string>,
+): number {
+  const {language, voteCount} = film;
+  if (language === null || NEAR_LANGUAGES.has(language) ||
+      close.has(language)) return 0;
+  return 1 - Math.min(1, voteCount / KNOWN_VOTES);
 }
 
 /** Les films notés en détail, comme dans le moteur du soir. */

@@ -14,8 +14,8 @@
  * ===================================================================== */
 
 import {
-  CATALOGUE_MIN_RUNTIME, DiscoverPage, appProviderIds, carteFilmFromDetail,
-  includedProviders, listCatalogue, listProviderFilms,
+  CATALOGUE_MIN_RUNTIME, DiscoverPage, Listed, appProviderIds,
+  carteFilmFromDetail, includedProviders, listCatalogue, listProviderFilms,
 } from './catalog';
 import {Carte, CarteFilm} from './model';
 
@@ -165,11 +165,12 @@ export async function gatherFilms(
       continue;
     }
     if (film.runtime !== null && film.runtime < CATALOGUE_MIN_RUNTIME) continue;
-    const row = listed.get(id) as {voteCount: number; voteAverage: number};
+    const row = listed.get(id) as Listed;
     films.push({
       ...film,
       voteCount: row.voteCount || film.voteCount,
       voteAverage: row.voteAverage || film.voteAverage,
+      language: row.language ?? film.language ?? null,
       providers: byProvider.get(id) ?? [],
       offersDay: checkedDay.get(id) ?? -1,
       offersRejected: rejected.get(id) ?? [],

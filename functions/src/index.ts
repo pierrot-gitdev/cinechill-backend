@@ -32,7 +32,7 @@ import * as engine from './cinematch/engine';
 import * as fiche from './cinematch/fiche';
 import * as facettes from './cinematch/facettes';
 import {
-  loadFichePack, loadSeriesFichePack, readFilmFiche,
+  loadFichePack, loadSeriesFichePack,
 } from './cinematch/facettes-store';
 import * as metrics from './metrics';
 import * as series from './series';
@@ -12626,6 +12626,15 @@ function packIndex(
 }
 
 /**
+ * La langue des étiquettes affichées.
+ * @param {string} language La langue de la demande (« fr-FR », « en-US »).
+ * @return {facettes.FacetLanguage} La langue.
+ */
+function facetLanguage(language: string): facettes.FacetLanguage {
+  return language.startsWith('fr') ? 'fr' : 'en';
+}
+
+/**
  * La ligne de raison de chacun des cinq (voir `facettes.reasonsFor`). Sans
  * paquet de fiches, ou si la lecture échoue, aucun film n'a de raison : la
  * proposition part quand même.
@@ -12633,7 +12642,7 @@ function packIndex(
  * @param {number[]} ids Les films servis, dans l'ordre.
  * @param {Object} context La soirée.
  * @param {?number} context.anchorId Le film de départ.
- * @param {?string} context.facet La facette retenue.
+ * @param {string[]} context.facets Les facettes retenues.
  * @param {CineMatchGalleryEntry[]} context.entries La galerie.
  * @param {string} context.language La langue de l'app.
  * @param {boolean} context.like Vrai en mode `like`.
@@ -12641,7 +12650,7 @@ function packIndex(
  */
 async function fiveReasons(
     db: Firestore, ids: number[],
-    context: {anchorId: number | null; facet: string | null;
+    context: {anchorId: number | null; facets: string[];
       entries: CineMatchGalleryEntry[]; language: string; like?: boolean},
 ): Promise<Map<number, facettes.FilmReason>> {
   const out = new Map<number, facettes.FilmReason>();
@@ -12655,23 +12664,19 @@ async function fiveReasons(
       }
     }
     const index = packIndex(pack);
-    const snaps = await db.getAll(...ids.map((id) =>
-      db.collection('filmFiches').doc(String(id))));
-    const full = snaps.map((snap) =>
-      snap.exists ? facettes.filmFicheOf(snap.data()) : null);
     const loved = context.entries
         .filter((entry) => entry.lovedAtMillis !== null && entry.title)
         .map((entry) => ({id: entry.film.id, title: entry.title as string,
           fiche: pack.get(entry.film.id)}))
         .filter((film): film is {id: number; title: string;
           fiche: facettes.FilmFiche} => film.fiche !== undefined);
-    const reasons = facettes.reasonsFor(full, {
+    const reasons = facettes.reasonsFor(ids.map((id) => pack.get(id) ?? null), {
       anchor: context.anchorId !== null ?
         pack.get(context.anchorId) ?? null : null,
-      facet: context.facet,
+      facets: context.facets,
       loved,
       index,
-      formulas: context.language === 'fr-FR',
+      language: facetLanguage(context.language),
       like: context.like ?? false,
     });
     ids.forEach((id, i) => {
@@ -13601,6 +13606,9 @@ async function nearStarters(
  * Avec `nearId` (le film choisi) : l'écran « Plutôt du côté de… ? », six
  * films de la galerie proches de lui et différents entre eux, et les
  * retouches de « Comme Heat, mais… ? » qui ont un sens pour lui.
+ *
+ * Avec `nearId` et `mode: 'like'` : la question de « Un film comme… », ce
+ * qu'on veut retrouver du film (`likeQuestion`).
  */
 export const getCineMatchStarters = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30,
@@ -13637,6 +13645,30 @@ export const getCineMatchStarters = onRequest(
             logger.error('loadCarteRuntime failed', {error});
             return null;
           }) : null;
+        // « Un film comme… » : sa seule question. Une panne ou un film sans
+        // fiche rend une liste vide, et l'app part chercher les cinq.
+        if (nearId !== null && body.mode === 'like') {
+          const options = rt ? await likeQuestion(db, rt, uid, nearId,
+              parseCineMatchSituation(body.situation), ctx)
+              .catch((error) => {
+                logger.error('likeQuestion failed', {error});
+                return [];
+              }) : [];
+          await journalEvening(userRef, format, eveningId, {
+            type: 'likeQuestion',
+            anchorId: nearId,
+            facets: options.map((option) => ({
+              key: option.key, carriers: option.carriers,
+            })),
+          });
+          res.status(200).json({
+            near: nearId, films: [], tweaks: [],
+            facets: options.map((option) => ({
+              key: option.key, label: option.label,
+            })),
+          });
+          return;
+        }
         const carteGallery = rt ? await loadCarteGallery(userRef) : null;
         const films = carteGallery ? carteGallery.films :
           await loadStarterGallery(db, userRef, format, ctx);
@@ -13847,6 +13879,8 @@ interface PicksRequest {
 interface LikeRequest {
   /** Les films gardés d'un remplacement : leur saga ne revient pas. */
   keepIds: number[];
+  /** Ce que la personne veut retrouver du film choisi. Vide : tout. */
+  facets: string[];
 }
 
 /** Les candidats d'une soirée, prêts à classer. */
@@ -14827,8 +14861,8 @@ export const getCineMatchPicks = onRequest(
         const anchorId = Number.isInteger(anchorRaw) && anchorRaw > 0 ?
           anchorRaw : null;
         // « Un film comme Prisoners » : la ressemblance au film choisi, et
-        // rien d'autre. Pas de style, de second film, de retouche ni de
-        // facette : ce sont les questions que ce mode saute.
+        // ce qu'on veut en retrouver (`facets`). Pas de style, de second film
+        // ni de retouche : ce sont les questions que ce mode saute.
         const like = anchorId !== null && body.mode === 'like';
         const style = like ? null : fiche.styleKeyOf(body.style);
         // Le second film et la retouche n'ont de sens qu'avec un film choisi.
@@ -14841,6 +14875,10 @@ export const getCineMatchPicks = onRequest(
         // choisi et sans second film : elle remplace son écran.
         const facet = refines && secondId === null ?
           facettes.facetKeyOf(body.facet) : null;
+        // « Un film comme… » en accepte plusieurs. Une app d'avant le 30
+        // décembre 2026 n'en envoie pas.
+        const facets = like ? facettes.facetKeysOf(body.facets) :
+          facet !== null ? [facet] : [];
         const situation = parseCineMatchSituation(body.situation);
         const replace = parsePicksReplace(body.replace);
         const request: PicksRequest = {
@@ -14851,7 +14889,7 @@ export const getCineMatchPicks = onRequest(
           count: replace ?
             replace.seenIds.length + (replace.refusedIds?.length ?? 0) : 5,
           like: like ?
-            {keepIds: replace?.keepIds ?? []} : null,
+            {keepIds: replace?.keepIds ?? [], facets} : null,
         };
         const withReplace = (setup: CineMatchSetup): CineMatchSetup =>
           replace ? {
@@ -14865,7 +14903,7 @@ export const getCineMatchPicks = onRequest(
           } : setup;
         const answers = {
           situation, anchorId, secondId, tweak, style, facet, engine: 'fiche',
-          ...(like ? {mode: 'like'} : {}),
+          ...(like ? {mode: 'like', facets} : {}),
         };
         const eveningId = eveningIdOf(body.eveningId);
         const picksEvent = (
@@ -14959,6 +14997,11 @@ export const getCineMatchPicks = onRequest(
             request.facetBonus = (id) => facettes.singleFacetBonus(
                 pack.get(id) ?? null, anchorFiche, facet);
           }
+        }
+        // Si la carte manque, le moteur fiche tient compte des réponses.
+        if (like && pack && facets.length > 0) {
+          request.facetBonus = (id) => facettes.DEFAULT_FACET_PARAMS.weight *
+            facettes.wantedShare(pack.get(id) ?? null, facets);
         }
         // Les refus motivés de la soirée écartent un genre, une durée, un
         // ton, dans les deux moteurs. Un film gardé qui tombe sous le coup
@@ -15084,7 +15127,7 @@ export const getCineMatchPicks = onRequest(
             ({...film, team: 'like'})) : mixed.served;
           // Les raisons se lisent pendant que la soirée s'enregistre.
           const reasonsRead = fiveReasons(db,
-              mixed.drafted.map((entry) => entry.id), {anchorId, facet, like,
+              mixed.drafted.map((entry) => entry.id), {anchorId, facets, like,
                 entries: setup.gallery.entries, language: ctx.language});
           const sessionId = await writeFiveHistory(
               userRef.collection('recommendationHistory'),
@@ -15131,7 +15174,7 @@ export const getCineMatchPicks = onRequest(
           return;
         }
         const reasonsRead = fiveReasons(db,
-            picks.map((pick) => pick.fiche.id), {anchorId, facet, like,
+            picks.map((pick) => pick.fiche.id), {anchorId, facets, like,
               entries: setup.gallery.entries, language: ctx.language});
         const servedFilms = picksHistoryFilms(picks, result.sources,
             (id) => result.enriched.get(id)?.title ?? null);
@@ -15930,6 +15973,104 @@ async function runCartePicks(
   };
 }
 
+/**
+ * La langue d'origine d'un film. Une carte d'avant le 30 décembre 2026 ne la
+ * connaît pas : l'Inde se lit alors sur la fiche, le temps que la tâche du
+ * lundi passe.
+ * @param {carteModel.CarteFilm} film Le film.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
+ * @return {?string} La langue, ou null.
+ */
+function filmLanguage(
+    film: carteModel.CarteFilm, pack: Map<number, facettes.FilmFiche> | null,
+): string | null {
+  if (film.language) {
+    return INDIAN_LANGUAGES.has(film.language) ? 'hi' : film.language;
+  }
+  return pack?.get(film.id)?.facettes.some((facet) =>
+    facet.type === 'lieu' && facet.etiquette === 'inde') ? 'hi' : null;
+}
+
+/** Les langues du cinéma indien comptent pour une seule. */
+const INDIAN_LANGUAGES: ReadonlySet<string> =
+  new Set(['hi', 'ta', 'te', 'ml', 'kn', 'bn', 'mr', 'pa', 'gu']);
+/** À partir de ce nombre de films vus dans une langue, elle est proche. */
+const CLOSE_LANGUAGE_FILMS = 3;
+
+/**
+ * Les langues qui ne reculent pas dans « Un film comme… » : celle du film
+ * choisi, et celles dont la personne a vu au moins trois films.
+ * @param {CarteRuntime} rt La carte.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
+ * @param {number} anchorId Le film choisi.
+ * @param {Iterable<number>} seenIds Les films vus.
+ * @return {Set<string>} Les langues.
+ */
+function closeLanguages(
+    rt: CarteRuntime, pack: Map<number, facettes.FilmFiche> | null,
+    anchorId: number, seenIds: Iterable<number>,
+): Set<string> {
+  const languageOf = (id: number): string | null => {
+    const row = rt.carte.index.get(id);
+    return row === undefined ? null : filmLanguage(rt.carte.films[row], pack);
+  };
+  const counts = new Map<string, number>();
+  for (const id of seenIds) {
+    const language = languageOf(id);
+    if (language) counts.set(language, (counts.get(language) ?? 0) + 1);
+  }
+  const out = new Set([...counts]
+      .filter(([, count]) => count >= CLOSE_LANGUAGE_FILMS)
+      .map(([language]) => language));
+  const own = languageOf(anchorId);
+  if (own) out.add(own);
+  return out;
+}
+
+/**
+ * « Tu veux retrouver quoi de Shrek ? », posée par « Un film comme… » juste
+ * après le film : les étiquettes de ce film que d'autres portent parmi ceux
+ * qu'on peut proposer ce soir à cette personne.
+ * @param {Firestore} db Firestore.
+ * @param {CarteRuntime} rt La carte.
+ * @param {string} uid Le compte.
+ * @param {number} anchorId Le film choisi.
+ * @param {CineMatchSituationPayload} situation La soirée.
+ * @param {TMDBContext} ctx Langue de la requête en cours.
+ * @return {Promise<facettes.FacetOption[]>} Les réponses possibles, ou aucune
+ *   si le film n'a pas de fiche : l'app passe la question.
+ */
+async function likeQuestion(
+    db: Firestore, rt: CarteRuntime, uid: string, anchorId: number,
+    situation: CineMatchSituationPayload, ctx: TMDBContext,
+): Promise<facettes.FacetOption[]> {
+  const pack = await loadFichePack(db);
+  const sheet = pack?.get(anchorId);
+  if (!pack || !sheet) return [];
+  const setup = await loadCineMatchSetup(db, uid, situation);
+  const {seenIds} = setup.gallery;
+  const {rows} = carteCandidateRows(rt, {
+    situation,
+    excluded: new Set(
+        [...seenIds, anchorId, ...(setup.extraExcludedIds ?? [])]),
+    exposure: setup.exposure,
+    now: setup.now,
+    anchor: null,
+    tweak: null,
+    seenMakers: carteSeenMakers(rt, seenIds),
+    count: 5,
+  });
+  const candidates = rows
+      .map((row) => pack.get(rt.carte.films[row].id))
+      .filter((film): film is facettes.FilmFiche => film !== undefined);
+  return facettes.facetOptions(sheet, new facettes.FacetIndex(candidates),
+      facetLanguage(ctx.language),
+      {...facettes.DEFAULT_FACET_PARAMS, options: LIKE_QUESTION_OPTIONS});
+}
+
+/** Une de plus que dans le questionnaire : on peut en choisir plusieurs. */
+const LIKE_QUESTION_OPTIONS = 6;
+
 /** Le moteur fiche n'a rien à ajouter : en mode `like`, la carte sert seule. */
 const NO_FICHE_PICKS: PicksResult<EnrichedCandidate> = {
   picks: [], ranked: [], widened: null, anchor: null, sources: new Map(),
@@ -15993,6 +16134,18 @@ async function runLikePicks(
   // rien à qui demande un film comme Intouchables. Un opus de la même saga
   // crédite aussi ces auteurs, lui reste.
   const makers = new Set(anchor.makers);
+  const wanted = request.like?.facets ?? [];
+  const close = closeLanguages(rt, pack, anchorId, seenIds);
+  const {wanted: wantedWeight, origin} = carteLike.DEFAULT_LIKE_PARAMS;
+  const bonusOf = (row: number): number => {
+    const film = carte.films[row];
+    const conforming = filtered.widened && filtered.conforming.has(film.id);
+    return (conforming ? LIKE_CONFORMING_BONUS : 0) +
+      wantedWeight * Math.sqrt(wanted.length) *
+        facettes.wantedShare(pack?.get(film.id) ?? null, wanted) -
+      origin * carteLike.originPenalty({voteCount: film.voteCount,
+        language: filmLanguage(film, pack)}, close);
+  };
   const slate = carteLike.likeSlate({
     carte,
     rows: filtered.rows.filter((row) => {
@@ -16009,9 +16162,7 @@ async function runLikePicks(
     pack,
     index: pack ? packIndex(pack) : null,
     receptionOf: (row) => rt.reception[row],
-    bonusOf: filtered.widened ? (row) =>
-      filtered.conforming.has(carte.films[row].id) ?
-        LIKE_CONFORMING_BONUS : 0 : null,
+    bonusOf,
     count: request.count,
   });
   const order = [...new Set([...slate.rows, ...slate.ranked])]
@@ -16342,14 +16493,12 @@ async function carteNear(
   // « Tu veux retrouver quoi de Heat ? » remplace « Plutôt du côté de… ? »
   // dès que le film a une fiche et au moins deux facettes qui départagent
   // les candidats de la soirée. Sinon, l'écran du second film reste.
-  // Les formules sont écrites en français : en anglais, l'écran du second
-  // film reste, jusqu'à ce que les fiches aient leurs formules anglaises.
-  const anchorFiche = ctx.language === 'fr-FR' && pack?.has(nearId) ?
-    await readFilmFiche(db, nearId).catch(() => null) : null;
+  const anchorFiche = pack?.get(nearId) ?? null;
   const facetOptions = pack && anchorFiche ?
     facettes.facetOptions(anchorFiche, new facettes.FacetIndex(filtered.rows
         .map((row) => pack.get(carte.films[row].id))
-        .filter((f): f is facettes.FilmFiche => f !== undefined))) : [];
+        .filter((f): f is facettes.FilmFiche => f !== undefined)),
+    facetLanguage(ctx.language)) : [];
   const facetsAsked = facetOptions.length >= 2;
 
   let change = 0;

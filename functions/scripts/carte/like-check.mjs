@@ -174,10 +174,10 @@ function likeFive(anchor, rows) {
 /** La part des cinq qui ont une raison, avec les règles de production. */
 function reasonsOf(anchor, gallery, rows, like) {
   return Q.reasonsFor(rows.map((r) => ficheOf.get(idOf(r)) ?? null), {
-    anchor: pack.get(anchor.id) ?? null, facet: null,
+    anchor: pack.get(anchor.id) ?? null, facets: [],
     loved: gallery.loved.map((r) => ({id: idOf(r), title: String(titleOf.get(idOf(r))),
       fiche: pack.get(idOf(r))})).filter((x) => x.fiche),
-    index, formulas: true, ...(like ? {like: true} : {})});
+    index, language: 'fr', ...(like ? {like: true} : {})});
 }
 
 const own = JSON.parse(readFileSync(join(here, 'like-lists.json'), 'utf8')).anchors;

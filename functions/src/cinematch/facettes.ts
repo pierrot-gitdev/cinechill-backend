@@ -4,8 +4,9 @@
  *  Chaque film fiché (`filmFiches/{id}`, voir `fiches/README.md`) porte des
  *  facettes : une étiquette prise dans une liste fermée (« braquage », « los
  *  angeles », « tension froide ») et une formule propre au film (« Un flic
- *  face à un voleur »). L'étiquette relie les films entre eux ; la formule
- *  est ce qu'on affiche.
+ *  face à un voleur »). L'étiquette relie les films entre eux, et c'est elle
+ *  qu'on affiche, avec les mots de `facet-labels.ts`. La formule n'est plus
+ *  montrée : elle ne valait que pour son film (30 décembre 2026).
  *
  *  Ce module fait deux choses :
  *
@@ -18,6 +19,8 @@
  *  s'ajoute à la leur (le `bonus` des candidats de la carte, le décalage de
  *  la fiche). Module pur.
  * ===================================================================== */
+
+import {facetText} from './facet-labels';
 
 /** Les sept types de facettes, dans l'ordre de la consigne. */
 export const FACET_TYPES = [
@@ -99,7 +102,8 @@ export interface FacetParams {
   options: number;
   /**
    * En dessous, une facette ne mène nulle part : trop peu de candidats la
-   * portent pour remplir cinq places avec du choix (comme `keepsTweak`).
+   * portent pour remplir cinq places avec du choix (comme `keepsTweak`),
+   * plusieurs soirs de suite.
    */
   minCarriers: number;
   /**
@@ -129,7 +133,7 @@ export interface FacetParams {
 
 export const DEFAULT_FACET_PARAMS: FacetParams = {
   options: 5,
-  minCarriers: 8,
+  minCarriers: 15,
   maxShare: 0.25,
   weight: 3.5,
   measureWeight: 0.5,
@@ -147,6 +151,21 @@ const FACET_KEY = new RegExp(`^(${FACET_TYPES.join('|')})\\|[^|]{1,60}$`);
  */
 export function facetKeyOf(raw: unknown): string | null {
   return typeof raw === 'string' && FACET_KEY.test(raw) ? raw : null;
+}
+
+/** Le nombre de réponses gardées dans une demande. */
+const MAX_FACETS = 6;
+
+/**
+ * Lit les facettes retenues dans « Un film comme… ». Les valeurs mal formées
+ * et les doublons tombent.
+ * @param {unknown} raw La liste reçue.
+ * @return {string[]} Les clés.
+ */
+export function facetKeysOf(raw: unknown): string[] {
+  const keys = (Array.isArray(raw) ? raw : []).map(facetKeyOf)
+      .filter((key): key is string => key !== null);
+  return [...new Set(keys)].slice(0, MAX_FACETS);
 }
 
 /** Combien de candidats portent chaque facette. */
@@ -196,77 +215,110 @@ export interface FacetOption {
   key: string;
   type: FacetType;
   etiquette: string;
-  /** Le texte affiché : la formule, ou l'étiquette si le film est mal connu. */
+  /** Le texte affiché, dans la langue de l'app. */
   label: string;
   /** Nombre de candidats qui la portent. */
   carriers: number;
 }
 
+/** Les langues des textes. */
+export type FacetLanguage = 'fr' | 'en';
+
 /**
- * Le texte d'une facette. La formule est écrite pour le film ; quand le
- * modèle ne fait que le situer (`connu: 1`), elle n'est pas sûre, et on
- * affiche l'étiquette, majuscule en tête.
- * @param {FilmFiche} fiche La fiche.
- * @param {Facet} facet La facette.
- * @return {string} Le texte.
+ * L'ordre des propositions : ce qu'on ressent, ce qui se passe, qui le vit,
+ * de quoi ça parle. Le décor, l'époque et la manière de filmer ne servent
+ * qu'à compléter.
  */
-function labelOf(fiche: FilmFiche, facet: Facet): string {
-  if (fiche.connu === 2 && facet.formule.trim() !== '') return facet.formule;
-  return facet.etiquette.charAt(0).toLocaleUpperCase('fr') +
-    facet.etiquette.slice(1);
-}
+const ASKED_FIRST: readonly FacetType[] =
+  ['ambiance', 'situation', 'personnages', 'theme'];
+const ASKED_LAST: readonly FacetType[] = ['lieu', 'epoque', 'forme'];
 
 /**
  * Les facettes du film de départ à proposer.
  *
- * On écarte celles qui ne mènent nulle part (trop peu de candidats) et
- * celles qui ne départagent rien (trop de candidats). Parmi les autres, on
- * prend d'abord la plus rare de chaque type, pour que l'écran offre des
- * directions différentes (ce qui se passe, où, quelle ambiance) plutôt que
- * deux situations voisines ; puis on complète par rareté.
+ * On écarte celles qui ne se montrent pas (`facet-labels.ts`), celles qui ne
+ * mènent nulle part (trop peu de candidats) et celles qui ne départagent
+ * rien (trop de candidats). Parmi les autres, une par type à chaque tour,
+ * dans l'ordre d'`ASKED_FIRST`, la principale de la fiche d'abord. Jamais
+ * deux de la même famille : « Une rencontre amoureuse » et « Un couple qui
+ * se forme » sont la même réponse.
+ *
+ * La plus rare passait d'abord : l'écran s'ouvrait sur ce que le film a de
+ * plus singulier, le contraire de ce qu'on veut retrouver ailleurs.
  *
  * Moins de deux facettes possibles : pas de question, la liste est vide et
  * l'appelant garde le film de départ seul.
  * @param {FilmFiche} anchor La fiche du film de départ.
  * @param {FacetIndex} index Les porteurs parmi les candidats.
+ * @param {FacetLanguage} language La langue des textes.
  * @param {FacetParams} params Réglages.
- * @return {FacetOption[]} Les facettes, la plus rare d'abord.
+ * @return {FacetOption[]} Les facettes, dans l'ordre de l'écran.
  */
 export function facetOptions(
-    anchor: FilmFiche, index: FacetIndex,
+    anchor: FilmFiche, index: FacetIndex, language: FacetLanguage = 'fr',
     params: FacetParams = DEFAULT_FACET_PARAMS,
 ): FacetOption[] {
-  const usable: FacetOption[] = [];
-  const seen = new Set<string>();
+  const usable: (FacetOption & {family: string})[] = [];
   for (const facet of anchor.facettes) {
     const key = facetKey(facet);
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const text = facetText(key);
     const carriers = index.count(key);
-    if (carriers < params.minCarriers) continue;
-    if (carriers > params.maxShare * index.total) continue;
+    if (!text || carriers < params.minCarriers ||
+        carriers > params.maxShare * index.total) continue;
     usable.push({key, type: facet.type, etiquette: facet.etiquette,
-      label: labelOf(anchor, facet), carriers});
+      label: text[language], carriers, family: text.family});
   }
-  // La plus rare d'abord ; à égalité, l'ordre de la fiche.
-  const byRarity = usable
-      .map((option, at) => ({option, at}))
-      .sort((a, b) => a.option.carriers - b.option.carriers || a.at - b.at)
-      .map((x) => x.option);
   const out: FacetOption[] = [];
-  const types = new Set<FacetType>();
-  for (const option of byRarity) {
-    if (out.length >= params.options) break;
-    if (types.has(option.type)) continue;
-    types.add(option.type);
-    out.push(option);
+  const families = new Set<string>();
+  for (const types of [ASKED_FIRST, ASKED_LAST]) {
+    let added = true;
+    while (added) {
+      added = false;
+      for (const wantedType of types) {
+        if (out.length >= params.options) break;
+        const next = usable.find((option) => option.type === wantedType &&
+          !families.has(option.family));
+        if (!next) continue;
+        families.add(next.family);
+        const {key, type, etiquette, label, carriers} = next;
+        out.push({key, type, etiquette, label, carriers});
+        added = true;
+      }
+    }
   }
-  for (const option of byRarity) {
-    if (out.length >= params.options) break;
-    if (!out.includes(option)) out.push(option);
+  return out.length < 2 ? [] : out;
+}
+
+/** Ce que vaut une étiquette de la même famille que la réponse. */
+const RELATED_FACET = 0.5;
+
+/**
+ * La part des réponses qu'un film tient : 1 pour une étiquette portée, la
+ * moitié pour une voisine (`facet-labels.ts`), 0 sinon, en moyenne sur les
+ * réponses. Une fiche ne porte qu'une ou deux étiquettes par type : sans les
+ * voisines, un film « tendresse » ne comptait pas pour qui demande de la
+ * « chaleur humaine ».
+ * @param {?FilmFiche} candidate La fiche du candidat, s'il en a une.
+ * @param {string[]} chosen Les réponses.
+ * @return {number} De 0 à 1.
+ */
+export function wantedShare(
+    candidate: FilmFiche | null, chosen: string[],
+): number {
+  if (candidate === null || chosen.length === 0) return 0;
+  const keys = candidate.facettes.map(facetKey);
+  let got = 0;
+  for (const key of chosen) {
+    if (keys.includes(key)) {
+      got += 1;
+      continue;
+    }
+    const family = facetText(key)?.family;
+    if (family && keys.some((k) => facetText(k)?.family === family)) {
+      got += RELATED_FACET;
+    }
   }
-  if (out.length < 2) return [];
-  return out.sort((a, b) => a.carriers - b.carriers);
+  return got / chosen.length;
 }
 
 /**
@@ -611,12 +663,15 @@ export function ficheLikeness(
 
 /** Une raison, par ordre de priorité. */
 export type FilmReason =
-  /** Le film porte la facette retenue ; `formule` est la sienne. */
+  /** Le film porte la facette retenue ; `formule` en est le texte. */
   {kind: 'facet'; formule: string} |
   /** Le film partage une étiquette rare avec le film de départ. */
   {kind: 'shared'; formule: string} |
   /** Le film ressemble surtout à ce coup de cœur. */
   {kind: 'loved'; id: number; title: string};
+
+/** Vraies, mais elles gâcheraient le film proposé : jamais une raison. */
+const SPOILERS = new Set(['forme|retournement final']);
 
 /** Au-delà de cette part des films fichés, une étiquette ne dit rien. */
 const REASON_MAX_SHARE = 0.03;
@@ -637,14 +692,13 @@ const LIKE_REASON_MAX_SHARE = 0.08;
 /**
  * La raison d'un film.
  * @param {Object} input Le film et la soirée.
- * @param {?FilmFiche} input.candidate Sa fiche entière (formules comprises).
+ * @param {?FilmFiche} input.candidate Sa fiche.
  * @param {?FilmFiche} input.anchor La fiche du film de départ, s'il y en a un.
- * @param {?string} input.facet La facette retenue.
+ * @param {string[]} input.facets Les facettes retenues.
  * @param {Array<{id: number, title: string, fiche: FilmFiche}>} input.loved
  *   Les coups de cœur qui ont une fiche.
  * @param {FacetIndex} input.index Les porteurs parmi tous les films fichés.
- * @param {boolean} input.formulas Vrai si les formules (en français)
- *   peuvent s'afficher.
+ * @param {FacetLanguage} input.language La langue des textes.
  * @param {Set<string>} input.used Les étiquettes déjà données en raison à
  *   un autre des cinq : on en prend une autre s'il y en a.
  * @param {boolean} input.like Vrai en mode `like` : seul le film choisi est
@@ -654,40 +708,42 @@ const LIKE_REASON_MAX_SHARE = 0.08;
 export function reasonFor(input: {
   candidate: FilmFiche | null;
   anchor: FilmFiche | null;
-  facet: string | null;
+  facets: string[];
   loved: {id: number; title: string; fiche: FilmFiche}[];
   index: FacetIndex;
-  formulas: boolean;
+  language: FacetLanguage;
   used?: Set<string>;
   like?: boolean;
 }): FilmReason | null {
-  const {candidate, anchor, facet, loved, index, formulas} = input;
+  const {candidate, anchor, facets, loved, index, language} = input;
   const used = input.used ?? new Set<string>();
   const maxShare = input.like ? LIKE_REASON_MAX_SHARE : REASON_MAX_SHARE;
   if (candidate === null) return null;
-  const formuleOf = (key: string): string | null => {
-    const found = candidate.facettes.find((f) => facetKey(f) === key);
-    const text = found?.formule.trim() ?? '';
-    return candidate.connu === 2 && text !== '' ? text : null;
-  };
-  if (formulas && facet !== null) {
-    const formule = formuleOf(facet);
-    if (formule) return {kind: 'facet', formule};
+  const carried = [...new Set(candidate.facettes.map(facetKey))]
+      .filter((key) => !SPOILERS.has(key));
+  // Ce qu'on a demandé d'abord. Avec plusieurs réponses, chaque film dit
+  // celle que les précédents n'ont pas encore dite.
+  const answered = carried.filter((key) => facets.includes(key))
+      .sort((a, b) => Number(used.has(a)) - Number(used.has(b)));
+  for (const key of answered) {
+    const text = facetText(key);
+    if (!text) continue;
+    used.add(key);
+    return {kind: 'facet', formule: text[language]};
   }
-  if (formulas && anchor !== null) {
+  if (anchor !== null) {
     const anchorKeys = new Set(anchor.facettes.map(facetKey));
-    const shared = [...new Set(candidate.facettes.map(facetKey))]
-        .filter((key) => anchorKeys.has(key) && key !== facet &&
+    const shared = carried
+        .filter((key) => anchorKeys.has(key) &&
           index.count(key) > 0 &&
           index.count(key) <= maxShare * index.total)
         .sort((a, b) => Number(used.has(a)) - Number(used.has(b)) ||
           index.count(a) - index.count(b));
     for (const key of shared) {
-      const formule = formuleOf(key);
-      if (formule) {
-        used.add(key);
-        return {kind: 'shared', formule};
-      }
+      const text = facetText(key);
+      if (!text) continue;
+      used.add(key);
+      return {kind: 'shared', formule: text[language]};
     }
   }
   if (input.like) return null;
@@ -711,7 +767,7 @@ export function reasonFor(input: {
 /**
  * Les raisons des cinq, dans l'ordre : deux films ne reçoivent la même
  * étiquette que faute d'autre.
- * @param {Array<?FilmFiche>} candidates Les fiches entières des cinq.
+ * @param {Array<?FilmFiche>} candidates Les fiches des cinq.
  * @param {Object} context La soirée (voir `reasonFor`).
  * @return {Array<?FilmReason>} Les raisons, dans le même ordre.
  */
@@ -719,10 +775,10 @@ export function reasonsFor(
     candidates: (FilmFiche | null)[],
     context: {
       anchor: FilmFiche | null;
-      facet: string | null;
+      facets: string[];
       loved: {id: number; title: string; fiche: FilmFiche}[];
       index: FacetIndex;
-      formulas: boolean;
+      language: FacetLanguage;
       like?: boolean;
     },
 ): (FilmReason | null)[] {

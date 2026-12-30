@@ -18,7 +18,8 @@ import {PLACE_KEYWORDS} from './places';
 
 /** Une page de `/discover/movie`, réduite à ce qu'on lit. */
 export interface DiscoverPage {
-  results: {id: number; vote_count?: number; vote_average?: number}[];
+  results: {id: number; vote_count?: number; vote_average?: number;
+    original_language?: string}[];
   total_results: number;
   total_pages: number;
 }
@@ -51,6 +52,8 @@ export function catalogueQuery(): Record<string, string> {
 export interface Listed {
   voteCount: number;
   voteAverage: number;
+  /** La langue d'origine (« en », « hi »), ou null si TMDB ne la dit pas. */
+  language: string | null;
 }
 
 /**
@@ -77,6 +80,7 @@ async function allPages(
         out.set(row.id, {
           voteCount: Number(row.vote_count) || 0,
           voteAverage: Number(row.vote_average) || 0,
+          language: row.original_language || null,
         });
       }
     }

@@ -8,10 +8,13 @@
 // script n'est ni compilé ni déployé.
 
 import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const F = require('../lib/cinematch/fiche.js');
 const Q = require('../lib/cinematch/facettes.js');
+const X = require('../lib/cinematch/facet-labels.js');
+const LK = require('../lib/carte/like.js');
 const S = require('../lib/carte/session.js');
 
 let failures = 0;
@@ -338,10 +341,58 @@ check('histoire : même équipe, autre sujet, aucune ressemblance',
             {...sameMaker1, id: 902, genres: [3], keywords: [4]}) === 0);
 check('portrait : rien sans film', Q.portraitOf([]) === null);
 const reasonWith = (like) => Q.reasonFor({candidate: twin,
-  anchor: written(4, ['argent'], 2), facet: null, index: packed,
-  formulas: true, loved: [{id: 1, title: 'Aimé', fiche: kidnap}], like});
+  anchor: written(4, ['argent'], 2), facets: [], index: packed,
+  language: 'fr', loved: [{id: 1, title: 'Aimé', fiche: kidnap}], like});
 check('like : un coup de cœur n\'est jamais la raison',
     reasonWith(false)?.kind === 'loved' && reasonWith(true) === null);
+
+/* ------------------------------------------------------------------ *
+ *  Les étiquettes montrées et les réponses de « Un film comme… »
+ * ------------------------------------------------------------------ */
+
+const words = JSON.parse(readFileSync(
+    new URL('../../fiches/vocabulaire.json', import.meta.url), 'utf8')).types;
+const known = new Set(Object.entries(words).flatMap(([type, list]) =>
+  list.map((word) => `${type}|${word.nom}`)));
+check('étiquettes : toutes sont au vocabulaire',
+    X.shownFacetKeys().every((key) => known.has(key)));
+check('étiquettes : jamais une ville ni une décennie',
+    X.facetText('lieu|new york') === null &&
+    X.facetText('epoque|années 1990') === null);
+const sheetOf = (id, keys) => ({id, connu: 2, fin: '', mesures: {},
+  facettes: keys.map((key) => ({type: key.split('|')[0],
+    etiquette: key.split('|')[1], formule: 'Un ogre et un âne bavard'}))});
+const ogre = sheetOf(808, ['situation|sauvetage',
+  'situation|rencontre amoureuse', 'personnages|duo comique',
+  'personnages|amour naissant', 'lieu|new york', 'ambiance|second degré']);
+const shelf = [
+  ...Array.from({length: 20}, (_, i) => sheetOf(i + 1, ogre.facettes
+      .map((f) => `${f.type}|${f.etiquette}`))),
+  ...Array.from({length: 80}, (_, i) => sheetOf(i + 21, ['theme|foi']))];
+const asked = Q.facetOptions(ogre, new Q.FacetIndex(shelf));
+check('question : le texte commun, jamais la formule du film',
+    asked.some((o) => o.label === 'Un duo comique') &&
+    asked.every((o) => !o.label.includes('ogre')));
+check('question : une seule par famille, aucun lieu réel',
+    asked.map((o) => o.key).join() === 'ambiance|second degré,' +
+      'situation|sauvetage,personnages|duo comique,' +
+      'situation|rencontre amoureuse');
+check('question : en anglais aussi', Q.facetOptions(ogre,
+    new Q.FacetIndex(shelf), 'en').some((o) => o.label === 'A comic duo'));
+check('réponses : portée 1, voisine 0,5, absente 0',
+    Q.wantedShare(ogre, ['personnages|duo comique']) === 1 &&
+    Q.wantedShare(ogre, ['personnages|duo mal assorti']) === 0.5 &&
+    Q.wantedShare(ogre, ['theme|foi']) === 0 && Q.wantedShare(ogre, []) === 0);
+check('réponses : les valeurs mal formées tombent',
+    Q.facetKeysOf(['theme|foi', 'theme|foi', 'x', 3]).join() === 'theme|foi' &&
+    Q.facetKeysOf('theme|foi').length === 0);
+const closeBy = new Set(['ko']);
+check('origine : ni le français, ni l\'anglais, ni un cinéma proche',
+    ['fr', 'en', 'ko', null].every((language) =>
+      LK.originPenalty({language, voteCount: 200}, closeBy) === 0));
+check('origine : un film peu connu recule, un film très connu non',
+    LK.originPenalty({language: 'hi', voteCount: 200}, closeBy) > 0.9 &&
+    LK.originPenalty({language: 'hi', voteCount: 9000}, closeBy) === 0);
 
 // « À voir plus tard » : au journal, jamais un refus.
 const eveningRequest = {anchorId: 7, secondId: null, refusedIds: []};
