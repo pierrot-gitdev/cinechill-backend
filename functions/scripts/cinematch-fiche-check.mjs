@@ -381,6 +381,23 @@ check('question : une seule par famille, aucun lieu réel',
     asked.map((o) => o.key).join() === 'ambiance|second degré,' +
       'situation|sauvetage,personnages|duo comique,' +
       'situation|rencontre amoureuse');
+// Le Prénom : une seconde ambiance chassait « Un huis clos ».
+const dinner = sheetOf(809, ['situation|repas de famille',
+  'situation|secret révélé', 'personnages|fratrie', 'personnages|bande d\'amis',
+  'lieu|petite ville', 'ambiance|humour noir', 'ambiance|second degré',
+  'forme|huis clos', 'theme|secrets et mensonges', 'theme|amitié']);
+const table = [
+  ...Array.from({length: 20}, (_, i) => ({...dinner, id: i + 1})),
+  ...Array.from({length: 80}, (_, i) => sheetOf(i + 21, ['theme|foi']))];
+check('question : la forme passe avant une seconde ambiance et le décor',
+    Q.facetOptions(dinner, new Q.FacetIndex(table)).slice(0, 5)
+        .some((o) => o.key === 'forme|huis clos'));
+check('étiquettes : aucune ne dit « un film », les séries les partagent',
+    X.shownFacetKeys().every((key) => {
+      const {fr, en} = X.facetText(key);
+      return !/\bfilms?(?![a-zé])/i.test(fr) &&
+        !/\b(films?|movies?|shows?)\b/i.test(en);
+    }));
 check('question : en anglais aussi', Q.facetOptions(ogre,
     new Q.FacetIndex(shelf), 'en').some((o) => o.label === 'A comic duo'));
 check('réponses : portée 1, voisine 0,5, absente 0',

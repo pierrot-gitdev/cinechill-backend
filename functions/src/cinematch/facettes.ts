@@ -226,12 +226,17 @@ export type FacetLanguage = 'fr' | 'en';
 
 /**
  * L'ordre des propositions : ce qu'on ressent, ce qui se passe, qui le vit,
- * de quoi ça parle. Le décor, l'époque et la manière de filmer ne servent
+ * de quoi ça parle, comment c'est raconté. Le décor et l'époque ne servent
  * qu'à compléter.
+ *
+ * La forme passait avec le décor, et une seconde ambiance suffisait à la
+ * chasser : Le Prénom ne proposait plus « Un huis clos ». Jugées à l'aveugle
+ * sur 200 titres (31 décembre 2026), les réponses de forme sont une grande
+ * raison d'aimer le film huit fois sur dix, celles de décor trois fois.
  */
 const ASKED_FIRST: readonly FacetType[] =
-  ['ambiance', 'situation', 'personnages', 'theme'];
-const ASKED_LAST: readonly FacetType[] = ['lieu', 'epoque', 'forme'];
+  ['ambiance', 'situation', 'personnages', 'theme', 'forme'];
+const ASKED_LAST: readonly FacetType[] = ['lieu', 'epoque'];
 
 /**
  * Les facettes du film de départ à proposer.

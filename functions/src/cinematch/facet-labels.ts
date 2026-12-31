@@ -14,6 +14,9 @@
  *  Chaque texte commence par un mot qui supporte la minuscule : l'app le
  *  place aussi après deux-points (« Comme Shrek : un duo comique »).
  *
+ *  Les films et les séries partagent ces textes : aucun ne dit « un film »
+ *  (« Un film qui retourne le cerveau » s'affichait pour Death Note).
+ *
  *  La famille réunit les étiquettes qui disent presque la même chose
  *  (« rencontre amoureuse », « grand amour »). L'écran n'en propose qu'une
  *  par famille, et un film qui porte une voisine de la réponse compte pour
@@ -350,10 +353,10 @@ const ROWS: readonly (readonly [string, string, string, string])[] = [
     'A slow-building dread', 'peur'],
   ['ambiance|bonne humeur', 'De la bonne humeur', 'A feel-good mood', 'joie'],
   ['ambiance|brutalité', 'De la violence brute', 'Raw violence', 'violence'],
-  ['ambiance|casse-tête', 'Un film qui retourne le cerveau',
-    'A film that bends your mind', 'cassetete'],
-  ['ambiance|chagrin', 'Un film qui fait pleurer',
-    'A film that makes you cry', 'tristesse'],
+  ['ambiance|casse-tête', 'Une histoire qui retourne le cerveau',
+    'A story that bends your mind', 'cassetete'],
+  ['ambiance|chagrin', 'Une histoire qui fait pleurer',
+    'A story that makes you cry', 'tristesse'],
   ['ambiance|chaleur humaine', 'De la chaleur humaine',
     'Human warmth', 'douceur'],
   ['ambiance|contemplation', 'Un rythme lent et contemplatif',
@@ -399,8 +402,8 @@ const ROWS: readonly (readonly [string, string, string, string])[] = [
     'A cold, controlled suspense', 'suspense'],
   ['ambiance|tension haletante', 'Un suspense haletant',
     'A breathless suspense', 'suspense'],
-  ['ambiance|âme d\'enfant', 'Un film à voir avec des enfants',
-    'A film to watch with kids', 'joie'],
+  ['ambiance|âme d\'enfant', 'À voir avec des enfants',
+    'Good to watch with kids', 'joie'],
   ['ambiance|émerveillement', 'De la magie et de l\'émerveillement',
     'Magic and wonder', 'merveilleux'],
   ['ambiance|étouffement', 'Un sentiment d\'enfermement',
@@ -429,14 +432,14 @@ const ROWS: readonly (readonly [string, string, string, string])[] = [
     'Songs within the story', 'musique'],
   ['forme|film choral', 'Plusieurs histoires qui se croisent',
     'Several stories that cross', 'choral'],
-  ['forme|film dans le film', 'Un film dans le film',
-    'A film within the film', 'art'],
+  ['forme|film dans le film', 'Une histoire dans l\'histoire',
+    'A story within the story', 'art'],
   ['forme|film en costumes', 'Des costumes et des décors d\'époque',
     'Period costumes and sets', 'costumes'],
   ['forme|film à sketches', 'Plusieurs histoires courtes',
     'Several short stories', 'sketches'],
-  ['forme|found footage', 'Un film tourné par ses personnages',
-    'A film shot by its characters', 'fauxdoc'],
+  ['forme|found footage', 'Des images filmées par les personnages',
+    'Footage shot by the characters', 'fauxdoc'],
   ['forme|grand spectacle', 'Du grand spectacle', 'Big spectacle', 'epique'],
   ['forme|grande fresque', 'Une grande fresque sur des années',
     'A sweeping saga over many years', 'vie'],
@@ -446,8 +449,8 @@ const ROWS: readonly (readonly [string, string, string, string])[] = [
   ['forme|parodie', 'Une parodie', 'A parody', 'absurde'],
   ['forme|retournement final', 'Un retournement final',
     'A final twist', 'retournement'],
-  ['forme|réalisme brut', 'Un film proche de la vraie vie',
-    'A film close to real life', 'quotidien'],
+  ['forme|réalisme brut', 'Une histoire proche de la vraie vie',
+    'A story close to real life', 'quotidien'],
   ['forme|récit en boucle', 'Une histoire qui recommence en boucle',
     'A story stuck in a loop', 'temps'],
   ['forme|récit intimiste', 'Une histoire intime',
