@@ -40,6 +40,8 @@ import * as watchTime from './watch-time';
 import * as sharedLink from './shared-link';
 import * as titleSearch from './title-search';
 import * as seriesOffers from './series-offers';
+import * as recommendationLedger from './recommendation-ledger';
+import * as watchlistUndo from './watchlist-undo';
 import * as watchlistExpiry from './watchlist-expiry';
 import * as hallOfFame from './hall-of-fame';
 import * as tmdbStore from './tmdb-store';
@@ -1610,6 +1612,8 @@ async function handleRewatch(
     }
     if (queued.get('rewatch') !== true) return false;
     if (status === 'none' && options.everywhere) return false;
+    const kept = watchlistUndo.keep(userRef, queued, status, seen, now);
+    tx.set(kept.ref, kept.data);
     tx.delete(watchlistRef);
     if (status === 'seen') {
       tx.update(galleryRef, seenAgain(seen.get('viewCount'), now));
@@ -1642,13 +1646,25 @@ export const setMediaStatus = onRequest(
           return;
         }
 
+        // « Annuler » : le titre revient tel qu'il était, avec son ami, sa
+        // vidéo et son épisode. Sans rien à rendre, il se rajoute par le
+        // chemin habituel.
+        const isUndo = status === 'toWatch' && req.body?.restore === true;
+        if (isUndo && await watchlistUndo.restore(
+            getAdmin().firestore().collection('users').doc(uid), item.id)) {
+          res.status(200).json({ok: true});
+          return;
+        }
+
         // « Garder 90 jours de plus » ne touche qu'à l'échéance : réécrire
         // l'entrée perdrait sa date d'ajout, ses recommandeurs et ses vidéos.
-        // Une entrée qui vient de partir se recrée par le chemin habituel.
+        // Une entrée qui vient de partir se recrée par le chemin habituel ;
+        // un film à revoir aussi, lui qui est toujours dans la galerie.
         if (status === 'toWatch' && req.body?.renew === true) {
           const kept = await watchlistExpiry.renew(
               getAdmin().firestore().collection('users').doc(uid), item.id);
-          if (kept !== 'gone') {
+          const lapsedRewatch = kept === 'seen' && req.body?.rewatch === true;
+          if (kept !== 'gone' && !lapsedRewatch) {
             res.status(200).json({ok: true, alreadySeen: kept === 'seen'});
             return;
           }
@@ -1691,26 +1707,37 @@ export const setMediaStatus = onRequest(
         // vu. La watchlist aussi : ses recommandeurs suivent le film en
         // galerie, pour que la notification N3 parte maintenant et qu'un
         // coup de cœur posé plus tard sache encore à qui la dire.
-        const [previousSnap, queuedSnap] = status === 'seen' ?
-          await Promise.all([galleryRef.get(), watchlistRef.get()]) :
-          [null, null];
-        const previousLovedAt = previousSnap?.get('lovedAt');
-        const previousDislikedAt = previousSnap?.get('dislikedAt');
-        const previousOrigin = previousSnap?.get('originCountry');
+        const [previousSnap, queuedSnap] = await Promise.all([
+          galleryRef.get(), watchlistRef.get(),
+        ]);
+
+        // Une saison vue ne repart pas « à voir » : l'écriture l'ôterait de
+        // la galerie avec son cœur et sa date.
+        if (item.mediaType === 'tv' && status === 'toWatch' && !isUndo &&
+          previousSnap.exists) {
+          res.status(200).json({ok: true, alreadySeen: true});
+          return;
+        }
+
+        const previousLovedAt = previousSnap.get('lovedAt');
+        const previousDislikedAt = previousSnap.get('dislikedAt');
+        const previousOrigin = previousSnap.get('originCountry');
         const recommendedBy = mergeRecommenders(
-            previousSnap?.get('recommendedBy'),
-            queuedSnap?.get('recommendedBy'),
+            previousSnap.get('recommendedBy'),
+            queuedSnap.get('recommendedBy'),
         );
 
         // L'abandon : retirer de la file une saison commencée. Rien n'en
         // reste dans la bibliothèque — on l'a décidé, un abandon n'est pas un
         // souvenir — mais le moteur des séries s'en souvient comme d'un « pas
-        // pour moi ». Reprendre la série plus tard efface le signal.
+        // pour moi ». Reprendre la série plus tard efface le signal. L'app
+        // pose la question, et `stopped: false` veut dire « je la retire
+        // seulement ». Une version qui ne la pose pas n'envoie rien.
         const abandonsRef = userRef.collection('taste').doc('seriesAbandons');
         let abandoned = false;
-        if (item.mediaType === 'tv' && status === 'none') {
-          const queued = await watchlistRef.get();
-          const next = queued.exists ? queued.get('nextEpisode') : null;
+        if (item.mediaType === 'tv' && status === 'none' &&
+          req.body?.stopped !== false) {
+          const next = queuedSnap.get('nextEpisode');
           abandoned = typeof next === 'number' && next >= 2;
         }
 
@@ -1736,6 +1763,11 @@ export const setMediaStatus = onRequest(
         batch.delete(galleryRef);
 
         const now = Timestamp.now();
+        if (status !== 'toWatch' && queuedSnap.exists) {
+          const kept = watchlistUndo.keep(
+              userRef, queuedSnap, status, previousSnap, now);
+          batch.set(kept.ref, kept.data);
+        }
         const data = {
           ...mediaEntryFields(item, now),
           ...seasonExtras,
@@ -1766,7 +1798,7 @@ export const setMediaStatus = onRequest(
 
         // N3, à l'entrée en galerie seulement : reclasser un film déjà vu
         // n'apprend rien de neuf à ceux qui l'avaient recommandé.
-        if (status === 'seen' && !previousSnap?.exists &&
+        if (status === 'seen' && !previousSnap.exists &&
           recommendedBy.length > 0) {
           await notifyRecommenders(db, uid, item, recommendedBy, false);
         }
@@ -3135,6 +3167,9 @@ const SWIPE_MAX_ACTIVE_SKIPS = 1000;
 const SWIPE_DIVERSITY_WINDOW = 3;
 /** Décisions acceptées en un seul appel à `recordSwipes`. */
 const SWIPE_MAX_DECISIONS = 40;
+/** Les derniers numéros de décision reçus, gardés pour reconnaître un second
+ * envoi : dix paquets pleins, plus que l'app n'en renvoie jamais. */
+const SWIPE_RECEIPTS_KEPT = 400;
 /**
  * Les onze genres que CinéMatch interroge (voir `GENRE_TMDB_IDS`).
  *
@@ -5521,6 +5556,9 @@ interface SwipeDecisionPayload {
   /** « J'ai arrêté » sans avoir fini de saison : la série ne doit plus être
    * proposée. Accompagne un « skipped » sur une série. */
   stopped: boolean;
+  /** Le numéro que l'app donne à la décision, pour qu'un second envoi après
+   * une réponse perdue ne compte pas. Absent des anciennes versions. */
+  sentId?: string;
   /** D'où vient la décision : seules celles du deck font le rendement. */
   via: 'deck' | 'reserve' | 'grid' | 'sheet' | 'saga';
   /** Ce que le serveur avait dit de la carte en la servant. */
@@ -5606,6 +5644,8 @@ function parseSwipeDecisions(value: unknown): SwipeDecisionPayload[] {
       soft: decision === 'skipped' && entry.soft === true,
       stopped: decision === 'skipped' && item.mediaType === 'tv' &&
         entry.stopped === true,
+      sentId: typeof entry.sentId === 'string' &&
+        /^[A-Za-z0-9-]{8,64}$/.test(entry.sentId) ? entry.sentId : undefined,
       via: SWIPE_VIAS.find((v) => v === entry.via) ?? 'deck',
       log: parseSwipeLog(entry.log),
       item,
@@ -5631,22 +5671,34 @@ export const recordSwipes = onRequest(
         if (!uid) return;
 
         const body = req.body as Record<string, unknown> | undefined;
-        const decisions = parseSwipeDecisions(body?.decisions);
+        const sent = parseSwipeDecisions(body?.decisions);
         // Le modèle apprend sur les votes que le lot a lus pour servir la
         // carte : relevés par le public français dans une app en français.
         const french = requestedLanguage(req, res) === 'fr-FR';
         // La mosaïque de départ passée sans rien toucher n'envoie aucune
         // décision, mais elle ne doit pas se rouvrir.
         const startGridDone = body?.startGridDone === true;
-        if (decisions.length === 0 && !startGridDone) {
-          res.status(200).json({ok: true, recorded: 0});
-          return;
-        }
-
         const a = getAdmin();
         const db = a.firestore();
         const userRef = db.collection('users').doc(uid);
         const now = Timestamp.now();
+
+        // L'app renvoie un paquet dont la réponse s'est perdue. Ce qui est
+        // déjà écrit ne se réécrit pas : les compteurs avanceraient deux
+        // fois, et un film déplacé entre-temps reviendrait où il était.
+        const receiptsRef = userRef.collection('limits').doc('swipeReceipts');
+        const newIds = sent.map((d) => d.sentId)
+            .filter((id): id is string => id !== undefined);
+        const stored = newIds.length > 0 ?
+          (await receiptsRef.get()).get('ids') : null;
+        const receivedIds: string[] = Array.isArray(stored) ? stored : [];
+        const received = new Set(receivedIds);
+        const decisions = sent.filter((d) =>
+          d.sentId === undefined || !received.has(d.sentId));
+        if (decisions.length === 0 && !startGridDone) {
+          res.status(200).json({ok: true, recorded: 0});
+          return;
+        }
 
         // L'écriture « seen » remplace le document : sans cette lecture, un
         // film re-balayé perdrait le coup de cœur et le pays d'origine qu'il
@@ -5654,30 +5706,36 @@ export const recordSwipes = onRequest(
         const previousGallery = new Map<string, {
           lovedAt: Timestamp | null;
           dislikedAt: Timestamp | null;
-          recommendedBy: unknown[] | null;
           originCountry: string[] | null;
           views: ReturnType<typeof keptViews>;
         }>();
         const seenIds = decisions
             .filter((d) => d.decision === 'seen')
             .map((d) => d.item.id);
+        // Les recommandeurs suivent le film de la watchlist à la galerie, et
+        // apprennent qu'il est vu : la même règle que dans setMediaStatus.
+        const recommenders = new Map<string, Record<string, unknown>[]>();
         if (seenIds.length > 0) {
-          const refs = Array.from(new Set(seenIds))
-              .map((id) => userRef.collection('gallery').doc(id));
-          const snaps = await db.getAll(...refs);
+          const ids = Array.from(new Set(seenIds));
+          const snaps = await db.getAll(
+              ...ids.map((id) => userRef.collection('gallery').doc(id)));
+          const queued = await db.getAll(
+              ...ids.map((id) => userRef.collection('watchlist').doc(id)));
+          ids.forEach((id, i) => {
+            const names = mergeRecommenders(
+                snaps[i].get('recommendedBy'), queued[i].get('recommendedBy'));
+            if (names.length > 0) recommenders.set(id, names);
+          });
           for (const snap of snaps) {
             if (!snap.exists) continue;
             const lovedAt = snap.get('lovedAt');
             const dislikedAt = snap.get('dislikedAt');
-            const recommendedBy = snap.get('recommendedBy');
             const originCountry = snap.get('originCountry');
             previousGallery.set(snap.id, {
               lovedAt: lovedAt instanceof Timestamp ?
                 lovedAt : null,
               dislikedAt: dislikedAt instanceof Timestamp ?
                 dislikedAt : null,
-              recommendedBy: Array.isArray(recommendedBy) ?
-                recommendedBy : null,
               originCountry: Array.isArray(originCountry) ?
                 originCountry.filter(
                     (c): c is string => typeof c === 'string',
@@ -5845,8 +5903,8 @@ export const recordSwipes = onRequest(
               ...data,
               ...(lovedAt ? {lovedAt} : {}),
               ...(dislikedAt ? {dislikedAt} : {}),
-              ...(previous?.recommendedBy ?
-                {recommendedBy: previous.recommendedBy} : {}),
+              ...(recommenders.has(item.id) ?
+                {recommendedBy: recommenders.get(item.id)} : {}),
               ...(previous?.originCountry ?
                 {originCountry: previous.originCountry} : {}),
               ...(previous?.views ?? {}),
@@ -5932,8 +5990,25 @@ export const recordSwipes = onRequest(
             },
             {merge: true},
         );
+        if (newIds.length > 0) {
+          batch.set(receiptsRef, {
+            ids: [...new Set([...receivedIds, ...newIds])]
+                .slice(-SWIPE_RECEIPTS_KEPT),
+          });
+        }
 
         await batch.commit();
+
+        // N3, à l'entrée en galerie seulement, comme depuis la fiche. Le
+        // cœur posé dans le même geste donne sa variante « adoré ».
+        const told = new Set<string>();
+        await Promise.all(decisions.map(async (d) => {
+          const names = recommenders.get(d.item.id);
+          if (d.decision !== 'seen' || !names || told.has(d.item.id) ||
+            previousGallery.has(d.item.id)) return;
+          told.add(d.item.id);
+          await notifyRecommenders(db, uid, d.item, names, d.loved);
+        }));
 
         // Le modèle de « déjà vu » apprend chaque décision. À part du lot
         // d'écritures, dans une transaction : c'est une lecture-écriture, et
@@ -6463,6 +6538,7 @@ async function purgeAccount(uid: string): Promise<void> {
   await deleteSentSuggestions(db, uid);
   await detachFromFollowGraph(db, uid);
   await detachFromBlocksAndDevices(db, uid);
+  await recommendationLedger.detach(db, uid);
   await deletePublicIdentity(db, uid);
 
   // Ce que le serveur tient hors de l'arbre du compte : l'index de goût (la
@@ -6548,10 +6624,14 @@ export const deleteAccount = onRequest(
  * - `activity`, `milestones` : les mesures d'usage (`metrics.ts`). Elles
  *   décrivent ce compte-là ; les recopier compterait deux fois les mêmes
  *   visites dans les totaux déjà écrits.
+ * - `removedWatchlist` : de quoi annuler un retrait de la dernière journée.
+ * - `recommendedTo` : où le compte anonyme est nommé. `purgeAccount` s'en
+ *   sert pour retirer son nom, puis l'efface.
  */
 const MERGE_SKIPPED = new Set([
   'devices', 'following', 'followers', 'blocks', 'blockedBy',
   'dismissedFollowSuggestions', 'limits', 'activity', 'milestones',
+  watchlistUndo.REMOVED_COLLECTION, recommendationLedger.LEDGER_COLLECTION,
 ]);
 
 /** Champs de `users/{uid}` qui décrivent le compte, jamais recopiés. */
@@ -6703,6 +6783,12 @@ async function mergeAccountData(
       if (source.id === 'watchlist' && seen.has(doc.id) &&
           doc.get('rewatch') !== true) continue;
       await writer.set(target.doc(doc.id), doc.data());
+      // Le titre recommandé change de compte : le registre de l'ami aussi.
+      for (const friend of recommendationLedger.namedIn(
+          doc.get('recommendedBy'))) {
+        const line = recommendationLedger.line(db, friend, to, doc.id);
+        await writer.set(line.ref, line.data);
+      }
       if (source.id !== 'gallery') continue;
       seen.add(doc.id);
       if (queued.has(doc.id)) {
@@ -8767,7 +8853,10 @@ async function deleteAvatarFile(uid: string): Promise<void> {
  *
  * Corps : `{image: "<jpeg en base64>"}` pour publier, `{image: null}` pour
  * retirer la photo choisie ; le profil reprend alors la photo Google, s'il y
- * en a une. Répond `{avatarURL}`.
+ * en a une. `{image: null, keepChosen: true}` publie la photo Google sans
+ * toucher à une photo déjà choisie : un téléphone neuf n'en a aucune, et son
+ * premier lancement effaçait celle que tout le monde voyait. Répond
+ * `{avatarURL}`.
  */
 export const setAvatar = onRequest(
     {invoker: 'public', timeoutSeconds: 30},
@@ -8810,9 +8899,15 @@ export const setAvatar = onRequest(
             `?alt=media&token=${token}`;
           await avatarRef(userRef).set({url: avatarURL}, {merge: true});
         } else if (raw === null) {
-          await deleteAvatarFile(uid);
-          await avatarRef(userRef).delete();
-          avatarURL = googlePhotoOf(await getAuth().getUser(uid));
+          const chosen = req.body?.keepChosen === true ?
+            (await avatarRef(userRef).get()).get('url') : null;
+          if (typeof chosen === 'string') {
+            avatarURL = chosen;
+          } else {
+            await deleteAvatarFile(uid);
+            await avatarRef(userRef).delete();
+            avatarURL = googlePhotoOf(await getAuth().getUser(uid));
+          }
         } else {
           res.status(400).json({error: 'invalid_image'});
           return;
@@ -10090,6 +10185,10 @@ export const respondToSuggestion = onRequest(
 
           tx.delete(suggestionRef);
           const fromUid = suggestionSnap.get('fromUid');
+          if (typeof fromUid === 'string') {
+            const line = recommendationLedger.line(db, fromUid, uid, item.id);
+            tx.set(line.ref, line.data);
+          }
           return {
             status: 200 as const,
             alreadySeen: false,
