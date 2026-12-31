@@ -781,7 +781,7 @@ export const getMovieDetails = onRequest(
             // L'identifiant ouvre la filmographie de l'acteur dans l'app.
             id: typeof c.id === 'number' ? c.id : null,
             name: typeof c.name === 'string' ? c.name : '',
-            character: typeof c.character === 'string' ? c.character : null,
+            character: roleName(c.character),
             profile_path:
               typeof c.profile_path === 'string' ? c.profile_path : null,
           })) : [];
@@ -1172,8 +1172,7 @@ export const getTvDetails = onRequest(
                 return {
                   id: typeof member.id === 'number' ? member.id : null,
                   name: typeof member.name === 'string' ? member.name : '',
-                  character: typeof roles[0]?.character === 'string' ?
-                    roles[0].character : null,
+                  character: roleName(roles[0]?.character),
                   profile_path: typeof member.profile_path === 'string' ?
                     member.profile_path : null,
                 };
@@ -5101,6 +5100,19 @@ export const getCollections = onRequest(
  */
 const PERSON_NON_ROLE_TV_GENRES = new Set([10763, 10764, 10767]);
 
+/**
+ * Le nom du rôle, sans les mentions de TMDB : « Narrator (voice)
+ * (uncredited) » devient « Narrator ». Elles restent en anglais dans toutes
+ * les langues.
+ * @param {unknown} raw Le champ `character` de TMDB.
+ * @return {string | null} Le rôle, ou rien s'il ne restait que la mention.
+ */
+function roleName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const name = raw.replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim();
+  return name.length > 0 ? name : null;
+}
+
 /** Un rôle « dans son propre rôle » : cérémonies, making-of, documentaires. */
 const PERSON_SELF_ROLE =
   /\b(self|himself|herself|themselves|lui-même|elle-même)\b/i;
@@ -5164,8 +5176,7 @@ function personCreditsJSON(data: Record<string, unknown>): PersonCreditsJSON {
       continue;
     }
 
-    const character = typeof entry.character === 'string' &&
-      entry.character.trim().length > 0 ? entry.character.trim() : null;
+    const character = roleName(entry.character);
     if (character && PERSON_SELF_ROLE.test(character)) continue;
 
     const key = `${mediaType}-${id}`;
