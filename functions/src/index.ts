@@ -1584,13 +1584,15 @@ function seenAgain(viewCount: unknown, now: Timestamp) {
  * @param {Object} options Ce que l'app demande de plus.
  * @param {boolean} options.rewatch Vrai pour « Revoir ».
  * @param {boolean} options.everywhere Vrai pour retirer aussi de la galerie.
+ * @param {Object} options.season Les champs d'une saison, vides pour un film.
  * @return {Promise<boolean>} Faux si le geste suit le chemin ordinaire.
  */
 async function handleRewatch(
     userRef: DocumentReference, item: MediaItemPayload, status: MediaStatus,
-    options: {rewatch: boolean; everywhere: boolean},
+    options: {
+      rewatch: boolean; everywhere: boolean; season: Record<string, unknown>;
+    },
 ): Promise<boolean> {
-  if (item.mediaType !== 'movie') return false;
   const galleryRef = userRef.collection('gallery').doc(item.id);
   const watchlistRef = userRef.collection('watchlist').doc(item.id);
   return userRef.firestore.runTransaction(async (tx) => {
@@ -1604,7 +1606,7 @@ async function handleRewatch(
       // Redemander ne rajeunit rien : le délai se prolonge par `renew`.
       if (!queued.exists) {
         tx.set(watchlistRef, {
-          ...mediaEntryFields(item, now), rewatch: true,
+          ...mediaEntryFields(item, now), ...options.season, rewatch: true,
           expiresAt: watchlistExpiry.deadlineFor(item, now),
         });
       }
@@ -1712,9 +1714,9 @@ export const setMediaStatus = onRequest(
         ]);
 
         // Une saison vue ne repart pas « à voir » : l'écriture l'ôterait de
-        // la galerie avec son cœur et sa date.
+        // la galerie avec son cœur et sa date. « Revoir » l'y laisse.
         if (item.mediaType === 'tv' && status === 'toWatch' && !isUndo &&
-          previousSnap.exists) {
+          req.body?.rewatch !== true && previousSnap.exists) {
           res.status(200).json({ok: true, alreadySeen: true});
           return;
         }
@@ -1736,7 +1738,7 @@ export const setMediaStatus = onRequest(
         const abandonsRef = userRef.collection('taste').doc('seriesAbandons');
         let abandoned = false;
         if (item.mediaType === 'tv' && status === 'none' &&
-          req.body?.stopped !== false) {
+          req.body?.stopped !== false && !previousSnap.exists) {
           const next = queuedSnap.get('nextEpisode');
           abandoned = typeof next === 'number' && next >= 2;
         }
@@ -1744,6 +1746,7 @@ export const setMediaStatus = onRequest(
         if (await handleRewatch(userRef, item, status, {
           rewatch: req.body?.rewatch === true,
           everywhere: req.body?.everywhere === true,
+          season: seasonExtras,
         })) {
           res.status(200).json({ok: true});
           return;
@@ -1905,8 +1908,9 @@ export const setViewCount = onRequest(
         const body = (req.body ?? {}) as Record<string, unknown>;
         const itemId = typeof body.itemId === 'string' ? body.itemId : '';
         const count = body.count;
-        if (!/^movie-\d+$/.test(itemId) || typeof count !== 'number' ||
-            !Number.isInteger(count) || count < 1 || count > VIEW_COUNT_MAX) {
+        if (!/^(movie-\d+|tv-\d+-s\d+)$/.test(itemId) ||
+          typeof count !== 'number' ||
+          !Number.isInteger(count) || count < 1 || count > VIEW_COUNT_MAX) {
           res.status(400).json({error: 'invalid_request'});
           return;
         }
