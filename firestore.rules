@@ -37,8 +37,9 @@ service cloud.firestore {
       // topFilms) sont tenus par le serveur, qui s'en sert pour le deck et les
       // badges : les laisser ouverts permettait de les falsifier.
       //
-      // `notifications` ne porte qu'un booléen, `social`, que le serveur lit
-      // avant chaque notification sociale. Rien d'autre n'y entre : le
+      // `notifications` ne porte que deux booléens, `social` (les amis) et
+      // `updates` (les départs de la watchlist, les sorties), que le serveur
+      // lit avant chaque notification. Rien d'autre n'y entre : le
       // document est lu par `notify`, et un champ libre serait un champ que
       // le serveur finirait par croire.
       match /preferences/{document} {
@@ -46,8 +47,9 @@ service cloud.firestore {
         allow write: if isOwner(uid)
           && (document in ['home', 'profile', 'onboarding']
             || (document == 'notifications'
-              && request.resource.data.keys().hasOnly(['social'])
-              && request.resource.data.social is bool));
+              && request.resource.data.keys().hasOnly(['social', 'updates'])
+              && request.resource.data.get('social', true) is bool
+              && request.resource.data.get('updates', true) is bool));
       }
       match /swipeSkips/{skipId} {
         allow read: if isOwner(uid);

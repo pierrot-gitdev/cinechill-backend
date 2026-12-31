@@ -41,6 +41,7 @@ import * as sharedLink from './shared-link';
 import * as titleSearch from './title-search';
 import * as seriesOffers from './series-offers';
 import * as recommendationLedger from './recommendation-ledger';
+import * as pendingSuggestions from './pending-suggestions';
 import * as watchlistUndo from './watchlist-undo';
 import * as watchlistExpiry from './watchlist-expiry';
 import * as hallOfFame from './hall-of-fame';
@@ -1786,9 +1787,13 @@ export const setMediaStatus = onRequest(
         const previousLovedAt = previousSnap.get('lovedAt');
         const previousDislikedAt = previousSnap.get('dislikedAt');
         const previousOrigin = previousSnap.get('originCountry');
+        // Ranger le film répond aux recommandations qui l'attendaient.
+        const pending = status === 'none' ? [] :
+          await pendingSuggestions.find(userRef, [item.id]);
         const recommendedBy = mergeRecommenders(
             previousSnap.get('recommendedBy'),
             queuedSnap.get('recommendedBy'),
+            pending.map((row) => row.recommender),
         );
 
         // L'abandon : retirer de la file une saison commencée. Rien n'en
@@ -1826,6 +1831,7 @@ export const setMediaStatus = onRequest(
         }
         batch.delete(watchlistRef);
         batch.delete(galleryRef);
+        pendingSuggestions.settle(batch, userRef, pending);
 
         const now = Timestamp.now();
         if (status !== 'toWatch' && queuedSnap.exists) {
@@ -1844,6 +1850,7 @@ export const setMediaStatus = onRequest(
           // le même que dans recordSwipes.
           batch.set(watchlistRef, {
             ...data, expiresAt: watchlistExpiry.deadlineFor(item, now),
+            ...(recommendedBy.length > 0 ? {recommendedBy} : {}),
           });
           // Le garder pour plus tard contredit « Ne plus me le proposer ».
           batch.delete(userRef.collection(REFUSED_FOREVER).doc(
@@ -1870,6 +1877,7 @@ export const setMediaStatus = onRequest(
           recommendedBy.length > 0) {
           await notifyRecommenders(db, uid, item, recommendedBy, false);
         }
+        if (status === 'toWatch') await notifyAllAccepted(db, uid, pending);
 
         res.status(200).json({ok: true});
       } catch (error) {
@@ -2064,6 +2072,7 @@ export const setFilmVerdict = onRequest(
 
         const galleryRef = userRef.collection('gallery').doc(item.id);
         const watchlistRef = userRef.collection('watchlist').doc(item.id);
+        const pending = await pendingSuggestions.find(userRef, [item.id]);
 
         const outcome = await db.runTransaction(async (tx) => {
           const [gallerySnap, watchlistSnap] = await Promise.all([
@@ -2079,7 +2088,9 @@ export const setFilmVerdict = onRequest(
           const recommendedBy = mergeRecommenders(
               gallerySnap.get('recommendedBy'),
               watchlistSnap.get('recommendedBy'),
+              pending.map((row) => row.recommender),
           );
+          pendingSuggestions.settle(tx, userRef, pending);
           // Redire le même avis ne rajeunit pas sa date.
           const keptLoved = wasLoved ? lovedAt : now;
           const keptDisliked = dislikedAt instanceof Timestamp ?
@@ -5833,6 +5844,14 @@ export const recordSwipes = onRequest(
         // Les recommandeurs suivent le film de la watchlist à la galerie, et
         // apprennent qu'il est vu : la même règle que dans setMediaStatus.
         const recommenders = new Map<string, Record<string, unknown>[]>();
+        // Balayer un film qu'un ami a recommandé répond à sa recommandation.
+        const pending = await pendingSuggestions.find(userRef, decisions
+            .filter((d) => d.decision !== 'skipped').map((d) => d.item.id));
+        const pendingNames = (id: string) => pending
+            .filter((row) => row.itemId === id).map((row) => row.recommender);
+        for (const {itemId} of pending) {
+          recommenders.set(itemId, pendingNames(itemId));
+        }
         if (seenIds.length > 0) {
           const ids = Array.from(new Set(seenIds));
           const snaps = await db.getAll(
@@ -5841,7 +5860,8 @@ export const recordSwipes = onRequest(
               ...ids.map((id) => userRef.collection('watchlist').doc(id)));
           ids.forEach((id, i) => {
             const names = mergeRecommenders(
-                snaps[i].get('recommendedBy'), queued[i].get('recommendedBy'));
+                snaps[i].get('recommendedBy'), queued[i].get('recommendedBy'),
+                pendingNames(id));
             if (names.length > 0) recommenders.set(id, names);
           });
           for (const snap of snaps) {
@@ -5909,6 +5929,7 @@ export const recordSwipes = onRequest(
         };
 
         const batch = db.batch();
+        pendingSuggestions.settle(batch, userRef, pending);
 
         for (const {
           decision, loved, disliked, soft, stopped, via, log, item,
@@ -6048,6 +6069,8 @@ export const recordSwipes = onRequest(
                 (episodes === 0 || next <= episodes) ?
                 {nextEpisode: next} : {}),
               expiresAt: watchlistExpiry.deadlineFor(item, now),
+              ...(recommenders.has(item.id) ?
+                {recommendedBy: recommenders.get(item.id)} : {}),
             });
             if (isFilm) {
               for (const genreId of genreIds) {
@@ -6127,6 +6150,10 @@ export const recordSwipes = onRequest(
           told.add(d.item.id);
           await notifyRecommenders(db, uid, d.item, names, d.loved);
         }));
+        const queuedNow = new Set(decisions
+            .filter((d) => d.decision === 'watchlist').map((d) => d.item.id));
+        await notifyAllAccepted(
+            db, uid, pending.filter((row) => queuedNow.has(row.itemId)));
 
         // Le modèle de « déjà vu » apprend chaque décision. À part du lot
         // d'écritures, dans une transaction : c'est une lecture-écriture, et
@@ -8241,12 +8268,17 @@ export const addSharedToWatchlist = onRequest(
         const galleryRef = userRef.collection('gallery').doc(entryId);
         const now = Timestamp.now();
         const stamped = source ? {...source, at: now} : null;
+        const pending = await pendingSuggestions.find(userRef, [entryId]);
 
         const status = await db.runTransaction(async (tx) => {
           const [seen, queued] = await Promise.all([
             tx.get(galleryRef), tx.get(watchlistRef),
           ]);
           if (seen.exists) return 'alreadySeen';
+          pendingSuggestions.settle(tx, userRef, pending);
+          const names = mergeRecommenders(queued.get('recommendedBy'),
+              pending.map((row) => row.recommender));
+          const recommendedBy = names.length > 0 ? {recommendedBy: names} : {};
           if (queued.exists) {
             const previous = queued.get('socialSources');
             const list = Array.isArray(previous) ? previous : [];
@@ -8256,6 +8288,7 @@ export const addSharedToWatchlist = onRequest(
             tx.update(watchlistRef, {
               expiresAt: watchlistExpiry.deadlineFor(
                   watchlistExpiry.datedTitle(queued), now),
+              ...recommendedBy,
               ...(fresh ? {
                 socialSources: [stamped, ...list]
                     .slice(0, SHARED_SOURCES_MAX),
@@ -8268,9 +8301,13 @@ export const addSharedToWatchlist = onRequest(
             ...seasonExtras,
             expiresAt: watchlistExpiry.deadlineFor(item, now),
             ...(stamped ? {socialSources: [stamped]} : {}),
+            ...recommendedBy,
           });
           return 'added';
         });
+        if (status !== 'alreadySeen') {
+          await notifyAllAccepted(db, uid, pending);
+        }
 
         res.status(200).json({status, entry_id: entryId, season});
       } catch (error) {
@@ -8289,9 +8326,6 @@ export const addSharedToWatchlist = onRequest(
 // leur progression, et persiste ceux qui viennent d'être obtenus — une fois
 // débloqué, un badge le reste, même si la galerie rétrécit ensuite.
 // ===========================================================================
-
-/** Fuseau de référence pour les séries de jours et les heures nocturnes. */
-const BADGE_TIMEZONE = 'Europe/Paris';
 
 /** Genres TMDB utilisés par les badges de genre. */
 const GENRE_ACTION = 28;
@@ -8321,26 +8355,13 @@ interface GalleryFact {
 }
 
 /**
- * Jour civil `YYYY-MM-DD` dans le fuseau de référence — et non en UTC : un
- * ajout à 1 h du matin appartient à la nuit précédente pour l'utilisateur.
+ * Jour civil `YYYY-MM-DD` à Paris, et non en UTC : la journée des questions
+ * et des films du jour, la même pour tout le monde.
  * @param {Date} date Instant à convertir.
  * @return {string} Jour civil.
  */
 function parisDay(date: Date): string {
-  return date.toLocaleDateString('en-CA', {timeZone: BADGE_TIMEZONE});
-}
-
-/**
- * Heure locale (0-23) dans le fuseau de référence.
- * @param {Date} date Instant à convertir.
- * @return {number} Heure locale.
- */
-function parisHour(date: Date): number {
-  const raw = date.toLocaleString('en-GB', {
-    timeZone: BADGE_TIMEZONE, hour: '2-digit', hour12: false,
-  });
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed : 0;
+  return date.toLocaleDateString('en-CA', {timeZone: 'Europe/Paris'});
 }
 
 /**
@@ -8473,6 +8494,8 @@ const BADGE_DETAIL_LABELS: Record<string, {
  * @param {number} watchlistPeak Plus grande taille jamais atteinte.
  * @param {number} totalDecisions Nombre de cartes tranchées au swipe.
  * @param {string} language Langue de la requête en cours.
+ * @param {string} timeZone Fuseau de la personne : une nuit et une journée
+ *   se comptent à son heure.
  * @return {BadgeState[]} État des quinze badges, sans les dates d'obtention.
  */
 function computeBadgeStates(
@@ -8481,6 +8504,7 @@ function computeBadgeStates(
     watchlistPeak: number,
     totalDecisions: number,
     language: string,
+    timeZone: string,
 ): BadgeState[] {
   const say = BADGE_DETAIL_LABELS[language] ??
     BADGE_DETAIL_LABELS[DEFAULT_LANGUAGE];
@@ -8499,12 +8523,11 @@ function computeBadgeStates(
   const genresWithTen = Array.from(genreCounts.values())
       .filter((n) => n >= 10).length;
 
-  const streak = longestDayStreak(
-      facts
-          .map((f) => f.addedAt)
-          .filter((d): d is Date => d !== null)
-          .map(parisDay),
-  );
+  const clocks = facts
+      .map((f) => f.addedAt)
+      .filter((d): d is Date => d !== null)
+      .map((d) => localClock(d, timeZone));
+  const streak = longestDayStreak(clocks.map((clock) => clock.day));
 
   const directorCounts = countBy(facts, (f) => f.director);
   const topDirector = Math.max(0, ...Array.from(directorCounts.values()));
@@ -8531,11 +8554,8 @@ function computeBadgeStates(
     bestCollectionRatio = Math.max(bestCollectionRatio, owned / total);
   }
 
-  const nightAdds = facts.filter((f) => {
-    if (f.addedAt === null) return false;
-    const hour = parisHour(f.addedAt);
-    return hour >= 2 && hour < 5;
-  }).length;
+  const nightAdds = clocks
+      .filter(({minutes}) => minutes >= 2 * 60 && minutes < 5 * 60).length;
 
   const preSeventies =
     facts.filter((f) => f.year !== null && f.year < 1970).length;
@@ -8676,7 +8696,7 @@ export const evaluateBadges = onRequest(
         const publicProfileRef = db.collection('publicProfiles').doc(uid);
         const [
           gallerySnap, watchlistSnap, swipeSnap, badgesSnap, stateSnap,
-          publicProfileSnap,
+          publicProfileSnap, devicesSnap,
         ] = await Promise.all([
           filmsIn(userRef.collection('gallery')).get(),
           filmsIn(userRef.collection('watchlist')).get(),
@@ -8684,7 +8704,10 @@ export const evaluateBadges = onRequest(
           userRef.collection('badges').get(),
           userRef.collection('preferences').doc('badgeState').get(),
           publicProfileRef.get(),
+          userRef.collection('devices').select('timeZone', 'updatedAt').get(),
         ]);
+        const timeZone = timeZonesOf(devicesSnap.docs).get(uid) ??
+          DEFAULT_DEVICE_TIMEZONE;
 
         const counters = parseSwipeCounters(swipeSnap);
         const sumValues = (record: Record<string, number>): number =>
@@ -8706,7 +8729,7 @@ export const evaluateBadges = onRequest(
         const evaluate = (subset: GalleryFact[]): BadgeState[] =>
           computeBadgeStates(
               subset, watchlistSnap.size, watchlistPeak, totalDecisions,
-              language,
+              language, timeZone,
           );
         const states = evaluate(facts);
 
@@ -8839,6 +8862,8 @@ function normalizeSearchText(raw: string): string {
  * côté client coupe le mot tapé à la même longueur.
  */
 const SEARCH_PREFIX_MAX_LENGTH = 20;
+/** Ce qui sépare deux mots d'un nom ou d'une recherche. */
+const SEARCH_WORD_BREAK = /[\s\-'’._]+/;
 /** Plafond du tableau, loin des limites d'un document Firestore. */
 const SEARCH_PREFIXES_MAX = 300;
 
@@ -8862,7 +8887,7 @@ function searchPrefixesFor(handle: string, displayName: string): string[] {
   const name = normalizeSearchText(displayName);
   const normalizedHandle = normalizeSearchText(handle);
   const words = [
-    ...name.split(/[\s\-'’._]+/),
+    ...name.split(SEARCH_WORD_BREAK),
     // Le pseudo entier, séparateurs compris : « lea.m » doit se trouver tel
     // quel, pas seulement par « lea » puis « m ».
     normalizedHandle,
@@ -9044,6 +9069,13 @@ export const setAvatar = onRequest(
         const profile = await profileRef.get();
         if (profile.exists) {
           await profileRef.update({avatarURL, updatedAt: Timestamp.now()});
+          // La photo est copiée chez les amis à qui on a recommandé un film.
+          // En échec, il leur reste l'initiale : la photo, elle, est publiée.
+          if ((profile.get('avatarURL') ?? null) !== avatarURL) {
+            await recommendationLedger.refreshAvatar(db, uid, avatarURL)
+                .catch((error) =>
+                  logger.warn('refreshAvatar failed', {uid, error}));
+          }
         }
         res.status(200).json({avatarURL});
       } catch (error) {
@@ -9081,9 +9113,13 @@ export const claimHandle = onRequest(
         const profileRef = db.collection('publicProfiles').doc(uid);
         // Lu une seule fois, hors transaction : une lecture Auth n'a rien à
         // faire dans un bloc que Firestore peut rejouer plusieurs fois.
-        const [authUser, avatarSnap] = await Promise.all([
+        // Les films sont déjà là quand on choisit son pseudo : sans ce compte,
+        // les listes disaient « Aucun film vu » jusqu'au badge suivant.
+        const [authUser, avatarSnap, films] = await Promise.all([
           a.auth().getUser(uid),
           avatarRef(db.collection('users').doc(uid)).get(),
+          filmsIn(db.collection('users').doc(uid).collection('gallery'))
+              .count().get(),
         ]);
         const pendingAvatar = typeof avatarSnap.get('url') === 'string' ?
           avatarSnap.get('url') as string : null;
@@ -9150,7 +9186,7 @@ export const claimHandle = onRequest(
               badgeSignature: null,
               followerCount: 0,
               followingCount: 0,
-              galleryCount: 0,
+              galleryCount: films.data().count,
               handleChangeCount: 0,
               createdAt: now,
               updatedAt: now,
@@ -10025,6 +10061,82 @@ export const listProfiles = onRequest(
     },
 );
 
+/** Profils rendus par une recherche, au plus. */
+const PROFILE_SEARCH_MAX = 100;
+/** Une saisie plus longue qu'un nom et un pseudo réunis ne cherche rien. */
+const PROFILE_SEARCH_QUERY_MAX = 80;
+
+/**
+ * Cherche un profil par n'importe quel mot du nom ou du pseudo.
+ *
+ * L'app lisait `publicProfiles` elle-même, sans pouvoir savoir qui l'avait
+ * bloquée : la personne bloquée trouvait encore l'autre, avec sa photo, et
+ * comprenait en touchant son profil. Ici le blocage compte dans les deux sens.
+ *
+ * Corps : `{query}`. Réponse : `{profiles}`, les pseudos trouvés d'abord.
+ */
+const searchProfiles = onRequest(
+    {invoker: 'public', timeoutSeconds: 30},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+        const raw = req.body?.query;
+        if (typeof raw !== 'string' || raw.length > PROFILE_SEARCH_QUERY_MAX) {
+          res.status(400).json({error: 'invalid_query'});
+          return;
+        }
+        const needle = normalizeSearchText(raw.trim().replace(/^@/, ''));
+        const words = needle.split(SEARCH_WORD_BREAK).filter(Boolean);
+        if (words.length === 0) {
+          res.status(200).json({profiles: []});
+          return;
+        }
+
+        const db = getAdmin().firestore();
+        const profiles = db.collection('publicProfiles');
+        const prefix = [...words[0]].slice(0, SEARCH_PREFIX_MAX_LENGTH)
+            .join('');
+        const startingWith = (field: string) => profiles
+            .where(field, '>=', needle).where(field, '<', `${needle}\uf8ff`)
+            .limit(PROFILE_SEARCH_MAX).get();
+        const [hidden, byHandle, byWord, byName] = await Promise.all([
+          blockedSet(db, uid),
+          startingWith('handleNormalized'),
+          profiles.where('searchPrefixes', 'array-contains', prefix)
+              .limit(PROFILE_SEARCH_MAX).get(),
+          startingWith('displayNameNormalized'),
+        ]);
+        hidden.add(uid);
+
+        const found = new Map<string, Record<string, unknown>>();
+        for (const doc of [...byHandle.docs, ...byWord.docs, ...byName.docs]) {
+          if (hidden.has(doc.id) || found.has(doc.id)) continue;
+          // Chaque mot tapé commence un mot du nom ou du pseudo : « lea mar »
+          // trouve Léa Martin, pas Léa Dumont.
+          const starts = new Set(searchPrefixesFor(
+              String(doc.get('handle') ?? ''),
+              String(doc.get('displayName') ?? '')));
+          if (!words.every((word) => starts.has(
+              [...word].slice(0, SEARCH_PREFIX_MAX_LENGTH).join(''))) &&
+            !byHandle.docs.includes(doc)) continue;
+          const fields = suggestionProfileFields(doc);
+          if (fields) found.set(doc.id, {uid: doc.id, ...fields});
+        }
+        res.status(200).json({
+          profiles: [...found.values()].slice(0, PROFILE_SEARCH_MAX),
+        });
+      } catch (error) {
+        logger.error('searchProfiles failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
 // ---------------------------------------------------------------------------
 // Recommander un film — sendSuggestion / respondToSuggestion.
 //
@@ -10105,6 +10217,8 @@ export const sendSuggestion = onRequest(
         const senderProfileRef = db.collection('publicProfiles').doc(fromUid);
         const suggestionRef = db.collection('users').doc(targetUid)
             .collection('suggestions').doc(`${fromUid}_${item.id}`);
+        const answeredRef =
+          recommendationLedger.line(db, fromUid, targetUid, item.id).ref;
         // Le compteur du jour, hors de `preferences` : le client ne peut
         // pas l'écrire (aucune règle ne l'ouvre).
         const quotaRef = db.collection('users').doc(fromUid)
@@ -10116,7 +10230,7 @@ export const sendSuggestion = onRequest(
           const [
             followingSnap, senderGallerySnap, targetGallerySnap,
             senderProfileSnap, existingSnap, quotaSnap,
-            blockedSnap, blockerSnap,
+            blockedSnap, blockerSnap, answeredSnap,
           ] = await Promise.all([
             tx.get(followingRef),
             tx.get(senderGalleryRef),
@@ -10126,6 +10240,7 @@ export const sendSuggestion = onRequest(
             tx.get(quotaRef),
             tx.get(blockRef(db, targetUid, fromUid)),
             tx.get(blockRef(db, fromUid, targetUid)),
+            tx.get(answeredRef),
           ]);
           const sentToday = quotaSnap.get('day') === today ?
             Number(quotaSnap.get('count')) || 0 : 0;
@@ -10153,7 +10268,9 @@ export const sendSuggestion = onRequest(
               error: 'target_already_seen' as const,
             };
           }
-          if (existingSnap.exists) {
+          // En attente, ou déjà répondu : un refus ne se redemande pas.
+          if (existingSnap.exists ||
+            recommendationLedger.isRecent(answeredSnap.get('at'))) {
             return {status: 409 as const, error: 'already_suggested' as const};
           }
           if (sentToday >= SUGGESTIONS_PER_DAY) {
@@ -10213,7 +10330,8 @@ export const sendSuggestion = onRequest(
 /**
  * Accepte ou refuse une recommandation reçue.
  *
- * Refuser supprime la suggestion, sans plus de trace. Accepter l'ajoute à la
+ * Refuser supprime la suggestion et laisse une ligne chez l'expéditeur, qui
+ * ne pourra pas renvoyer le même film avant 90 jours. Accepter l'ajoute à la
  * watchlist — ou, si le film y est déjà, ajoute simplement ce recommandeur à
  * `recommendedBy` plutôt que de dupliquer l'entrée : l'identifiant du
  * document watchlist est déjà celui du film, pas d'un événement.
@@ -10259,8 +10377,19 @@ export const respondToSuggestion = onRequest(
             };
           }
 
-          if (!accept) {
+          const sender = suggestionSnap.get('fromUid');
+          const answered = () => {
             tx.delete(suggestionRef);
+            const itemId = suggestionSnap.get('item.id');
+            if (typeof sender !== 'string' || typeof itemId !== 'string') {
+              return;
+            }
+            const line = recommendationLedger.line(db, sender, uid, itemId);
+            tx.set(line.ref, line.data);
+          };
+
+          if (!accept) {
+            answered();
             return {status: 200 as const, alreadySeen: false, accepted: null};
           }
 
@@ -10275,7 +10404,7 @@ export const respondToSuggestion = onRequest(
           if (gallerySnap.exists) {
             // Vu entretemps, par un autre chemin : la recommandation n'a
             // simplement plus d'objet.
-            tx.delete(suggestionRef);
+            answered();
             return {status: 200 as const, alreadySeen: true, accepted: null};
           }
 
@@ -10289,7 +10418,8 @@ export const respondToSuggestion = onRequest(
 
           if (watchlistSnap.exists) {
             tx.update(watchlistRef, {
-              recommendedBy: FieldValue.arrayUnion(recommender),
+              recommendedBy: mergeRecommenders(
+                  watchlistSnap.get('recommendedBy'), [recommender]),
               expiresAt: watchlistExpiry.deadlineFor(
                   watchlistExpiry.datedTitle(watchlistSnap), now),
             });
@@ -10310,17 +10440,12 @@ export const respondToSuggestion = onRequest(
             });
           }
 
-          tx.delete(suggestionRef);
-          const fromUid = suggestionSnap.get('fromUid');
-          if (typeof fromUid === 'string') {
-            const line = recommendationLedger.line(db, fromUid, uid, item.id);
-            tx.set(line.ref, line.data);
-          }
+          answered();
           return {
             status: 200 as const,
             alreadySeen: false,
-            accepted: typeof fromUid === 'string' ?
-              {fromUid, title: item.title} : null,
+            accepted: typeof sender === 'string' ?
+              {fromUid: sender, title: item.title} : null,
           };
         });
 
@@ -10383,29 +10508,35 @@ export const getSuggestionTargets = onRequest(
           return;
         }
 
-        // Trois lectures par abonnement, toutes ponctuelles et parallèles :
-        // le profil public (affichage), sa galerie pour ce film (déjà vu ?)
-        // et la suggestion éventuellement déjà en attente. Aucune requête
-        // ne dépend du résultat d'une autre.
+        // Quatre lectures par abonnement, toutes ponctuelles et parallèles :
+        // le profil public (affichage), sa galerie pour ce film (déjà vu ?),
+        // la suggestion éventuellement en attente et la réponse déjà donnée.
+        // Aucune requête ne dépend du résultat d'une autre.
         const targets = await Promise.all(targetUids.map(async (targetUid) => {
-          const [profileSnap, gallerySnap, suggestionSnap] = await Promise.all([
+          const [
+            profileSnap, gallerySnap, suggestionSnap, answeredSnap,
+          ] = await Promise.all([
             db.collection('publicProfiles').doc(targetUid).get(),
             db.collection('users').doc(targetUid)
                 .collection('gallery').doc(itemId).get(),
             db.collection('users').doc(targetUid)
                 .collection('suggestions').doc(`${uid}_${itemId}`).get(),
+            recommendationLedger.line(db, uid, targetUid, itemId).ref.get(),
           ]);
 
           if (!profileSnap.exists) return null;
 
-          const suggestedAt = suggestionSnap.get('createdAt');
+          const answered = recommendationLedger.isRecent(
+              answeredSnap.get('at'));
+          const suggestedAt = suggestionSnap.get('createdAt') ??
+            (answered ? answeredSnap.get('at') : null);
           return {
             uid: targetUid,
             handle: profileSnap.get('handle') ?? null,
             displayName: profileSnap.get('displayName') ?? null,
             avatarURL: profileSnap.get('avatarURL') ?? null,
             alreadySeen: gallerySnap.exists,
-            alreadySuggested: suggestionSnap.exists,
+            alreadySuggested: suggestionSnap.exists || answered,
             suggestedAt: suggestedAt instanceof Timestamp ?
               suggestedAt.toDate().toISOString() : null,
           };
@@ -10468,18 +10599,25 @@ export const getFriendFilms = onRequest(
           return;
         }
 
-        const [mine, theirs, sent] = await Promise.all([
+        const [mine, theirs, sent, answered] = await Promise.all([
           filmsIn(userRef.collection('gallery')).select().get(),
           filmsIn(targetRef.collection('gallery')).select().get(),
           targetRef.collection('suggestions')
               .where('fromUid', '==', uid).select().get(),
+          userRef.collection(recommendationLedger.LEDGER_COLLECTION)
+              .where('uid', '==', targetUid).get(),
         ]);
         const own = new Set(mine.docs.map((doc) => doc.id));
         const prefix = `${uid}_`.length;
+        const suggested = new Set([
+          ...sent.docs.map((doc) => doc.id.slice(prefix)),
+          ...answered.docs
+              .filter((doc) => recommendationLedger.isRecent(doc.get('at')))
+              .map((doc) => String(doc.get('itemId'))),
+        ]);
         res.status(200).json({
           seen: theirs.docs.map((doc) => doc.id).filter((id) => own.has(id)),
-          suggested: sent.docs.map((doc) => doc.id.slice(prefix))
-              .filter((id) => own.has(id)),
+          suggested: [...suggested].filter((id) => own.has(id)),
         });
       } catch (error) {
         logger.error('getFriendFilms failed', {error});
@@ -11016,6 +11154,9 @@ export const blockUser = onRequest(
         await Promise.all([
           deletePendingSuggestions(db, uid, targetUid),
           deletePendingSuggestions(db, targetUid, uid),
+          // Leurs noms quittent aussi « Par X » dans la liste de l'autre.
+          recommendationLedger.detach(db, targetUid, uid),
+          recommendationLedger.detach(db, uid, targetUid),
         ]);
 
         res.status(200).json({ok: true});
@@ -11250,6 +11391,59 @@ function validTimeZone(raw: unknown): string | null {
 }
 
 /**
+ * Le fuseau de chaque compte : celui de l'appareil servi le plus récemment.
+ * @param {QueryDocumentSnapshot[]} devices Des appareils, `timeZone` et
+ *   `updatedAt` compris.
+ * @return {Map<string, string>} Par compte. Un compte sans appareil n'y est
+ *   pas.
+ */
+function timeZonesOf(devices: QueryDocumentSnapshot[]): Map<string, string> {
+  const latest = new Map<string, {at: number; timeZone: string}>();
+  for (const doc of devices) {
+    const uid = doc.ref.parent.parent?.id;
+    if (!uid) continue;
+    const at = millisOf(doc.get('updatedAt')) ?? 0;
+    if (at < (latest.get(uid)?.at ?? 0)) continue;
+    latest.set(uid, {at,
+      timeZone: validTimeZone(doc.get('timeZone')) ?? DEFAULT_DEVICE_TIMEZONE});
+  }
+  return new Map([...latest].map(([uid, {timeZone}]) => [uid, timeZone]));
+}
+
+/**
+ * L'heure et le jour de chacun, au passage d'une tâche qui tourne toutes les
+ * heures : une annonce de 18 h arrivait à midi à Montréal.
+ * @param {Firestore} db Firestore.
+ * @param {string} scheduleTime L'heure prévue du passage, pas celle d'un
+ *   nouvel essai après une panne.
+ * @return {Promise<Object>} `accounts`, les comptes qui ont un appareil, et
+ *   `clock`, qui rend `{day, hour}` pour un compte.
+ */
+async function localClocks(db: Firestore, scheduleTime: string): Promise<{
+  accounts: string[];
+  clock: (uid: string) => {day: string; hour: number};
+}> {
+  const devices = await db.collectionGroup('devices')
+      .select('timeZone', 'updatedAt').get();
+  const zones = timeZonesOf(devices.docs);
+  const planned = new Date(scheduleTime);
+  const now = Number.isNaN(planned.getTime()) ? new Date() : planned;
+  const read = new Map<string, {day: string; hour: number}>();
+  return {
+    accounts: [...zones.keys()],
+    clock: (uid) => {
+      const zone = zones.get(uid) ?? DEFAULT_DEVICE_TIMEZONE;
+      const known = read.get(zone);
+      if (known) return known;
+      const {day, minutes} = localClock(now, zone);
+      const fresh = {day, hour: Math.floor(minutes / 60)};
+      read.set(zone, fresh);
+      return fresh;
+    },
+  };
+}
+
+/**
  * Le jeton d'une requête d'appareil.
  * @param {unknown} raw Valeur reçue.
  * @return {string | null} Le jeton, ou `null` s'il est invalide.
@@ -11393,6 +11587,14 @@ type PushType =
   'suggestion' | 'suggestionAccepted' | 'recommendedSeen' | 'follower' |
   'watchlistExpiry' | 'artistRelease';
 
+/**
+ * Celles du réglage « Départs et sorties ». Les autres viennent des amis et
+ * suivent `social`. Les deux tenaient dans un seul réglage : couper ses amis
+ * privait aussi de l'annonce des films qui quittent la watchlist.
+ */
+const UPDATE_PUSHES: ReadonlySet<PushType> =
+  new Set(['watchlistExpiry', 'artistRelease']);
+
 /** Une notification, rédigée dans chacune des langues de l'app. */
 interface PushMessage {
   type: PushType;
@@ -11506,8 +11708,12 @@ async function deliverPush(uid: string, message: PushMessage): Promise<void> {
     ) : [],
     userRef.collection('devices').get(),
   ]);
-  // Absent vaut oui : seul un « non » explicite coupe.
-  if (prefSnap.get('social') === false) return;
+  // Absent vaut oui : seul un « non » explicite coupe. Qui avait tout coupé
+  // avant que le réglage se dédouble reste sans annonces.
+  const social = prefSnap.get('social');
+  const wanted = UPDATE_PUSHES.has(message.type) ?
+    prefSnap.get('updates') ?? social : social;
+  if (wanted === false) return;
   if (blockSnaps.some((snap) => snap.exists)) return;
 
   const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -11725,6 +11931,21 @@ async function notifySuggestionAccepted(
   } catch (error) {
     logger.warn('notifySuggestionAccepted failed', {error});
   }
+}
+
+/**
+ * N2 pour les recommandations réglées en rangeant le film depuis sa fiche,
+ * le deck ou une vidéo.
+ * @param {Firestore} db Firestore.
+ * @param {string} uid Celui qui a rangé le film.
+ * @param {pendingSuggestions.Pending[]} pending Les recommandations réglées.
+ * @return {Promise<void>}
+ */
+async function notifyAllAccepted(
+    db: Firestore, uid: string, pending: pendingSuggestions.Pending[],
+): Promise<void> {
+  await Promise.all(pending.map(({fromUid, title}) =>
+    notifySuggestionAccepted(db, fromUid, uid, title)));
 }
 
 /**
@@ -17139,32 +17360,43 @@ export const computeDailyMetrics = onSchedule(
  * Retire les titres arrivés au bout de leurs 90 jours et annonce ceux qui
  * partent dans trois jours ou moins.
  *
- * À 18 h : hors de la nuit des notifications, avant le choix du film du soir,
- * et une heure avant la question du lendemain que l'app programme à 19 h.
+ * À 18 h, à l'heure de chacun : hors de la nuit des notifications, avant le
+ * choix du film du soir, et une heure avant la question du lendemain que
+ * l'app programme à 19 h. La tâche passe donc toutes les heures, et ne traite
+ * que les comptes dont c'est le tour.
  */
+const WATCHLIST_NOTICE_HOUR = 18;
 export const expireWatchlists = onSchedule(
     {
-      schedule: 'every day 18:00',
+      schedule: '0 * * * *',
       timeZone: 'Europe/Paris',
       secrets: [tmdbApiKey],
       timeoutSeconds: 540,
       memory: '512MiB',
       retryCount: 2,
     },
-    async () => {
+    async (event) => {
+      const db = getAdmin().firestore();
+      const {accounts, clock} = await localClocks(db, event.scheduleTime);
+      const isTurn = (uid: string) =>
+        clock(uid).hour === WATCHLIST_NOTICE_HOUR;
+      // Un compte sans appareil suit l'heure de Paris : `clock('')`.
+      if (!isTurn('') && !accounts.some(isTurn)) return;
       const ctx = backgroundTMDB();
       const readSeason = async (tvId: number, season: number) =>
         series.summarizeSeason(
             (await tmdbGET(`/tv/${tvId}/season/${season}`, {}, ctx)).episodes,
             todayISO());
-      // Le temps d'écran ne vaut pas de priver la watchlist de son passage.
-      await watchTime.settleSeasons(
-          getAdmin().firestore(), readSeason, todayISO(),
-      ).then(
-          (seasons) => logger.info('settleSeasons done', seasons),
-          (error) => logger.error('settleSeasons failed', {error}),
-      );
-      const result = await watchlistExpiry.sweep(getAdmin().firestore(), {
+      // Une fois par jour, au passage de Paris. Le temps d'écran ne vaut pas
+      // de priver la watchlist de son passage.
+      if (isTurn('')) {
+        await watchTime.settleSeasons(db, readSeason, todayISO()).then(
+            (seasons) => logger.info('settleSeasons done', seasons),
+            (error) => logger.error('settleSeasons failed', {error}),
+        );
+      }
+      const result = await watchlistExpiry.sweep(db, {
+        isTurn,
         season: readSeason,
         announce: (uid, {count, text}) => notify(uid, {
           type: 'watchlistExpiry',
@@ -18295,20 +18527,26 @@ async function announceRelease(
  * Chaque matin : relit la filmographie des artistes présents dans au moins un
  * hall, et annonce les films qui sortent aujourd'hui en France.
  *
- * À 10 h, après la nuit des notifications et avant les films de
- * l'après-midi.
+ * À 10 h, à l'heure de chacun : après la nuit des notifications et avant les
+ * films de l'après-midi. La tâche passe toutes les heures et s'arrête aussitôt
+ * quand ce n'est le matin de personne.
  */
+const RELEASE_NOTICE_HOUR = 10;
 export const announceArtistReleases = onSchedule(
     {
-      schedule: 'every day 10:00',
+      schedule: '0 * * * *',
       timeZone: 'Europe/Paris',
       secrets: [tmdbApiKey],
       timeoutSeconds: 1800,
       memory: '512MiB',
       retryCount: 2,
     },
-    async () => {
+    async (event) => {
       const db = getAdmin().firestore();
+      const {accounts, clock} = await localClocks(db, event.scheduleTime);
+      const turn = new Set(accounts
+          .filter((uid) => clock(uid).hour === RELEASE_NOTICE_HOUR));
+      if (turn.size === 0) return;
       const halls = await db.collectionGroup('hallOfFame')
           .select('personId', 'addedAt', 'hidden').get();
       const fans = new Map<number, {uid: string; addedAt: number}[]>();
@@ -18316,12 +18554,12 @@ export const announceArtistReleases = onSchedule(
         const uid = doc.ref.parent.parent?.id;
         const personId = positiveInt(doc.get('personId'));
         if (!uid || personId === null || doc.get('hidden') === true) continue;
+        if (!turn.has(uid)) continue;
         const list = fans.get(personId) ?? [];
         list.push({uid, addedAt: millisOf(doc.get('addedAt')) ?? 0});
         fans.set(personId, list);
       }
 
-      const today = todayISO();
       const awaited: AwaitedRelease[] = [];
       await mapWithConcurrency(
           [...fans.keys()], ARTIST_CONCURRENCY, async (personId) => {
@@ -18329,8 +18567,9 @@ export const announceArtistReleases = onSchedule(
               // Relue même récente : la date d'un film bouge jusqu'au bout.
               const artist = await artistOf(db, personId, 0);
               for (const title of artist.titles) {
-                if (title.type !== 'movie' || title.date !== today) continue;
+                if (title.type !== 'movie') continue;
                 for (const fan of fans.get(personId) ?? []) {
+                  if (title.date !== clock(fan.uid).day) continue;
                   awaited.push({...fan, artist, title});
                 }
               }
@@ -18432,6 +18671,7 @@ const API_ROUTES: ReadonlyMap<
   ['getfollowsuggestions', getFollowSuggestions],
   ['getsuggestiontargets', getSuggestionTargets],
   ['listprofiles', listProfiles],
+  ['searchprofiles', searchProfiles],
   ['getblockedusers', getBlockedUsers],
   ['setmediastatus', setMediaStatus],
   ['setgallerylove', setGalleryLove],

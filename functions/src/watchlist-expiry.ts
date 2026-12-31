@@ -263,6 +263,8 @@ export interface SweepServices {
   season: (tvId: number, season: number) => Promise<SeasonSummary>;
   /** Envoie l'annonce. Ne lève pas. */
   announce: (uid: string, notice: LeavingNotice) => Promise<void>;
+  /** Est-ce l'heure de ce compte ? Absent, tous passent. */
+  isTurn?: (uid: string) => boolean;
 }
 
 /** Ce que la tâche du soir a fait, pour le journal. */
@@ -496,9 +498,9 @@ export async function sweep(
     if (page.size < PAGE_SIZE) break;
     last = page.docs[page.size - 1];
   }
-  result.accounts = byAccount.size;
-
-  const queue = [...byAccount.entries()];
+  const queue = [...byAccount.entries()]
+      .filter(([uid]) => services.isTurn?.(uid) ?? true);
+  result.accounts = queue.length;
   await Promise.all(Array.from({length: ACCOUNT_CONCURRENCY}, async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       const [uid, docs] = next;
