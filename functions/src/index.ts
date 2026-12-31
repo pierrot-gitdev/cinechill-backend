@@ -15113,12 +15113,15 @@ export const getCineMatchPicks = onRequest(
         const tweak = refines ? fiche.tweakKeyOf(body.tweak) : null;
         // La facette (« Tu veux retrouver quoi de Heat ? »), avec un film
         // choisi et sans second film : elle remplace son écran.
-        const facet = refines && secondId === null ?
-          facettes.facetKeyOf(body.facet) : null;
-        // « Un film comme… » en accepte plusieurs. Une app d'avant le 30
-        // décembre 2026 n'en envoie pas.
-        const facets = like ? facettes.facetKeysOf(body.facets) :
-          facet !== null ? [facet] : [];
+        // Une app d'avant janvier 2027 n'en envoie qu'une, dans `facet`.
+        const several = facettes.facetKeysOf(body.facets);
+        const single = facettes.facetKeyOf(body.facet);
+        const guided = !refines || secondId !== null ? [] :
+          several.length > 0 ? several : single !== null ? [single] : [];
+        const facet = guided[0] ?? null;
+        // « Un film comme… » en accepte plusieurs aussi. Une app d'avant le
+        // 30 décembre 2026 n'en envoie pas.
+        const facets = like ? several : guided;
         const situation = parseCineMatchSituation(body.situation);
         const replace = parsePicksReplace(body.replace);
         const request: PicksRequest = {
@@ -15144,6 +15147,7 @@ export const getCineMatchPicks = onRequest(
         const answers = {
           situation, anchorId, secondId, tweak, style, facet, engine: 'fiche',
           ...(like ? {mode: 'like', facets} : {}),
+          ...(guided.length > 1 ? {facets} : {}),
         };
         const eveningId = eveningIdOf(body.eveningId);
         const picksEvent = (
@@ -15231,11 +15235,11 @@ export const getCineMatchPicks = onRequest(
         const setup = withReplace(loaded);
         // La facette pèse dans les deux moteurs. Sans paquet de fiches, ou
         // sans fiche pour le film choisi, la soirée se classe comme avant.
-        if (facet !== null && anchorId !== null) {
+        if (guided.length > 0 && anchorId !== null) {
           const anchorFiche = pack?.get(anchorId) ?? null;
           if (pack && anchorFiche) {
-            request.facetBonus = (id) => facettes.singleFacetBonus(
-                pack.get(id) ?? null, anchorFiche, facet);
+            request.facetBonus = (id) => facettes.chosenFacetsBonus(
+                pack.get(id) ?? null, anchorFiche, guided);
           }
         }
         // Si la carte manque, le moteur fiche tient compte des réponses.

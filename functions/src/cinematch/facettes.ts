@@ -486,23 +486,25 @@ export function decodePack(raw: unknown): Map<number, FilmFiche> | null {
 }
 
 /**
- * Ce qu'une seule facette retenue ajoute à la note d'un candidat : la même
- * chose que `facetBonus`, sans index (une seule facette, portée ou non).
+ * Ce que les facettes retenues ajoutent à la note d'un candidat : la même
+ * chose que `facetBonus`, sans index. Chaque réponse compte autant : porter
+ * une facette sur deux vaut la moitié du bonus.
  * @param {?FilmFiche} candidate La fiche du candidat, s'il en a une.
  * @param {FilmFiche} anchor La fiche du film de départ.
- * @param {string} key La facette retenue.
+ * @param {string[]} keys Les facettes retenues, une au moins.
  * @param {FacetParams} params Réglages.
  * @return {number} Le bonus, à l'échelle de la carte.
  */
-export function singleFacetBonus(
-    candidate: FilmFiche | null, anchor: FilmFiche, key: string,
+export function chosenFacetsBonus(
+    candidate: FilmFiche | null, anchor: FilmFiche, keys: string[],
     params: FacetParams = DEFAULT_FACET_PARAMS,
 ): number {
-  if (candidate === null) return 0;
-  const carries = candidate.facettes.some((f) => facetKey(f) === key);
+  if (candidate === null || keys.length === 0) return 0;
+  const carried = new Set(candidate.facettes.map(facetKey));
+  const share = keys.filter((key) => carried.has(key)).length / keys.length;
   const evening =
     Math.max(0, eveningCloseness(candidate, anchor) - 0.75) / 0.25;
-  return params.weight * (carries ? 1 : 0) + params.measureWeight * evening;
+  return params.weight * share + params.measureWeight * evening;
 }
 
 /* --------------------------------------------------------------------- *
