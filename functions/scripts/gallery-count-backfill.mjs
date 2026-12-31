@@ -1,6 +1,6 @@
-// Écrit le nombre de films vus des profils restés à zéro : un pseudo pris
-// après avoir rangé ses films partait de 0, et les listes disaient « Aucun
-// film vu ». À lancer une fois, après le déploiement.
+// Recompte ce que chaque profil a vu : un par film, un par série. Le nombre ne
+// comptait que les films, et restait à zéro pour un pseudo pris après avoir
+// rangé ses films. À lancer une fois, après le déploiement.
 //
 // Depuis `functions/`, avec des identifiants par défaut de l'application
 // (`gcloud auth application-default login`) :
@@ -21,16 +21,20 @@ initializeApp(process.env.FIRESTORE_EMULATOR_HOST ?
 const db = getFirestore();
 
 const profiles = await db.collection('publicProfiles')
-    .where('galleryCount', '==', 0).get();
+    .select('galleryCount').get();
 let fixed = 0;
 for (const profile of profiles.docs) {
-  const films = await db.collection('users').doc(profile.id)
-      .collection('gallery').where('mediaType', '==', 'movie').count().get();
-  const galleryCount = films.data().count;
-  if (galleryCount === 0) continue;
+  const gallery = db.collection('users').doc(profile.id).collection('gallery');
+  const [films, seasons] = await Promise.all([
+    gallery.where('mediaType', '==', 'movie').count().get(),
+    gallery.where('mediaType', '==', 'tv').select('tmdbId').get(),
+  ]);
+  const galleryCount = films.data().count +
+    new Set(seasons.docs.map((doc) => doc.get('tmdbId'))).size;
+  if (profile.get('galleryCount') === galleryCount) continue;
   fixed++;
   if (WRITE) await profile.ref.update({galleryCount});
 }
 
-console.log(`${profiles.size} profils à zéro, ${fixed} à corriger` +
+console.log(`${profiles.size} profils, ${fixed} à corriger` +
   (WRITE ? ' : écrit.' : '. Relancer avec --write pour écrire.'));

@@ -415,6 +415,29 @@ function filmsIn(
 }
 
 /**
+ * Combien de titres une galerie contient : un par film, un par série, quel
+ * que soit le nombre de ses saisons. C'est le « Vus » de tous les écrans.
+ * @param {CollectionReference} gallery La galerie.
+ * @return {Promise<number>} Le compte.
+ */
+async function seenTitleCount(gallery: CollectionReference): Promise<number> {
+  const [films, seasons] = await Promise.all([
+    filmsIn(gallery).count().get(),
+    gallery.where('mediaType', '==', 'tv').select('tmdbId').get(),
+  ]);
+  return films.data().count + seriesCountOf(seasons.docs);
+}
+
+/**
+ * Le nombre de séries différentes parmi des saisons.
+ * @param {DocumentSnapshot[]} seasons Les saisons.
+ * @return {number} Le compte.
+ */
+function seriesCountOf(seasons: DocumentSnapshot[]): number {
+  return new Set(seasons.map((doc) => doc.get('tmdbId'))).size;
+}
+
+/**
  * La date du jour au format TMDB, `YYYY-MM-DD`.
  * @return {string} La date, en UTC.
  */
@@ -721,22 +744,16 @@ export const getMovieDetails = onRequest(
         // à l'autre, et servent aussi au filtre de `getPopularMovies`.
         const ctx = tmdb(req, res);
         const [detail, offers] = await Promise.all([
-          tmdbShared(`/movie/${id}`,
-              {append_to_response: 'credits,videos'}, ctx),
+          tmdbShared(`/movie/${id}`, {
+            append_to_response: 'credits,videos', ...videoLanguages(ctx),
+          }, ctx),
           // Sans ses plateformes, la fiche reste une fiche.
           tmdbShared(`/movie/${id}/watch/providers`, {}, ctx).catch(() => null),
         ]);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const data = detail as any;
 
-        const videos = Array.isArray(data.videos?.results) ?
-          data.videos.results : [];
-        const trailer = videos.find(
-            (v: {type?: string; site?: string}) =>
-              v.type === 'Trailer' && v.site === 'YouTube'
-        ) ?? videos.find((v: {site?: string}) => v.site === 'YouTube');
-        const trailerKey: string | null =
-          (trailer as {key?: string})?.key ?? null;
+        const trailerKey = trailerKeyFrom(data, ctx.language);
 
         const crew = Array.isArray(data.credits?.crew) ? data.credits.crew : [];
         const director: string | null =
@@ -825,6 +842,10 @@ export const getMovieDetails = onRequest(
           // Le nom date d'avant les autres pays : ce sont les offres du pays
           // de la requête.
           watch_providers_fr: providersFrom(offers, ctx.region),
+          rent_providers: rentalsFrom(offers, ctx.region),
+          // Faux quand TMDB n'a pas répondu : l'app ne dit alors pas que le
+          // film n'est nulle part.
+          offers_known: offers !== null,
         });
       } catch (error) {
         if (sendTMDBError(error, res)) return;
@@ -847,22 +868,62 @@ export const getMovieDetails = onRequest(
  * l'écriture d'une saison passent par la même clé de cache.
  */
 const TV_DETAIL_APPEND = 'aggregate_credits,videos,watch/providers';
+
+/**
+ * La demande d'une fiche de série. Une seule forme pour tous : l'adresse est
+ * la clé du cache.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Record<string, string>} Les paramètres.
+ */
+function tvDetailQuery(ctx: TMDBContext): Record<string, string> {
+  return {append_to_response: TV_DETAIL_APPEND, ...videoLanguages(ctx)};
+}
+
 /** Saisons enrichies en un seul appel, au plus. */
 const SEASONS_ENRICH_MAX = 30;
 
+/** Les langues des films les plus vus, hors français et anglais. */
+const VIDEO_LANGUAGES = [
+  'ja', 'ko', 'es', 'it', 'de', 'pt', 'hi', 'zh', 'da', 'sv', 'ru',
+];
+
 /**
- * La bande-annonce YouTube d'une fiche TMDB, comme pour un film.
- * @param {unknown} videos Champ `videos` de la fiche.
+ * Les langues de vidéo à demander avec une fiche. Sans ce paramètre, TMDB ne
+ * rend que celles de la langue de l'app, et un film peu connu n'avait pas de
+ * bande-annonce en français alors que l'originale existe.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Record<string, string>} Le paramètre, à joindre à la demande.
+ */
+function videoLanguages(ctx: TMDBContext): Record<string, string> {
+  const wanted = new Set(
+      [ctx.language.slice(0, 2), 'en', 'null', ...VIDEO_LANGUAGES]);
+  return {include_video_language: [...wanted].join(',')};
+}
+
+/**
+ * La bande-annonce YouTube d'une fiche TMDB, film ou série : dans la langue
+ * de l'app, sinon en anglais, sinon dans celle du film. Un extrait ne sert
+ * qu'à défaut de bande-annonce.
+ * @param {Record<string, unknown>} detail La fiche, `videos` compris.
+ * @param {string} language La langue de l'app, `fr-FR`.
  * @return {?string} Clé YouTube, ou null.
  */
-function trailerKeyFrom(videos: unknown): string | null {
-  const results = (videos as {results?: unknown})?.results;
+function trailerKeyFrom(
+    detail: Record<string, unknown>, language: string,
+): string | null {
+  const results = (detail.videos as {results?: unknown} | undefined)?.results;
   if (!Array.isArray(results)) return null;
-  const rows = results as {type?: string; site?: string; key?: string}[];
-  const trailer =
-    rows.find((v) => v.type === 'Trailer' && v.site === 'YouTube') ??
-    rows.find((v) => v.site === 'YouTube');
-  return typeof trailer?.key === 'string' ? trailer.key : null;
+  const rows = (results as {
+    type?: string; site?: string; key?: string; iso_639_1?: string | null;
+  }[]).filter((v) => v.site === 'YouTube' && typeof v.key === 'string');
+  const order = [language.slice(0, 2), 'en', detail.original_language];
+  const rank = (v: {type?: string; iso_639_1?: string | null}) => {
+    const at = order.indexOf(v.iso_639_1 ?? undefined);
+    return (v.type === 'Trailer' ? 0 : 10) + (at < 0 ? order.length : at);
+  };
+  // Tri stable : à égalité, l'ordre de TMDB reste.
+  rows.sort((a, b) => rank(a) - rank(b));
+  return rows[0]?.key ?? null;
 }
 
 /**
@@ -912,6 +973,20 @@ function providersFrom(
 }
 
 /**
+ * Les services où un titre se loue, sans ceux où il est déjà inclus.
+ * @param {unknown} providers Champ `watch/providers` de la fiche.
+ * @param {string} region Le pays, `FR`.
+ * @return {Record<string, unknown>[]} Les services.
+ */
+function rentalsFrom(
+    providers: unknown, region: string,
+): Record<string, unknown>[] {
+  const included = new Set(includedOffersOf(providers, region));
+  return providersFrom(providers, region, ['rent'])
+      .filter((p) => !included.has(Number(p.provider_id)));
+}
+
+/**
  * Un entier strictement positif, ou null.
  * @param {unknown} raw Valeur reçue.
  * @return {?number} L'entier, ou null.
@@ -955,7 +1030,7 @@ async function seasonFields(
     tvId: number, season: number, ctx: TMDBContext,
 ): Promise<SeasonFields> {
   const [seriesData, seasonData] = await Promise.all([
-    tmdbShared(`/tv/${tvId}`, {append_to_response: TV_DETAIL_APPEND}, ctx),
+    tmdbShared(`/tv/${tvId}`, tvDetailQuery(ctx), ctx),
     tmdbShared(`/tv/${tvId}/season/${season}`, {}, ctx),
   ]);
   const summary = series.summarizeSeason(seasonData.episodes, todayISO());
@@ -976,7 +1051,7 @@ async function seasonFields(
     airedEpisodes: summary.airedEpisodes,
     nextAirDate: summary.nextAirDate,
     providerIds: includedOffersOf(seriesData['watch/providers'], ctx.region),
-    trailerKey: trailerKeyFrom(seriesData.videos),
+    trailerKey: trailerKeyFrom(seriesData, ctx.language),
   };
 }
 
@@ -1076,8 +1151,7 @@ export const getTvDetails = onRequest(
         }
 
         const ctx = tmdb(req, res);
-        const data = await tmdbShared(
-            `/tv/${id}`, {append_to_response: TV_DETAIL_APPEND}, ctx);
+        const data = await tmdbShared(`/tv/${id}`, tvDetailQuery(ctx), ctx);
         const today = todayISO();
         const seasons = series.listSeasons(data.seasons);
         // `episode_run_time` seul. Le dernier épisode diffusé est le plus
@@ -1130,10 +1204,12 @@ export const getTvDetails = onRequest(
           episode_run_time: series.median(runtimes),
           seasons,
           aired_season_count: series.airedSeasonCount(seasons, today),
-          trailer_key: trailerKeyFrom(data.videos),
+          trailer_key: trailerKeyFrom(data, ctx.language),
           credits: {cast},
           watch_providers_fr:
             providersFrom(data['watch/providers'], ctx.region),
+          rent_providers: rentalsFrom(data['watch/providers'], ctx.region),
+          offers_known: true,
         });
       } catch (error) {
         if (sendTMDBError(error, res)) return;
@@ -1687,6 +1763,199 @@ async function handleRewatch(
   });
 }
 
+/** Ce qu'un geste sur la bibliothèque répond à l'app. */
+interface EntryReply {
+  code: number;
+  reply: Record<string, unknown>;
+}
+
+/**
+ * Range un titre : à voir, vu, ou nulle part. C'est le corps de
+ * `setMediaStatus`, que `setLibraryEntries` reprend pour chaque titre d'une
+ * sélection.
+ * @param {string} uid Le compte.
+ * @param {Record<string, unknown>} body La demande de l'app.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<EntryReply>} La réponse.
+ */
+async function applyMediaStatus(
+    uid: string, body: Record<string, unknown>, ctx: TMDBContext,
+): Promise<EntryReply> {
+  const status = body.status as MediaStatus | undefined;
+  const item = sanitizeMediaItem(body.item);
+
+  if (!status || !['toWatch', 'seen', 'none'].includes(status)) {
+    return {code: 400, reply: {error: 'invalid_status'}};
+  }
+  if (!item) {
+    return {code: 400, reply: {error: 'invalid_item'}};
+  }
+
+  // « Annuler » : le titre revient tel qu'il était, avec son ami, sa
+  // vidéo et son épisode. Sans rien à rendre, il se rajoute par le
+  // chemin habituel.
+  const isUndo = status === 'toWatch' && body.restore === true;
+  if (isUndo && await watchlistUndo.restore(
+      getAdmin().firestore().collection('users').doc(uid), item.id)) {
+    return {code: 200, reply: {ok: true}};
+  }
+
+  // « Garder 90 jours de plus » ne touche qu'à l'échéance : réécrire
+  // l'entrée perdrait sa date d'ajout, ses recommandeurs et ses vidéos.
+  // Une entrée qui vient de partir se recrée par le chemin habituel ;
+  // un film à revoir aussi, lui qui est toujours dans la galerie.
+  if (status === 'toWatch' && body.renew === true) {
+    const kept = await watchlistExpiry.renew(
+        getAdmin().firestore().collection('users').doc(uid), item.id);
+    const lapsedRewatch = kept === 'seen' && body.rewatch === true;
+    if (kept !== 'gone' && !lapsedRewatch) {
+      return {code: 200, reply: {ok: true, alreadySeen: kept === 'seen'}};
+    }
+  }
+
+  // Une série se range saison par saison, jamais entière : `tv-1399`
+  // seul est refusé, `tv-1399-s2` est accepté. Les champs de la saison
+  // viennent de TMDB, pas du client.
+  let seasonExtras: Record<string, unknown> = {};
+  if (item.mediaType === 'tv') {
+    const parsed = series.parseSeasonEntryId(item.id);
+    if (!parsed || parsed.tvId !== item.tmdbId) {
+      return {code: 400, reply: {error: 'invalid_season'}};
+    }
+    const fields = status === 'none' ? null :
+        await seasonFields(parsed.tvId, parsed.season, ctx)
+            .catch(() => null);
+    seasonExtras = seasonDocFields(parsed.season, fields, item);
+    const next = positiveInt(item.nextEpisode);
+    const episodes = fields?.episodes ?? 0;
+    if (status === 'toWatch' && next !== null &&
+        (episodes === 0 || next <= episodes)) {
+      seasonExtras.nextEpisode = next;
+    }
+  } else if (item.mediaType !== 'movie') {
+    return {code: 400, reply: {error: 'invalid_media_type'}};
+  }
+
+  const a = getAdmin();
+  const db = a.firestore();
+  const userRef = db.collection('users').doc(uid);
+  const watchlistRef = userRef.collection('watchlist').doc(item.id);
+  const galleryRef = userRef.collection('gallery').doc(item.id);
+
+  // L'écriture remplace le document : on relit d'abord ce que la
+  // Galerie sait déjà (coup de cœur, « pas aimé », pays d'origine
+  // enrichi, recommandeurs) pour ne pas l'effacer quand le film reste
+  // vu. La watchlist aussi : ses recommandeurs suivent le film en
+  // galerie, pour que la notification N3 parte maintenant et qu'un
+  // coup de cœur posé plus tard sache encore à qui la dire.
+  const [previousSnap, queuedSnap] = await Promise.all([
+    galleryRef.get(), watchlistRef.get(),
+  ]);
+
+  // Une saison vue ne repart pas « à voir » : l'écriture l'ôterait de
+  // la galerie avec son cœur et sa date. « Revoir » l'y laisse.
+  if (item.mediaType === 'tv' && status === 'toWatch' && !isUndo &&
+      body.rewatch !== true && previousSnap.exists) {
+    return {code: 200, reply: {ok: true, alreadySeen: true}};
+  }
+
+  const previousLovedAt = previousSnap.get('lovedAt');
+  const previousDislikedAt = previousSnap.get('dislikedAt');
+  const previousOrigin = previousSnap.get('originCountry');
+  // Ranger le film répond aux recommandations qui l'attendaient.
+  const pending = status === 'none' ? [] :
+      await pendingSuggestions.find(userRef, [item.id]);
+  const recommendedBy = mergeRecommenders(
+      previousSnap.get('recommendedBy'),
+      queuedSnap.get('recommendedBy'),
+      pending.map((row) => row.recommender),
+  );
+
+  // L'abandon : retirer de la file une saison commencée. Rien n'en
+  // reste dans la bibliothèque — on l'a décidé, un abandon n'est pas un
+  // souvenir — mais le moteur des séries s'en souvient comme d'un « pas
+  // pour moi ». Reprendre la série plus tard efface le signal. L'app
+  // pose la question, et `stopped: false` veut dire « je la retire
+  // seulement ». Une version qui ne la pose pas n'envoie rien.
+  const abandonsRef = userRef.collection('taste').doc('seriesAbandons');
+  let abandoned = false;
+  if (item.mediaType === 'tv' && status === 'none' &&
+      body.stopped !== false && !previousSnap.exists) {
+    const next = queuedSnap.get('nextEpisode');
+    abandoned = typeof next === 'number' && next >= 2;
+  }
+
+  if (await handleRewatch(userRef, item, status, {
+    rewatch: body.rewatch === true,
+    everywhere: body.everywhere === true,
+    season: seasonExtras,
+  })) {
+    return {code: 200, reply: {ok: true}};
+  }
+
+  const batch = db.batch();
+  if (abandoned) {
+    batch.set(abandonsRef, {
+      [String(item.tmdbId)]: Timestamp.now(),
+    }, {merge: true});
+  } else if (item.mediaType === 'tv' && status !== 'none') {
+    batch.set(abandonsRef, {
+      [String(item.tmdbId)]: FieldValue.delete(),
+    }, {merge: true});
+  }
+  batch.delete(watchlistRef);
+  batch.delete(galleryRef);
+  pendingSuggestions.settle(batch, userRef, pending);
+
+  const now = Timestamp.now();
+  if (status !== 'toWatch' && queuedSnap.exists) {
+    const kept = watchlistUndo.keep(
+        userRef, queuedSnap, status, previousSnap, now);
+    batch.set(kept.ref, kept.data);
+  }
+  const data = {
+    ...mediaEntryFields(item, now),
+    ...seasonExtras,
+  };
+
+  if (status === 'toWatch') {
+    // Le coup de cœur ne suit pas : il ne vit que sur un film de la
+    // Galerie, et « à voir » contredit « vu et adoré ». Choix assumé,
+    // le même que dans recordSwipes.
+    batch.set(watchlistRef, {
+      ...data, expiresAt: watchlistExpiry.deadlineFor(item, now),
+      ...(recommendedBy.length > 0 ? {recommendedBy} : {}),
+    });
+    // Le garder pour plus tard contredit « Ne plus me le proposer ».
+    batch.delete(userRef.collection(REFUSED_FOREVER).doc(
+        `${item.mediaType === 'tv' ? 'series' : 'film'}_${item.tmdbId}`));
+  } else if (status === 'seen') {
+    batch.set(galleryRef, {
+      ...data,
+      ...(previousLovedAt instanceof Timestamp ?
+          {lovedAt: previousLovedAt} : {}),
+      ...(previousDislikedAt instanceof Timestamp ?
+          {dislikedAt: previousDislikedAt} : {}),
+      ...(Array.isArray(previousOrigin) ?
+          {originCountry: previousOrigin} : {}),
+      ...keptViews(previousSnap),
+      ...(recommendedBy.length > 0 ? {recommendedBy} : {}),
+    });
+  }
+
+  await batch.commit();
+
+  // N3, à l'entrée en galerie seulement : reclasser un film déjà vu
+  // n'apprend rien de neuf à ceux qui l'avaient recommandé.
+  if (status === 'seen' && !previousSnap.exists &&
+      recommendedBy.length > 0) {
+    await notifyRecommenders(db, uid, item, recommendedBy, false);
+  }
+  if (status === 'toWatch') await notifyAllAccepted(db, uid, pending);
+
+  return {code: 200, reply: {ok: true}};
+}
+
 export const setMediaStatus = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public'},
     async (req: Request, res: Response) => {
@@ -1699,187 +1968,9 @@ export const setMediaStatus = onRequest(
         const uid = await verifyAuth(req, res);
         if (!uid) return;
 
-        const status = req.body?.status as MediaStatus | undefined;
-        const item = sanitizeMediaItem(req.body?.item);
-
-        if (!status || !['toWatch', 'seen', 'none'].includes(status)) {
-          res.status(400).json({error: 'invalid_status'});
-          return;
-        }
-        if (!item) {
-          res.status(400).json({error: 'invalid_item'});
-          return;
-        }
-
-        // « Annuler » : le titre revient tel qu'il était, avec son ami, sa
-        // vidéo et son épisode. Sans rien à rendre, il se rajoute par le
-        // chemin habituel.
-        const isUndo = status === 'toWatch' && req.body?.restore === true;
-        if (isUndo && await watchlistUndo.restore(
-            getAdmin().firestore().collection('users').doc(uid), item.id)) {
-          res.status(200).json({ok: true});
-          return;
-        }
-
-        // « Garder 90 jours de plus » ne touche qu'à l'échéance : réécrire
-        // l'entrée perdrait sa date d'ajout, ses recommandeurs et ses vidéos.
-        // Une entrée qui vient de partir se recrée par le chemin habituel ;
-        // un film à revoir aussi, lui qui est toujours dans la galerie.
-        if (status === 'toWatch' && req.body?.renew === true) {
-          const kept = await watchlistExpiry.renew(
-              getAdmin().firestore().collection('users').doc(uid), item.id);
-          const lapsedRewatch = kept === 'seen' && req.body?.rewatch === true;
-          if (kept !== 'gone' && !lapsedRewatch) {
-            res.status(200).json({ok: true, alreadySeen: kept === 'seen'});
-            return;
-          }
-        }
-
-        // Une série se range saison par saison, jamais entière : `tv-1399`
-        // seul est refusé, `tv-1399-s2` est accepté. Les champs de la saison
-        // viennent de TMDB, pas du client.
-        let seasonExtras: Record<string, unknown> = {};
-        if (item.mediaType === 'tv') {
-          const parsed = series.parseSeasonEntryId(item.id);
-          if (!parsed || parsed.tvId !== item.tmdbId) {
-            res.status(400).json({error: 'invalid_season'});
-            return;
-          }
-          const fields = status === 'none' ? null :
-            await seasonFields(parsed.tvId, parsed.season, tmdb(req, res))
-                .catch(() => null);
-          seasonExtras = seasonDocFields(parsed.season, fields, item);
-          const next = positiveInt(item.nextEpisode);
-          const episodes = fields?.episodes ?? 0;
-          if (status === 'toWatch' && next !== null &&
-            (episodes === 0 || next <= episodes)) {
-            seasonExtras.nextEpisode = next;
-          }
-        } else if (item.mediaType !== 'movie') {
-          res.status(400).json({error: 'invalid_media_type'});
-          return;
-        }
-
-        const a = getAdmin();
-        const db = a.firestore();
-        const userRef = db.collection('users').doc(uid);
-        const watchlistRef = userRef.collection('watchlist').doc(item.id);
-        const galleryRef = userRef.collection('gallery').doc(item.id);
-
-        // L'écriture remplace le document : on relit d'abord ce que la
-        // Galerie sait déjà (coup de cœur, « pas aimé », pays d'origine
-        // enrichi, recommandeurs) pour ne pas l'effacer quand le film reste
-        // vu. La watchlist aussi : ses recommandeurs suivent le film en
-        // galerie, pour que la notification N3 parte maintenant et qu'un
-        // coup de cœur posé plus tard sache encore à qui la dire.
-        const [previousSnap, queuedSnap] = await Promise.all([
-          galleryRef.get(), watchlistRef.get(),
-        ]);
-
-        // Une saison vue ne repart pas « à voir » : l'écriture l'ôterait de
-        // la galerie avec son cœur et sa date. « Revoir » l'y laisse.
-        if (item.mediaType === 'tv' && status === 'toWatch' && !isUndo &&
-          req.body?.rewatch !== true && previousSnap.exists) {
-          res.status(200).json({ok: true, alreadySeen: true});
-          return;
-        }
-
-        const previousLovedAt = previousSnap.get('lovedAt');
-        const previousDislikedAt = previousSnap.get('dislikedAt');
-        const previousOrigin = previousSnap.get('originCountry');
-        // Ranger le film répond aux recommandations qui l'attendaient.
-        const pending = status === 'none' ? [] :
-          await pendingSuggestions.find(userRef, [item.id]);
-        const recommendedBy = mergeRecommenders(
-            previousSnap.get('recommendedBy'),
-            queuedSnap.get('recommendedBy'),
-            pending.map((row) => row.recommender),
-        );
-
-        // L'abandon : retirer de la file une saison commencée. Rien n'en
-        // reste dans la bibliothèque — on l'a décidé, un abandon n'est pas un
-        // souvenir — mais le moteur des séries s'en souvient comme d'un « pas
-        // pour moi ». Reprendre la série plus tard efface le signal. L'app
-        // pose la question, et `stopped: false` veut dire « je la retire
-        // seulement ». Une version qui ne la pose pas n'envoie rien.
-        const abandonsRef = userRef.collection('taste').doc('seriesAbandons');
-        let abandoned = false;
-        if (item.mediaType === 'tv' && status === 'none' &&
-          req.body?.stopped !== false && !previousSnap.exists) {
-          const next = queuedSnap.get('nextEpisode');
-          abandoned = typeof next === 'number' && next >= 2;
-        }
-
-        if (await handleRewatch(userRef, item, status, {
-          rewatch: req.body?.rewatch === true,
-          everywhere: req.body?.everywhere === true,
-          season: seasonExtras,
-        })) {
-          res.status(200).json({ok: true});
-          return;
-        }
-
-        const batch = db.batch();
-        if (abandoned) {
-          batch.set(abandonsRef, {
-            [String(item.tmdbId)]: Timestamp.now(),
-          }, {merge: true});
-        } else if (item.mediaType === 'tv' && status !== 'none') {
-          batch.set(abandonsRef, {
-            [String(item.tmdbId)]: FieldValue.delete(),
-          }, {merge: true});
-        }
-        batch.delete(watchlistRef);
-        batch.delete(galleryRef);
-        pendingSuggestions.settle(batch, userRef, pending);
-
-        const now = Timestamp.now();
-        if (status !== 'toWatch' && queuedSnap.exists) {
-          const kept = watchlistUndo.keep(
-              userRef, queuedSnap, status, previousSnap, now);
-          batch.set(kept.ref, kept.data);
-        }
-        const data = {
-          ...mediaEntryFields(item, now),
-          ...seasonExtras,
-        };
-
-        if (status === 'toWatch') {
-          // Le coup de cœur ne suit pas : il ne vit que sur un film de la
-          // Galerie, et « à voir » contredit « vu et adoré ». Choix assumé,
-          // le même que dans recordSwipes.
-          batch.set(watchlistRef, {
-            ...data, expiresAt: watchlistExpiry.deadlineFor(item, now),
-            ...(recommendedBy.length > 0 ? {recommendedBy} : {}),
-          });
-          // Le garder pour plus tard contredit « Ne plus me le proposer ».
-          batch.delete(userRef.collection(REFUSED_FOREVER).doc(
-              `${item.mediaType === 'tv' ? 'series' : 'film'}_${item.tmdbId}`));
-        } else if (status === 'seen') {
-          batch.set(galleryRef, {
-            ...data,
-            ...(previousLovedAt instanceof Timestamp ?
-              {lovedAt: previousLovedAt} : {}),
-            ...(previousDislikedAt instanceof Timestamp ?
-              {dislikedAt: previousDislikedAt} : {}),
-            ...(Array.isArray(previousOrigin) ?
-              {originCountry: previousOrigin} : {}),
-            ...keptViews(previousSnap),
-            ...(recommendedBy.length > 0 ? {recommendedBy} : {}),
-          });
-        }
-
-        await batch.commit();
-
-        // N3, à l'entrée en galerie seulement : reclasser un film déjà vu
-        // n'apprend rien de neuf à ceux qui l'avaient recommandé.
-        if (status === 'seen' && !previousSnap.exists &&
-          recommendedBy.length > 0) {
-          await notifyRecommenders(db, uid, item, recommendedBy, false);
-        }
-        if (status === 'toWatch') await notifyAllAccepted(db, uid, pending);
-
-        res.status(200).json({ok: true});
+        const {code, reply} = await applyMediaStatus(
+            uid, (req.body ?? {}) as Record<string, unknown>, tmdb(req, res));
+        res.status(code).json(reply);
       } catch (error) {
         logger.error('setMediaStatus failed', {error});
         res.status(500).json({error: 'internal_error'});
@@ -1887,15 +1978,84 @@ export const setMediaStatus = onRequest(
     },
 );
 
+/** Ce que quelqu'un pense d'un film qu'il a vu. */
+type Opinion = 'loved' | 'disliked' | 'none';
+
 /**
- * Pose ou retire un coup de cœur sur un film de la Galerie.
- *
- * Le cœur est binaire, jamais une note : l'app a déjà refusé deux fois
- * l'échelle d'étoiles, et ce point d'entrée n'en rouvre pas la porte. Il
- * n'opère que sur un film déjà vu — aimer un film qu'on n'a pas dans sa
- * Galerie n'a pas de sens pour le profil, et le client n'a d'ailleurs aucun
- * chemin pour le demander.
+ * L'avis demandé. `loved` est la forme des versions qui ne connaissent que
+ * le cœur : le retirer n'y touche pas à « pas aimé ».
+ * @param {Record<string, unknown>} body La demande de l'app.
+ * @return {Opinion | 'unloved' | null} L'avis, null s'il est illisible.
  */
+function requestedOpinion(
+    body: Record<string, unknown>,
+): Opinion | 'unloved' | null {
+  if (body.opinion === 'loved' || body.opinion === 'disliked' ||
+    body.opinion === 'none') return body.opinion;
+  if (typeof body.loved !== 'boolean') return null;
+  return body.loved ? 'loved' : 'unloved';
+}
+
+/**
+ * Pose, change ou retire l'avis sur un titre de la Galerie.
+ *
+ * Trois valeurs, jamais une note : l'app a déjà refusé deux fois l'échelle
+ * d'étoiles, et ce point d'entrée n'en rouvre pas la porte. Il n'opère que
+ * sur un film déjà vu : l'app n'a aucun chemin pour le demander ailleurs.
+ *
+ * Le cœur et « pas aimé » se contredisent : le geste le plus récent gagne.
+ * Redire le même avis ne rajeunit pas sa date.
+ * @param {string} uid Le compte.
+ * @param {Record<string, unknown>} body La demande de l'app.
+ * @return {Promise<EntryReply>} La réponse.
+ */
+async function applyOpinion(
+    uid: string, body: Record<string, unknown>,
+): Promise<EntryReply> {
+  const itemId = typeof body.itemId === 'string' ? body.itemId : '';
+  const opinion = requestedOpinion(body);
+  if (!itemId || itemId.includes('/') || !opinion) {
+    return {code: 400, reply: {error: 'invalid_request'}};
+  }
+
+  const db = getAdmin().firestore();
+  const galleryRef = db.collection('users').doc(uid)
+      .collection('gallery').doc(itemId);
+  const snap = await galleryRef.get();
+  if (!snap.exists) return {code: 404, reply: {error: 'not_in_gallery'}};
+
+  const now = Timestamp.now();
+  const wasLoved = snap.get('lovedAt') instanceof Timestamp;
+  if (opinion === 'loved') {
+    if (!wasLoved) {
+      await galleryRef.update({lovedAt: now, dislikedAt: FieldValue.delete()});
+      // N3, variante « adoré », pour qui avait recommandé le film.
+      const title = snap.get('title');
+      const tmdbId = snap.get('tmdbId');
+      const mediaType = snap.get('mediaType');
+      if (typeof title === 'string' && typeof tmdbId === 'number' &&
+        typeof mediaType === 'string') {
+        await notifyRecommenders(db, uid, {
+          id: itemId, mediaType, tmdbId, title,
+          posterPath: snap.get('posterPath') ?? null,
+          releaseDate: snap.get('releaseDate') ?? null,
+        }, snap.get('recommendedBy'), true);
+      }
+    }
+  } else if (opinion === 'disliked') {
+    if (wasLoved || !(snap.get('dislikedAt') instanceof Timestamp)) {
+      await galleryRef.update({dislikedAt: now, lovedAt: FieldValue.delete()});
+    }
+  } else {
+    await galleryRef.update({
+      lovedAt: FieldValue.delete(),
+      ...(opinion === 'none' ? {dislikedAt: FieldValue.delete()} : {}),
+    });
+  }
+  return {code: 200, reply: {ok: true}};
+}
+
+/** Pose ou retire l'avis sur un titre de la Galerie. Voir `applyOpinion`. */
 export const setGalleryLove = onRequest(
     {invoker: 'public', timeoutSeconds: 20},
     async (req: Request, res: Response) => {
@@ -1907,55 +2067,68 @@ export const setGalleryLove = onRequest(
         const uid = await verifyAuth(req, res);
         if (!uid) return;
 
-        const body = (req.body ?? {}) as Record<string, unknown>;
-        const itemId = typeof body.itemId === 'string' ? body.itemId : '';
-        const loved = body.loved;
-        if (!itemId || typeof loved !== 'boolean') {
-          res.status(400).json({error: 'invalid_request'});
-          return;
-        }
-
-        const a = getAdmin();
-        const galleryRef = a.firestore()
-            .collection('users').doc(uid)
-            .collection('gallery').doc(itemId);
-        const snap = await galleryRef.get();
-        if (!snap.exists) {
-          res.status(404).json({error: 'not_in_gallery'});
-          return;
-        }
-
-        if (loved) {
-          // Re-poser un cœur déjà posé ne rajeunit pas le signal : la date
-          // d'origine reste.
-          // Le cœur contredit « pas aimé » : le geste le plus récent gagne.
-          if (!(snap.get('lovedAt') instanceof Timestamp)) {
-            await galleryRef.set(
-                {lovedAt: Timestamp.now(), dislikedAt: FieldValue.delete()},
-                {merge: true},
-            );
-            // N3, variante « adoré », pour qui avait recommandé le film.
-            const title = snap.get('title');
-            const tmdbId = snap.get('tmdbId');
-            const mediaType = snap.get('mediaType');
-            if (typeof title === 'string' && typeof tmdbId === 'number' &&
-              typeof mediaType === 'string') {
-              await notifyRecommenders(a.firestore(), uid, {
-                id: itemId, mediaType, tmdbId, title,
-                posterPath: snap.get('posterPath') ?? null,
-                releaseDate: snap.get('releaseDate') ?? null,
-              }, snap.get('recommendedBy'), true);
-            }
-          }
-        } else {
-          await galleryRef.set(
-              {lovedAt: FieldValue.delete()}, {merge: true},
-          );
-        }
-
-        res.status(200).json({ok: true});
+        const {code, reply} = await applyOpinion(
+            uid, (req.body ?? {}) as Record<string, unknown>);
+        res.status(code).json(reply);
       } catch (error) {
         logger.error('setGalleryLove failed', {error});
+        res.status(500).json({error: 'internal_error'});
+      }
+    },
+);
+
+/** Titres acceptés dans une même demande. L'app découpe au-delà. */
+const LIBRARY_ENTRIES_MAX = 100;
+/** Titres écrits à la fois. */
+const LIBRARY_ENTRIES_CONCURRENCY = 10;
+
+/**
+ * Applique un geste à toute une sélection de la watchlist ou de la galerie.
+ *
+ * Chaque entrée a la forme d'une demande à `setMediaStatus` (`status`) ou à
+ * `setGalleryLove` (`opinion`). La réponse nomme les titres qui n'ont pas pu
+ * être écrits : l'app les garde sélectionnés, et le reste est fait.
+ */
+export const setLibraryEntries = onRequest(
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 120},
+    async (req: Request, res: Response) => {
+      try {
+        if (req.method !== 'POST') {
+          res.status(405).json({error: 'method_not_allowed'});
+          return;
+        }
+        const uid = await verifyAuth(req, res);
+        if (!uid) return;
+
+        const raw: unknown = req.body?.entries;
+        if (!Array.isArray(raw) || raw.length === 0 ||
+          raw.length > LIBRARY_ENTRIES_MAX ||
+          raw.some((entry) => typeof entry !== 'object' || entry === null)) {
+          res.status(400).json({error: 'invalid_entries'});
+          return;
+        }
+        const entries = raw as Record<string, unknown>[];
+        const idOf = (entry: Record<string, unknown>) =>
+          entry.itemId ?? (entry.item as {id?: unknown} | undefined)?.id;
+
+        const ctx = tmdb(req, res);
+        const done = await mapWithConcurrency(
+            entries, LIBRARY_ENTRIES_CONCURRENCY, async (entry) => {
+              try {
+                const {code} = entry.status === undefined ?
+                  await applyOpinion(uid, entry) :
+                  await applyMediaStatus(uid, entry, ctx);
+                return code < 300;
+              } catch (error) {
+                logger.warn('setLibraryEntries: entry failed', {error});
+                return false;
+              }
+            });
+        res.status(200).json({
+          failed: entries.filter((_, index) => !done[index]).map(idOf),
+        });
+      } catch (error) {
+        logger.error('setLibraryEntries failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
     },
@@ -2295,6 +2468,7 @@ async function enrichCandidate(
     const detail = await tmdbGET(`/movie/${row.id}`, {
       append_to_response:
         'credits,videos,watch/providers,keywords,release_dates',
+      ...videoLanguages(ctx),
     }, ctx);
 
     const creditsCast = (detail.credits as {cast?: unknown} | undefined)?.cast;
@@ -2314,14 +2488,7 @@ async function enrichCandidate(
 
     const certification = certificationFrom(detail);
 
-    const videosResults =
-      (detail.videos as {results?: unknown} | undefined)?.results;
-    const videos = Array.isArray(videosResults) ?
-      (videosResults as {type?: string; site?: string; key?: string}[]) : [];
-    const trailer =
-      videos.find((v) => v.type === 'Trailer' && v.site === 'YouTube') ??
-      videos.find((v) => v.site === 'YouTube');
-    const trailerKey = trailer?.key ?? null;
+    const trailerKey = trailerKeyFrom(detail, ctx.language);
 
     // Le pays d'origine n'existe que sur la fiche détaillée : les endpoints de
     // liste de TMDB ne le renvoient pas du tout. C'est donc ici, et nulle part
@@ -5227,9 +5394,12 @@ function tvStatusOf(raw: unknown): TvMeta['status'] {
  * ramenés aux genres de films, pour que la fiche se compare à celles des
  * films.
  * @param {Record<string, unknown>} detail Fiche TMDB.
+ * @param {string} language Langue de la bande-annonce, `fr-FR`.
  * @return {TvMeta} La fiche normalisée.
  */
-function tvMetaFromDetail(detail: Record<string, unknown>): TvMeta {
+function tvMetaFromDetail(
+    detail: Record<string, unknown>, language: string,
+): TvMeta {
   const today = todayISO();
   const seasons = series.listSeasons(detail.seasons)
       .filter((s) => s.air_date !== null && s.air_date <= today);
@@ -5275,7 +5445,7 @@ function tvMetaFromDetail(detail: Record<string, unknown>): TvMeta {
     providerIds: includedOffersOf(detail['watch/providers'], DEFAULT_REGION),
     certification: typeof french?.rating === 'string' && french.rating ?
       french.rating : null,
-    trailerKey: trailerKeyFrom(detail.videos),
+    trailerKey: trailerKeyFrom(detail, language),
     fiche: fiche.ficheFromTvDetail(detail, genreIds),
   };
 }
@@ -5316,9 +5486,10 @@ async function loadTvMeta(
 
   await Promise.all(missing.slice(0, maxFetch).map(async (id) => {
     try {
-      const detail = await tmdbGET(
-          `/tv/${id}`, {append_to_response: TV_META_APPEND}, ctx);
-      const meta = tvMetaFromDetail(detail);
+      const detail = await tmdbGET(`/tv/${id}`, {
+        append_to_response: TV_META_APPEND, ...videoLanguages(ctx),
+      }, ctx);
+      const meta = tvMetaFromDetail(detail, ctx.language);
       out.set(id, meta);
       await db.collection('tvMeta').doc(String(id)).set({
         v: TV_META_VERSION,
@@ -6961,8 +7132,8 @@ async function mergeAccountData(
  *   les effacer suffit, le prochain appel les refait avec tous les films.
  *   Sans cela, les « films en commun » attendraient trois jours.
  * - `publicProfiles.galleryCount` n'est tenu que par `evaluateBadges`.
- *   On a le compte en main : on l'écrit tout de suite, aux mêmes
- *   conditions (profil existant seulement).
+ *   On l'écrit tout de suite, aux mêmes conditions (profil existant
+ *   seulement).
  *
  * Rien à faire pour le reste, qui se relit de la galerie : les badges sont
  * réévalués par l'app à l'ouverture suivante (ceux du téléphone déjà
@@ -6972,19 +7143,21 @@ async function mergeAccountData(
  * toutes les galeries à sa construction.
  * @param {Firestore} db Firestore.
  * @param {string} uid Le compte gardé.
- * @param {number} films Le nombre de films de sa galerie après la fusion.
  * @return {Promise<void>}
  */
 async function refreshDerivedAfterMerge(
-    db: Firestore, uid: string, films: number,
+    db: Firestore, uid: string,
 ): Promise<void> {
   const profileRef = db.collection('publicProfiles').doc(uid);
-  const profile = await profileRef.get();
+  const [profile, titles] = await Promise.all([
+    profileRef.get(),
+    seenTitleCount(db.collection('users').doc(uid).collection('gallery')),
+  ]);
   const batch = db.batch();
   batch.delete(db.collection('tasteIndex').doc(uid));
   batch.delete(db.collection('followSuggestionCache').doc(uid));
-  if (profile.exists && profile.get('galleryCount') !== films) {
-    batch.update(profileRef, {galleryCount: films});
+  if (profile.exists && profile.get('galleryCount') !== titles) {
+    batch.update(profileRef, {galleryCount: titles});
   }
   await batch.commit();
 }
@@ -7107,7 +7280,7 @@ const mergeAccount = onRequest(
 
         const written = await mergeAccountData(db, from, to);
         const toFilms = await galleryFilmCount(db, to);
-        await refreshDerivedAfterMerge(db, to, toFilms);
+        await refreshDerivedAfterMerge(db, to);
         await purgeAccount(from);
         logger.info('mergeAccount done', {from, to, written, toFilms});
         res.status(200).json({ok: true, toFilms});
@@ -7396,7 +7569,7 @@ async function withSeasonCounts(
     if (row.media_type !== 'tv') return row;
     try {
       const detail = await tmdbShared(
-          `/tv/${row.id}`, {append_to_response: TV_DETAIL_APPEND}, ctx,
+          `/tv/${row.id}`, tvDetailQuery(ctx), ctx,
       );
       return {
         ...row,
@@ -7689,6 +7862,10 @@ const SEARCH_TITLES_MAX = 20;
  * Le titre exact remonte en tête, le reste garde l'ordre de pertinence de
  * TMDB. Sans ce coup de pouce, « Alien » se perd derrière les suites plus
  * populaires dont le titre le contient.
+ *
+ * Avec `page`, films et séries sont lus à part, vingt de chaque, et
+ * `hasMore` dit s'il en reste. `format` demande la suite de l'un des deux.
+ * Sans `page`, une seule liste mêlée : la forme des versions d'avant.
  */
 export const searchTitles = onRequest(
     {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 30},
@@ -7710,6 +7887,30 @@ export const searchTitles = onRequest(
         }
 
         const ctx = tmdb(req, res);
+        // La suite d'une liste, format par format. La première page en porte
+        // deux : l'app devine d'après elles quel onglet montrer.
+        const page = positiveInt(req.body?.page);
+        const format = req.body?.format;
+        if (page !== null) {
+          const asked: titleSearch.TitleFormat[] =
+            format === 'movie' || format === 'tv' ? [format] : ['movie', 'tv'];
+          if (page > BROWSE_PAGE_MAX) {
+            res.status(400).json({error: 'invalid_request'});
+            return;
+          }
+          const lists = await Promise.all(asked.map((kind) =>
+            searchPage(kind, query, page, ctx)));
+          const found = await withSeasonCounts(
+              lists.flatMap((list) => list.rows), ctx);
+          res.status(200).json({
+            results: found.map(browseRowToJSON),
+            page,
+            hasMore: Object.fromEntries(
+                asked.map((kind, index) => [kind, lists[index].hasMore])),
+          });
+          return;
+        }
+
         const payload = await tmdbGET('/search/multi', {
           query,
           include_adult: 'false',
@@ -7912,6 +8113,32 @@ async function searchWithFilters(
     Number(normalizeSearchText(row.title ?? '') === typed);
   // Tri stable : à égalité, l'ordre de pertinence de TMDB reste.
   return [...kept].sort((a, b) => isExact(b) - isExact(a));
+}
+
+/**
+ * Une page de titres trouvés par leur nom, le titre exact en tête.
+ * @param {titleSearch.TitleFormat} format Film ou série.
+ * @param {string} query Titre tapé.
+ * @param {number} page Page demandée, à partir de 1.
+ * @param {TMDBContext} ctx Jeton et langue de la requête en cours.
+ * @return {Promise<BrowsePage>} La page.
+ */
+async function searchPage(
+    format: titleSearch.TitleFormat, query: string, page: number,
+    ctx: TMDBContext,
+): Promise<BrowsePage> {
+  const payload = await tmdbGET(`/search/${format}`, {
+    query, include_adult: 'false', page: String(page),
+  }, ctx);
+  const wanted = normalizeSearchText(query);
+  const isExact = (row: DiscoverRow) =>
+    Number(normalizeSearchText(row.title ?? '') === wanted);
+  return {
+    rows: browseRowsOf(payload, format)
+        .sort((a, b) => isExact(b) - isExact(a)),
+    total: Number(payload.total_results) || 0,
+    hasMore: page < Math.min(Number(payload.total_pages) || 0, BROWSE_PAGE_MAX),
+  };
 }
 
 /**
@@ -8442,6 +8669,17 @@ function countBy<T>(
 }
 
 /**
+ * Une liste écrite comme on la dit : « 1930, 1940 et 1950 ».
+ * @param {string[]} items Les éléments.
+ * @param {string} and Le mot qui précède le dernier.
+ * @return {string} La liste.
+ */
+function joined(items: string[], and: string): string {
+  if (items.length < 2) return items.join('');
+  return `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}`;
+}
+
+/**
  * Ce que raconte le détail d'un badge, dans chaque langue.
  *
  * Même parti que `GENRE_LABELS` et `REASON_LABELS` un peu plus haut, et pour la
@@ -8454,36 +8692,45 @@ function countBy<T>(
  * côté client ; elle coûte un aller-retour de conception pour cinq phrases.
  */
 const BADGE_DETAIL_LABELS: Record<string, {
-  missingDecades: (years: string) => string;
-  actionFilms: (genre: string) => string;
+  missingDecades: (years: number[]) => string;
   genresWithTen: (n: number) => string;
+  dayStreak: (n: number) => string;
   watchlistFloor: (peak: number) => string;
   watchlistLeft: (n: number) => string;
   bestCollection: (percent: number) => string;
 }> = {
   'fr-FR': {
-    missingDecades: (years) => `Il te manque les années ${years}.`,
-    actionFilms: (genre) => `Films d'${genre} dans ta galerie.`,
-    genresWithTen: (n) =>
-      `${n} genres comptent déjà au moins 10 films.`,
+    missingDecades: (years) =>
+      `Il te manque les années ${joined(years.map(String), 'et')}.`,
+    genresWithTen: (n) => n === 0 ?
+      'Aucun genre n\'a encore 10 films.' :
+      `${n} ${n > 1 ? 'genres ont' : 'genre a'} déjà 10 films ou plus.`,
+    dayStreak: (n) => n === 0 ?
+      'Ajoute un film chaque jour pour commencer.' :
+      `Ton record : ${n} jour${n > 1 ? 's' : ''} de suite.`,
     watchlistFloor: (peak) =>
-      `Ta watchlist doit d'abord atteindre 15 films (record : ${peak}).`,
+      'Ta watchlist doit d\'abord atteindre 15 films. ' +
+      `Ton record : ${peak}.`,
     watchlistLeft: (n) =>
-      `Il reste ${n} film${n > 1 ? 's' : ''} à voir.`,
+      `Il reste ${n} film${n > 1 ? 's' : ''} dans ta watchlist.`,
     bestCollection: (percent) =>
-      `Ta saga la plus avancée est complète à ${percent} %.`,
+      `Tu as vu ${percent} % de ta saga la plus avancée.`,
   },
   'en-US': {
-    missingDecades: (years) => `You are missing the ${years}.`,
-    actionFilms: (genre) => `${genre} movies in your gallery.`,
-    genresWithTen: (n) =>
-      `${n} genres already count at least 10 movies.`,
+    missingDecades: (years) =>
+      `You're missing the ${joined(years.map((y) => `${y}s`), 'and')}.`,
+    genresWithTen: (n) => n === 0 ?
+      'No genre has 10 movies yet.' :
+      `${n} ${n > 1 ? 'genres have' : 'genre has'} 10 movies or more.`,
+    dayStreak: (n) => n === 0 ?
+      'Add a movie every day to get started.' :
+      `Your best: ${n} ${n > 1 ? 'days' : 'day'} in a row.`,
     watchlistFloor: (peak) =>
-      `Your watchlist has to reach 15 movies first (best: ${peak}).`,
+      `Your watchlist has to reach 15 movies first. Your best: ${peak}.`,
     watchlistLeft: (n) =>
-      `${n} movie${n > 1 ? 's' : ''} left to watch.`,
+      `${n} movie${n > 1 ? 's' : ''} left on your watchlist.`,
     bestCollection: (percent) =>
-      `Your most advanced saga is ${percent}% complete.`,
+      `You've seen ${percent}% of your most advanced saga.`,
   },
 };
 
@@ -8508,7 +8755,6 @@ function computeBadgeStates(
 ): BadgeState[] {
   const say = BADGE_DETAIL_LABELS[language] ??
     BADGE_DETAIL_LABELS[DEFAULT_LANGUAGE];
-  const genreNames = GENRE_LABELS[language] ?? GENRE_LABELS[DEFAULT_LANGUAGE];
   const size = facts.length;
 
   const decades = new Set<number>();
@@ -8564,8 +8810,6 @@ function computeBadgeStates(
     1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020,
   ].filter((d) => !decades.has(d));
 
-  const actionName = genreNames[GENRE_ACTION] ?? 'Action';
-
   const rule = (
       id: string, current: number, target: number, detail: string | null = null,
   ): BadgeState => ({
@@ -8584,13 +8828,12 @@ function computeBadgeStates(
     rule('archaeologist', preSeventies, 25),
     rule('traveler', decades.size, 8,
       missingDecades.length > 0 && decades.size < 8 ?
-        say.missingDecades(missingDecades.slice(0, 3).join(', ')) : null),
-    rule('steel_heart', genreCounts.get(GENRE_ACTION) ?? 0, 75,
-        say.actionFilms(actionName.toLowerCase())),
+        say.missingDecades(missingDecades) : null),
+    rule('steel_heart', genreCounts.get(GENRE_ACTION) ?? 0, 75),
     rule('sleepless', genreCounts.get(27) ?? 0, 40),
     rule('panoramic', genresWithTen, 8, say.genresWithTen(genresWithTen)),
-    rule('marathon', streak, 7),
-    rule('ritual', streak, 60),
+    rule('marathon', streak, 7, say.dayStreak(streak)),
+    rule('ritual', streak, 60, say.dayStreak(streak)),
     rule('clean_list',
       watchlistPeak >= 15 && watchlistSize === 0 ? 1 : 0, 1,
       watchlistPeak < 15 ?
@@ -8696,7 +8939,7 @@ export const evaluateBadges = onRequest(
         const publicProfileRef = db.collection('publicProfiles').doc(uid);
         const [
           gallerySnap, watchlistSnap, swipeSnap, badgesSnap, stateSnap,
-          publicProfileSnap, devicesSnap,
+          publicProfileSnap, devicesSnap, seasonsSnap,
         ] = await Promise.all([
           filmsIn(userRef.collection('gallery')).get(),
           filmsIn(userRef.collection('watchlist')).get(),
@@ -8705,6 +8948,8 @@ export const evaluateBadges = onRequest(
           userRef.collection('preferences').doc('badgeState').get(),
           publicProfileRef.get(),
           userRef.collection('devices').select('timeZone', 'updatedAt').get(),
+          userRef.collection('gallery').where('mediaType', '==', 'tv')
+              .select('tmdbId').get(),
         ]);
         const timeZone = timeZonesOf(devicesSnap.docs).get(uid) ??
           DEFAULT_DEVICE_TIMEZONE;
@@ -8799,9 +9044,10 @@ export const evaluateBadges = onRequest(
         //
         // Conditionné à l'existence du profil : tout le monde n'a pas réservé
         // de pseudo, et un `set` créerait ici un profil fantôme sans identité.
+        const titles = gallerySnap.size + seriesCountOf(seasonsSnap.docs);
         if (publicProfileSnap.exists &&
-            publicProfileSnap.get('galleryCount') !== gallerySnap.size) {
-          batch.update(publicProfileRef, {galleryCount: gallerySnap.size});
+            publicProfileSnap.get('galleryCount') !== titles) {
+          batch.update(publicProfileRef, {galleryCount: titles});
           writes++;
         }
 
@@ -9115,11 +9361,11 @@ export const claimHandle = onRequest(
         // faire dans un bloc que Firestore peut rejouer plusieurs fois.
         // Les films sont déjà là quand on choisit son pseudo : sans ce compte,
         // les listes disaient « Aucun film vu » jusqu'au badge suivant.
-        const [authUser, avatarSnap, films] = await Promise.all([
+        const [authUser, avatarSnap, seenTitles] = await Promise.all([
           a.auth().getUser(uid),
           avatarRef(db.collection('users').doc(uid)).get(),
-          filmsIn(db.collection('users').doc(uid).collection('gallery'))
-              .count().get(),
+          seenTitleCount(
+              db.collection('users').doc(uid).collection('gallery')),
         ]);
         const pendingAvatar = typeof avatarSnap.get('url') === 'string' ?
           avatarSnap.get('url') as string : null;
@@ -9186,7 +9432,7 @@ export const claimHandle = onRequest(
               badgeSignature: null,
               followerCount: 0,
               followingCount: 0,
-              galleryCount: films.data().count,
+              galleryCount: seenTitles,
               handleChangeCount: 0,
               createdAt: now,
               updatedAt: now,
@@ -10852,7 +11098,7 @@ export const getPublicProfile = onRequest(
         const docs = gallerySnap.docs;
         // L'ADN et les affiches se lisent comme des goûts : un film « pas
         // aimé » n'y figure pas. Il reste compté dans `galleryCount`, qui dit
-        // combien de films ont été vus.
+        // combien de titres ont été vus, une série comptant pour un.
         const liked = docs
             .filter((doc) => !(doc.get('dislikedAt') instanceof Timestamp));
 
@@ -10920,7 +11166,9 @@ export const getPublicProfile = onRequest(
           badgeSignature: profileSnap.get('badgeSignature') ?? null,
           followerCount: profileSnap.get('followerCount') ?? 0,
           followingCount: profileSnap.get('followingCount') ?? 0,
-          galleryCount: docs.length,
+          galleryCount: docs.length + seriesCountOf(seasonSnap.docs),
+          // Ce que montre « Sa galerie », qui n'ouvre que sur des films.
+          filmCount: liked.length,
           genres,
           posters,
           topFilms,
@@ -18675,6 +18923,7 @@ const API_ROUTES: ReadonlyMap<
   ['getblockedusers', getBlockedUsers],
   ['setmediastatus', setMediaStatus],
   ['setgallerylove', setGalleryLove],
+  ['setlibraryentries', setLibraryEntries],
   ['setviewcount', setViewCount],
   ['setnextepisode', setNextEpisode],
   ['followuser', followUser],
