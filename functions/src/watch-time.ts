@@ -15,6 +15,10 @@
  * changée ici change aussi là-bas.
  */
 
+import type {
+  Firestore, QueryDocumentSnapshot, QuerySnapshot,
+} from 'firebase-admin/firestore';
+
 import * as series from './series';
 
 /** Les champs d'une entrée de galerie que ce calcul lit. */
@@ -222,4 +226,80 @@ export async function resolveRuntime(
     shared: episodeRuntime !== null && summary.episodes > 0 &&
       summary.airedEpisodes === summary.episodes,
   };
+}
+
+/** Entrées de galerie lues par page. */
+const SETTLE_PAGE = 300;
+/** Saisons demandées à TMDB en un passage : au-delà, le lendemain reprend. */
+const SETTLE_MAX_SEASONS = 400;
+
+/** Le bilan d'un passage. */
+export interface SettleResult {
+  read: number;
+  seasons: number;
+  settled: number;
+  failed: number;
+}
+
+/**
+ * Recompte les saisons rangées en galerie pendant leur diffusion, une fois
+ * qu'elles sont terminées.
+ *
+ * Rangée à quatre épisodes sur dix, une saison comptait quatre épisodes pour
+ * toujours. Tant qu'elle n'est pas finie, seule la date du prochain épisode
+ * avance : rien ne dit que la personne a vu la suite.
+ * @param {Firestore} db La base.
+ * @param {Function} read Lit une saison chez TMDB. Une panne lève.
+ * @param {string} today Date du jour, `YYYY-MM-DD`.
+ * @return {Promise<SettleResult>} Le bilan.
+ */
+export async function settleSeasons(
+    db: Firestore,
+    read: (tvId: number, season: number) => Promise<series.SeasonSummary>,
+    today: string,
+): Promise<SettleResult> {
+  const result = {read: 0, seasons: 0, settled: 0, failed: 0};
+  const query = db.collectionGroup('gallery')
+      .where('nextAirDate', '<=', today)
+      .orderBy('nextAirDate')
+      .limit(SETTLE_PAGE);
+  // La même saison est dans plusieurs galeries : TMDB n'est lu qu'une fois.
+  const known = new Map<string, series.SeasonSummary | null>();
+  let last: QueryDocumentSnapshot | null = null;
+  for (;;) {
+    const page: QuerySnapshot =
+      await (last ? query.startAfter(last) : query).get();
+    result.read += page.size;
+    for (const doc of page.docs) {
+      const entry = series.parseSeasonEntryId(doc.id);
+      if (!entry) continue;
+      if (!known.has(doc.id)) {
+        if (known.size >= SETTLE_MAX_SEASONS) return result;
+        known.set(doc.id, await read(entry.tvId, entry.season)
+            .catch(() => null));
+      }
+      const season = known.get(doc.id);
+      if (!season || season.episodes === 0) {
+        result.failed++;
+        continue;
+      }
+      const isOver = season.nextAirDate === null;
+      try {
+        await doc.ref.update({
+          nextAirDate: season.nextAirDate,
+          ...(isOver ? {
+            episodes: season.episodes, airedEpisodes: season.airedEpisodes,
+          } : {}),
+        });
+        if (isOver) result.settled++;
+      } catch (error) {
+        // 5 : NOT_FOUND. Retirée pendant le passage.
+        if ((error as {code?: unknown}).code !== 5) throw error;
+      }
+    }
+    if (page.size < SETTLE_PAGE) break;
+    last = page.docs[page.size - 1];
+  }
+  result.seasons = known.size;
+  return result;
 }

@@ -1013,6 +1013,45 @@ function seasonDocFields(
 }
 
 /**
+ * Range dans la watchlist ce que TMDB vient de dire de ses saisons.
+ *
+ * L'app lit ses entrées telles qu'elles sont écrites : sans cela, la fiche
+ * d'une série annonçait encore « épisode 4 le 3 janvier » la semaine d'après,
+ * alors que la watchlist, rafraîchie à part, proposait de le lancer.
+ * @param {string} uid Le compte.
+ * @param {object[]} seasons Les saisons relues.
+ * @return {Promise<void>}
+ */
+async function storeSeasonFacts(
+    uid: string,
+    seasons: {tvId: number; season: number; fields: SeasonFields}[],
+): Promise<void> {
+  if (seasons.length === 0) return;
+  const db = getAdmin().firestore();
+  const queue = db.collection('users').doc(uid).collection('watchlist');
+  const snaps = await db.getAll(...seasons.map((entry) =>
+    queue.doc(`tv-${entry.tvId}-s${entry.season}`)));
+  await Promise.all(snaps.map(async (snap, index) => {
+    if (!snap.exists) return;
+    const {episodes, episodeRuntime, airedEpisodes, nextAirDate} =
+      seasons[index].fields;
+    // Une saison vidée par TMDB ne retire rien à ce qu'on savait.
+    if (episodes === 0) return;
+    const fresh = {
+      episodes, airedEpisodes, nextAirDate,
+      ...(episodeRuntime !== null ? {episodeRuntime} : {}),
+    };
+    const isSame = Object.entries(fresh)
+        .every(([key, value]) => (snap.get(key) ?? null) === value);
+    if (isSame) return;
+    await snap.ref.update(fresh).catch((error) => {
+      // 5 : NOT_FOUND. Retirée pendant la lecture de TMDB.
+      if ((error as {code?: unknown}).code !== 5) throw error;
+    });
+  }));
+}
+
+/**
  * La fiche d'une série : le dossier de ses saisons.
  *
  * Même forme que la fiche film partout où c'est possible — casting,
@@ -1204,6 +1243,11 @@ export const enrichSeasons = onRequest(
         const settled = await Promise.allSettled(
             wanted.map((entry) => seasonFields(entry.tvId, entry.season, ctx)),
         );
+        // L'app a sa réponse même si le rangement échoue.
+        await storeSeasonFacts(uid, settled.flatMap((result, index) =>
+          result.status === 'fulfilled' ?
+            [{...wanted[index], fields: result.value}] : [],
+        )).catch((error) => logger.warn('season facts not stored', {error}));
         const seasons = settled.flatMap((result, index) => {
           if (result.status !== 'fulfilled') return [];
           const fields = result.value;
@@ -1236,7 +1280,7 @@ export const enrichSeasons = onRequest(
  * en la rangeant en galerie.
  */
 export const setNextEpisode = onRequest(
-    {invoker: 'public', timeoutSeconds: 20},
+    {secrets: [tmdbApiKey], invoker: 'public', timeoutSeconds: 20},
     async (req: Request, res: Response) => {
       try {
         if (req.method !== 'POST') {
@@ -1261,7 +1305,24 @@ export const setNextEpisode = onRequest(
           res.status(404).json({error: 'not_in_watchlist'});
           return;
         }
-        const episodes = snap.get('episodes');
+        // TMDB complète souvent une saison après coup : avant de refuser, on
+        // la relit. Un épisode pas encore sorti à l'écriture se relit aussi,
+        // et une panne n'empêche alors pas d'avancer.
+        let episodes = snap.get('episodes');
+        const isBeyond = typeof episodes === 'number' && episodes > 0 &&
+          next > episodes;
+        const aired = snap.get('airedEpisodes');
+        if (isBeyond || (typeof aired === 'number' && next > aired)) {
+          try {
+            const fields = await seasonFields(
+                parsed.tvId, parsed.season, tmdb(req, res));
+            await storeSeasonFacts(uid, [{...parsed, fields}]);
+            if (fields.episodes > 0) episodes = fields.episodes;
+          } catch (error) {
+            if (isBeyond) throw error;
+            logger.warn('setNextEpisode kept old facts', {error});
+          }
+        }
         if (typeof episodes === 'number' && episodes > 0 && next > episodes) {
           res.status(400).json({error: 'episode_out_of_range', episodes});
           return;
@@ -1277,6 +1338,7 @@ export const setNextEpisode = onRequest(
         }, {merge: true});
         res.status(200).json({ok: true});
       } catch (error) {
+        if (sendTMDBError(error, res)) return;
         logger.error('setNextEpisode failed', {error});
         res.status(500).json({error: 'internal_error'});
       }
@@ -8098,9 +8160,18 @@ export const addSharedToWatchlist = onRequest(
           } else {
             season = seasonOfEntry(item.id) ?? 1;
             while (seenSeasons.has(season)) season++;
+            // Une saison que TMDB ne connaît pas (404) n'existe pas. Une
+            // panne, elle, ne dit rien : la prendre pour une absence
+            // annonçait « Déjà vu ». La première saison, elle, se range sans
+            // attendre TMDB.
+            const isFirst = season === 1;
             const fields = await seasonFields(
                 item.tmdbId, season, tmdb(req, res),
-            ).catch(() => null);
+            ).catch((error) => {
+              if (isFirst || (error instanceof TMDBRequestError &&
+                error.status === 404)) return null;
+              throw error;
+            });
             // Toutes les saisons sorties sont vues : rien à mettre de côté.
             if (season > 1 && !fields?.episodes) {
               res.status(200).json({
@@ -17026,10 +17097,19 @@ export const expireWatchlists = onSchedule(
     },
     async () => {
       const ctx = backgroundTMDB();
-      const result = await watchlistExpiry.sweep(getAdmin().firestore(), {
-        season: async (tvId, season) => series.summarizeSeason(
+      const readSeason = async (tvId: number, season: number) =>
+        series.summarizeSeason(
             (await tmdbGET(`/tv/${tvId}/season/${season}`, {}, ctx)).episodes,
-            todayISO()),
+            todayISO());
+      // Le temps d'écran ne vaut pas de priver la watchlist de son passage.
+      await watchTime.settleSeasons(
+          getAdmin().firestore(), readSeason, todayISO(),
+      ).then(
+          (seasons) => logger.info('settleSeasons done', seasons),
+          (error) => logger.error('settleSeasons failed', {error}),
+      );
+      const result = await watchlistExpiry.sweep(getAdmin().firestore(), {
+        season: readSeason,
         announce: (uid, {count, text}) => notify(uid, {
           type: 'watchlistExpiry',
           fromUid: null,
