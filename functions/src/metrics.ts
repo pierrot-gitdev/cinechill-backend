@@ -193,15 +193,38 @@ export async function countVisit(
   });
 }
 
+/** Les documents qui datent l'ouverture de CinéMatch, un par format. */
+const OPENINGS = {films: 'cinematch', series: 'cinematchSeries'} as const;
+
+/**
+ * CinéMatch s'est-il déjà ouvert pour ce compte ?
+ *
+ * Une fois ouvert, il le reste : retirer un film ajouté par erreur refermait
+ * la porte à 49 films sur 50.
+ * @param {DocumentReference} userRef Le compte.
+ * @return {Promise<{films: boolean, series: boolean}>} Par format.
+ */
+export async function openedCineMatch(
+    userRef: DocumentReference,
+): Promise<{films: boolean; series: boolean}> {
+  const milestones = userRef.collection('milestones');
+  const [films, series] = await Promise.all([
+    milestones.doc(OPENINGS.films).get(),
+    milestones.doc(OPENINGS.series).get(),
+  ]);
+  return {films: films.exists, series: series.exists};
+}
+
 /**
  * Note, une seule fois, le jour où CinéMatch s'est ouvert pour ce compte.
  * @param {DocumentReference} userRef Le compte.
+ * @param {string} format Films ou séries.
  * @return {Promise<void>}
  */
 export async function markCineMatchOpen(
-    userRef: DocumentReference,
+    userRef: DocumentReference, format: keyof typeof OPENINGS,
 ): Promise<void> {
-  const ref = userRef.collection('milestones').doc('cinematch');
+  const ref = userRef.collection('milestones').doc(OPENINGS[format]);
   try {
     if (!(await ref.get()).exists) await ref.set({openedAt: Timestamp.now()});
   } catch (error) {

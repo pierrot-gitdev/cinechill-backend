@@ -1845,6 +1845,9 @@ export const setMediaStatus = onRequest(
           batch.set(watchlistRef, {
             ...data, expiresAt: watchlistExpiry.deadlineFor(item, now),
           });
+          // Le garder pour plus tard contredit « Ne plus me le proposer ».
+          batch.delete(userRef.collection(REFUSED_FOREVER).doc(
+              `${item.mediaType === 'tv' ? 'series' : 'film'}_${item.tmdbId}`));
         } else if (status === 'seen') {
           batch.set(galleryRef, {
             ...data,
@@ -2539,12 +2542,14 @@ interface DoorState {
 /**
  * Mesure l'état des quatre artéfacts sur la bibliothèque telle qu'elle est.
  * @param {QuerySnapshot} gallerySnap La Galerie.
- * @param {number} reviewed Films passés en revue dans les planches des
+ * @param {Set<number>} reviewed Films passés en revue dans les planches des
  *   déceptions.
+ * @param {boolean} opened CinéMatch s'est déjà ouvert : il le reste, même
+ *   si un film quitte la galerie (décision de Pierre du 31 décembre 2026).
  * @return {DoorState} La porte, artéfact par artéfact.
  */
 function doorStateFrom(
-    gallerySnap: QuerySnapshot, reviewed: number,
+    gallerySnap: QuerySnapshot, reviewed: Set<number>, opened: boolean,
 ): DoorState {
   const genres = new Set<number>();
   let lovedCount = 0;
@@ -2559,20 +2564,27 @@ function doorStateFrom(
     if (doc.get('lovedAt') instanceof Timestamp) lovedCount++;
   }
 
-  // Une galerie trop courte pour deux planches ne bloque pas : l'étape vaut
-  // ce qui reste à passer en revue.
-  const reviewable = reviewed + deceptionCandidates(gallerySnap.docs,
-      new Set()).length;
+  // Une galerie où presque tout est déjà jugé ne bloque pas : une fois
+  // pleine, l'étape vaut ce qui reste à passer en revue, et elle est finie
+  // quand la planche suivante serait vide. Avant, l'objectif reste entier :
+  // réduit dès le premier film, il se fêtait à un film puis se défaisait.
+  const left = deceptionsLeft(gallerySnap.docs, reviewed);
+  const isFull = gallerySnap.size >= DOOR_MEMOIRE_TARGET;
+  const deceptions = isFull ?
+    Math.min(DOOR_DECEPTIONS_TARGET, Math.max(1, reviewed.size + left)) :
+    DOOR_DECEPTIONS_TARGET;
   const artifact = (key: string, current: number, target: number) =>
     ({key, current, target, done: current >= target});
   const artifacts = [
     artifact('memoire', gallerySnap.size, DOOR_MEMOIRE_TARGET),
     artifact('eventail', genres.size, DOOR_EVENTAIL_TARGET),
     artifact('coeur', lovedCount, DOOR_COEUR_TARGET),
-    artifact('deceptions', reviewed,
-        Math.min(DOOR_DECEPTIONS_TARGET, Math.max(1, reviewable))),
+    artifact('deceptions',
+        isFull && left === 0 ?
+          Math.max(deceptions, reviewed.size) : reviewed.size,
+        deceptions),
   ];
-  return {unlocked: artifacts.every((a) => a.done), artifacts};
+  return {unlocked: opened || artifacts.every((a) => a.done), artifacts};
 }
 
 /**
@@ -2582,9 +2594,12 @@ function doorStateFrom(
  * Dark, c'est connaître Dark. Le Cœur compte des saisons, parce que c'est là
  * qu'il se pose.
  * @param {QuerySnapshot} tvGallerySnap Saisons vues.
+ * @param {boolean} opened CinéMatch des séries s'est déjà ouvert.
  * @return {DoorState} La Porte, au même format que celle des films.
  */
-function seriesDoorStateFrom(tvGallerySnap: QuerySnapshot): DoorState {
+function seriesDoorStateFrom(
+    tvGallerySnap: QuerySnapshot, opened: boolean,
+): DoorState {
   const seriesIds = new Set<number>();
   const genres = new Set<number>();
   let loved = 0;
@@ -2606,7 +2621,7 @@ function seriesDoorStateFrom(tvGallerySnap: QuerySnapshot): DoorState {
     artifact('eventail', genres.size, SERIES_DOOR_EVENTAIL_TARGET),
     artifact('coeur', loved, SERIES_DOOR_COEUR_TARGET),
   ];
-  return {unlocked: artifacts.every((a) => a.done), artifacts};
+  return {unlocked: opened || artifacts.every((a) => a.done), artifacts};
 }
 
 /**
@@ -2625,19 +2640,23 @@ export const getDoors = onRequest(
 
         const db = getAdmin().firestore();
         const userRef = db.collection('users').doc(uid);
-        const [gallerySnap, tvGallerySnap, deceptionsSnap] =
+        const [gallerySnap, tvGallerySnap, deceptionsSnap, opened] =
           await Promise.all([
             filmsIn(userRef.collection('gallery')).get(),
             userRef.collection('gallery').where('mediaType', '==', 'tv').get(),
             deceptionsRef(userRef).get(),
+            metrics.openedCineMatch(userRef),
           ]);
-        const reviewed = reviewedIdsOf(deceptionsSnap);
-        const door = doorStateFrom(gallerySnap, reviewed.size);
-        if (door.unlocked) await metrics.markCineMatchOpen(userRef);
-        res.status(200).json({
-          door,
-          series_door: seriesDoorStateFrom(tvGallerySnap),
-        });
+        const door = doorStateFrom(
+            gallerySnap, reviewedIdsOf(deceptionsSnap), opened.films);
+        const seriesDoor = seriesDoorStateFrom(tvGallerySnap, opened.series);
+        await Promise.all([
+          door.unlocked && !opened.films ?
+            metrics.markCineMatchOpen(userRef, 'films') : null,
+          seriesDoor.unlocked && !opened.series ?
+            metrics.markCineMatchOpen(userRef, 'series') : null,
+        ]);
+        res.status(200).json({door, series_door: seriesDoor});
       } catch (error) {
         logger.error('getDoors failed', {error});
         res.status(500).json({error: 'internal_error'});
@@ -2686,6 +2705,29 @@ function deceptionCandidates(
       !(doc.get('lovedAt') instanceof Timestamp) &&
       !(doc.get('dislikedAt') instanceof Timestamp);
   });
+}
+
+/**
+ * Combien de films une planche des déceptions pourrait encore montrer.
+ *
+ * Une saga dont un film est déjà adoré ou « Pas aimé » n'y passe pas (voir
+ * `composeTastePage`) : la compter laissait l'étape à 5 sur 10 devant une
+ * planche vide. Les sagas non rangées avec le film sont inconnues ici ;
+ * `getTasteGrid` les passe en revue quand la planche se vide.
+ * @param {QueryDocumentSnapshot[]} docs Les documents de la galerie.
+ * @param {Set<number>} reviewed Films déjà passés en revue.
+ * @return {number} Le nombre de films restants.
+ */
+function deceptionsLeft(
+    docs: QueryDocumentSnapshot[], reviewed: Set<number>,
+): number {
+  const answered = new Set(docs
+      .filter((doc) => doc.get('lovedAt') instanceof Timestamp ||
+        doc.get('dislikedAt') instanceof Timestamp)
+      .map((doc) => doc.get('collectionId'))
+      .filter((id) => typeof id === 'number'));
+  return deceptionCandidates(docs, reviewed)
+      .filter((doc) => !answered.has(doc.get('collectionId'))).length;
 }
 
 /** Ce qu'une planche de goût demande. */
@@ -2848,6 +2890,16 @@ export const getTasteGrid = onRequest(
         }
 
         const page = composeTastePage(ranked, sagaOf, answered);
+        // Plus rien à montrer, mais des films restent : leur saga a déjà sa
+        // réponse. Ils passent en revue, sinon l'étape n'arriverait jamais au
+        // bout.
+        if (kind === 'disliked' && page.length === 0 && candidates.length > 0) {
+          await deceptionsRef(userRef).set({
+            reviewed: FieldValue.arrayUnion(
+                ...candidates.map((doc) => Number(doc.get('tmdbId')))),
+            updatedAt: Timestamp.now(),
+          }, {merge: true});
+        }
         res.status(200).json({
           films: page.map((doc) => {
             const season = /-s(\d+)$/.exec(doc.id);
