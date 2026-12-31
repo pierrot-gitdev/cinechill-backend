@@ -3278,7 +3278,9 @@ export const recordSessionOutcome = onRequest(
                 {type: 'launch', id: tmdbId, rank: film?.rank ?? null},
                 {launchedIds: FieldValue.arrayUnion(tmdbId)}),
             // Une séance lancée compte une fois, même relancée.
-            metrics.countActivity(userRef, doc.get('launched') ? {} :
+            // `unlaunchedAt` : déjà comptée avant « Choisir un autre film ».
+            metrics.countActivity(userRef,
+              doc.get('launched') || doc.get('unlaunchedAt') ? {} :
               doc.get('kind') === 'daily' ?
                 {dailyLaunches: 1} : {launches: 1}),
             countEveningWin(userRef, format, eveningId),
@@ -3287,6 +3289,28 @@ export const recordSessionOutcome = onRequest(
           // de « montré et lancé » : un film lancé garde le repos court.
           await userRef.collection(store.exposure).doc(String(tmdbId))
               .set({tmdbId, chosenAt: launchedAt}, {merge: true});
+          res.status(200).json({ok: true});
+          return;
+        }
+
+        // « Choisir un autre film », après « Je le regarde » : le lancement
+        // n'a pas eu lieu. La séance oublie son film, le film retrouve le
+        // repos d'un titre montré et laissé, et l'avis du lendemain ne se
+        // rattache plus à cette soirée.
+        if (body.kind === 'unlaunch') {
+          const doc = historySnap.docs.find((d) =>
+            Number(d.get('launched')?.tmdbId) === tmdbId);
+          await Promise.all([
+            doc?.ref.set({
+              launched: FieldValue.delete(),
+              unlaunchedAt: Timestamp.now(),
+            }, {merge: true}),
+            journalEvening(userRef, format, eveningId,
+                {type: 'unlaunch', id: tmdbId},
+                {launchedIds: FieldValue.arrayRemove(tmdbId)}),
+            userRef.collection(store.exposure).doc(String(tmdbId))
+                .set({chosenAt: FieldValue.delete()}, {merge: true}),
+          ]);
           res.status(200).json({ok: true});
           return;
         }
@@ -7241,8 +7265,9 @@ async function anonymousSource(
  * `Authorization: Bearer <jeton du compte gardé>` ; corps
  * `{fromIdToken, commit}`, `fromIdToken` étant le jeton du compte anonyme.
  *
- * - `commit: false` : `{fromFilms, toFilms}`, les films de chaque galerie,
- *   pour que l'app dise ce qui va se passer avant de le faire.
+ * - `commit: false` : `{fromFilms, toFilms, fromSeries, toSeries,
+ *   fromHandle, fromFollowers}`, ce que contient chaque galerie et le profil
+ *   public qui disparaîtra, pour que l'app dise ce qui va se passer avant.
  * - `commit: true` : recopie (`mergeAccountData`), remet les caches
  *   d'aplomb, efface le compte anonyme (`purgeAccount`), puis
  *   `{ok: true, toFilms}`.
@@ -7282,10 +7307,24 @@ const mergeAccount = onRequest(
 
         const db = getAdmin().firestore();
         if (body.commit !== true) {
-          const [fromFilms, toFilms] = await Promise.all([
-            galleryFilmCount(db, from), galleryFilmCount(db, to),
-          ]);
-          res.status(200).json({fromFilms, toFilms});
+          const galleryOf = (uid: string) =>
+            db.collection('users').doc(uid).collection('gallery');
+          const [fromFilms, toFilms, fromAll, toAll, profile] =
+            await Promise.all([
+              galleryFilmCount(db, from), galleryFilmCount(db, to),
+              seenTitleCount(galleryOf(from)), seenTitleCount(galleryOf(to)),
+              db.collection('publicProfiles').doc(from).get(),
+            ]);
+          const handle = profile.get('handle');
+          const followers = Number(profile.get('followerCount'));
+          res.status(200).json({
+            fromFilms, toFilms,
+            fromSeries: Math.max(0, fromAll - fromFilms),
+            toSeries: Math.max(0, toAll - toFilms),
+            // Le profil public du téléphone ne suit pas : l'app le dit avant.
+            fromHandle: typeof handle === 'string' && handle ? handle : null,
+            fromFollowers: followers > 0 ? followers : 0,
+          });
           return;
         }
 
