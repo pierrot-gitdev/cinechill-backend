@@ -5,6 +5,8 @@ require('./paths.cjs');
 const {W, I, facetText, mean, fs} = require('./ana.cjs');
 const {rng, shuffle, pick} = require('./personas.cjs');
 
+const FORMAT = process.env.SIM_FORMAT === 'series' ? 'series' : 'film';
+const KIND = FORMAT === 'film' ? 'film' : 'série';
 const [, , tag, count, ...names] = process.argv;
 const random = rng(777);
 const lists = names.map(
@@ -12,20 +14,20 @@ const lists = names.map(
     new Map(JSON.parse(fs.readFileSync(`out/served-${name}.json`, 'utf8')).map((e) => [e.p, e])),
 );
 const title = (id) => {
-  const original = W.movies.get(id).oo;
-  const film = I('film', id);
+  const original = FORMAT === 'film' ? W.movies.get(id).oo : W.tv.get(id).on;
+  const film = I(FORMAT, id);
   return `${film.t}${original && original !== film.t ? ` [${original}]` : ''} (${film.y})`;
 };
 const TWEAKS = {
-  lighter: 'un film plus léger que le film de départ',
-  darker: 'un film plus sombre que le film de départ',
-  recent: 'un film plus récent que le film de départ',
-  lesser: 'un film moins connu que le film de départ',
+  lighter: 'un titre plus léger que celui de départ',
+  darker: 'un titre plus sombre que celui de départ',
+  recent: 'un titre plus récent que celui de départ',
+  lesser: 'un titre moins connu que celui de départ',
 };
-const popular = [...W.carte.films]
-  .sort((a, b) => b.voteCount - a.voteCount)
-  .slice(0, 4000)
-  .map((film) => film.id);
+const all = FORMAT === 'film' ? W.carte.films.map((film) => film.id) : [...W.tv.keys()];
+const popular = all
+  .sort((a, b) => I(FORMAT, b).vc - I(FORMAT, a).vc)
+  .slice(0, FORMAT === 'film' ? 4000 : 1500);
 
 // Une demande n'est comparable que si toutes les versions ont reçu la même.
 const same = [...lists[0].values()].filter((e) =>
@@ -48,7 +50,7 @@ const events = shuffle(random, same)
     // Un film au hasard du même genre, ou de n'importe quel genre quand aucun
     // film connu n'a celui du départ.
     const others = popular.filter((id) => id !== e.anchorId && !servedBy.flat().includes(id));
-    const alike = others.filter((id) => I('film', id).g[0] === I('film', e.anchorId).g[0]);
+    const alike = others.filter((id) => I(FORMAT, id).g[0] === I(FORMAT, e.anchorId).g[0]);
     const stray = pick(random, alike.length > 0 ? alike : others);
     const ids = [...new Set([...servedBy.flat(), stray])];
     return {
@@ -71,11 +73,11 @@ for (let i = 0; i < events.length; i += BATCH) {
   const txt = part
     .map((e, j) =>
       [
-        `### ${j + 1}. FILM de départ : ${title(e.anchorId)}`,
+        `### ${j + 1}. ${KIND.toUpperCase()} de départ : ${title(e.anchorId)}`,
         ...(e.loved
           ? [
               `Ses autres coups de cœur : ${shuffle(rng(e.p), e.loved).slice(0, 8).map(title).join(' ; ')}`,
-              'Note la parenté avec le film de départ. Envie : un film qui va aussi bien avec ses autres coups de cœur',
+              'Note la parenté avec le titre de départ. Envie : un titre qui va aussi bien avec ses autres coups de cœur',
             ]
           : e.facets.length === 0 && !e.tweak
             ? []

@@ -656,6 +656,27 @@ export interface RefineOptions {
   tweak?: TweakKey | null;
   /** Vrai en mode `like` : la ressemblance au film choisi, sans le goût. */
   like?: boolean;
+  /**
+   * La ressemblance apprise (`series-table.ts`), quand les deux titres
+   * comparés y sont. Elle remplace celle des fiches TMDB.
+   */
+  learned?: LearnedLikeness | null;
+  /**
+   * « Plus léger » ou « Plus sombre » d'après les fiches écrites : de combien
+   * un candidat va dans le sens demandé, −∞ sans fiche. Absent, le ton se lit
+   * dans les genres de TMDB.
+   */
+  toneGap?: ((id: number) => number) | null;
+}
+/** L'écart de ton à partir duquel l'avance de la retouche est entière. */
+export const TONE_FULL_GAP = 3;
+
+/** Ce que la ressemblance apprise sait d'un candidat. */
+export interface LearnedLikeness {
+  /** Sa ressemblance au titre choisi. */
+  toAnchor: (id: number) => number;
+  /** Aux coups de cœur ; null sans coup de cœur connu. */
+  toLoved: ((id: number) => number) | null;
 }
 
 export interface RankedPick {
@@ -700,6 +721,15 @@ const SHARES_WITHOUT_ANCHOR = {anchor: 0, taste: 0.6, reception: 0.4};
  * types et emportait la proposition, même loin du film choisi.
  */
 const TERM_CLAMP = 2;
+/**
+ * Les parts avec la ressemblance apprise, qui s'ajoute telle quelle : elle
+ * s'étale d'environ un point parmi les candidats. Choisies le 1er janvier
+ * 2027 sur 180 demandes jugées à l'aveugle : à 0,5 de goût, 59 % des séries
+ * vont avec les autres coups de cœur, contre 47 % avant, sans rien perdre sur
+ * la ressemblance ; à 1, 66 %, mais quatre points de bonnes séries en moins.
+ */
+const SHARES_LEARNED = {anchor: 1, taste: 0.5, reception: 0.2};
+const SHARES_LEARNED_LIKE = {anchor: 2, taste: 0, reception: 0.15};
 const SHARES_RECEPTION_ONLY = {anchor: 0, taste: 0, reception: 1};
 
 /**
@@ -752,7 +782,10 @@ export function rankPicks(
     comparer: FicheComparer,
     refine: RefineOptions = {},
 ): RankedPick[] {
-  const shares = anchor ? refine.like ? SHARES_LIKE : SHARES_WITH_ANCHOR :
+  const learned = anchor ? refine.learned ?? null : null;
+  const shares = learned ?
+    refine.like ? SHARES_LEARNED_LIKE : SHARES_LEARNED :
+    anchor ? refine.like ? SHARES_LIKE : SHARES_WITH_ANCHOR :
     loved.length > 0 ? SHARES_WITHOUT_ANCHOR : SHARES_RECEPTION_ONLY;
   const second = anchor ? refine.second ?? null : null;
   const tweak = anchor ? refine.tweak ?? null : null;
@@ -762,11 +795,14 @@ export function rankPicks(
     return second ?
       pairSimilarity(first, comparer.similarity(second, c.fiche)) : first;
   });
-  const rawTaste = candidates.map((c) => tasteOf(c.fiche, loved, comparer));
+  const rawTaste = candidates.map((c) => !learned ?
+    tasteOf(c.fiche, loved, comparer) : learned.toLoved?.(c.fiche.id) ?? 0);
   const rawReception = candidates.map((c) => receptionOf(c.fiche));
   const clamp = (v: number): number =>
     Math.max(-TERM_CLAMP, Math.min(TERM_CLAMP, v));
-  const zAnchor = standardize(rawAnchor);
+  const zAnchor = learned ?
+    candidates.map((c) => learned.toAnchor(c.fiche.id)) :
+    standardize(rawAnchor);
   const zTaste = standardize(rawTaste).map(clamp);
   const zReception = standardize(rawReception).map(clamp);
 
@@ -778,7 +814,10 @@ export function rankPicks(
       reception: shares.reception * zReception[i],
       listed: c.listed ? LISTED_BONUS : 0,
       shift: c.shift,
-      tweak: anchor && tweak ? tweakShift(c.fiche, anchor, tweak) : 0,
+      tweak: !anchor || !tweak ? 0 : refine.toneGap ?
+        TWEAK_WEIGHT * Math.max(0, Math.min(1,
+            refine.toneGap(c.fiche.id) / TONE_FULL_GAP)) :
+        tweakShift(c.fiche, anchor, tweak),
     };
     const score = terms.anchor + terms.taste + terms.reception +
       terms.listed + terms.shift + terms.tweak;

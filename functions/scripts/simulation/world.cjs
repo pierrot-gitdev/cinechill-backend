@@ -344,6 +344,21 @@ dyn.push((p) =>
     ? {updatedAt: Timestamp.fromMillis(Date.now()), byProvider: JSON.stringify(by)}
     : undefined,
 );
+// La table des séries, comme la tâche du lundi l'écrit. SIM_NO_TABLE l'enlève.
+if (existsSync(LIB + '/cinematch/series-table.js') && !process.env.SIM_NO_TABLE) {
+  const S = require(LIB + '/cinematch/series-table.js');
+  const rows = [...tv.values()].map((t) =>
+    S.seriesRowOf(
+      {
+        ...t.d,
+        keywords: {results: t.d.kw.map((id) => ({id}))},
+        recommendations: {results: t.rec.map((id) => ({id}))},
+      },
+      V.normalizeTvGenres(t.d.genres),
+    ),
+  );
+  put('seriesTable/current', S.encodeSeriesTable(rows));
+}
 const sheetCache = new Map();
 dyn.push((p) => {
   if (p.startsWith('filmAxes/')) {
@@ -534,6 +549,7 @@ function serve(url) {
         ...t.d,
         name: t.name,
         keywords: {results: t.d.kw.map((id) => ({id}))},
+        recommendations: rs(t.rec),
         'watch/providers': {results: {FR: t.fr ?? undefined}},
         content_ratings: t.cr,
         videos: {results: []},

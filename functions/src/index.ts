@@ -40,6 +40,7 @@ import * as watchTime from './watch-time';
 import * as sharedLink from './shared-link';
 import * as titleSearch from './title-search';
 import * as seriesOffers from './series-offers';
+import * as seriesTable from './cinematch/series-table';
 import * as recommendationLedger from './recommendation-ledger';
 import * as pendingSuggestions from './pending-suggestions';
 import * as watchlistUndo from './watchlist-undo';
@@ -13154,6 +13155,23 @@ function gravityOf(fiche: facettes.FilmFiche): number {
 }
 
 /**
+ * Les retouches qui ont un sens pour ce titre. Le ton se lit dans la fiche
+ * écrite, comme dans la retouche elle-même ; sans elle, dans les genres.
+ * @param {fiche.Fiche} anchor Le titre choisi.
+ * @param {?facettes.FilmFiche} sheet Sa fiche écrite.
+ * @return {fiche.TweakKey[]} Les retouches, dans l'ordre d'affichage.
+ */
+function sensibleTweaks(
+    anchor: fiche.Fiche, sheet: facettes.FilmFiche | null,
+): fiche.TweakKey[] {
+  const sensible = fiche.availableTweaks(anchor, new Date().getFullYear());
+  return !sheet ? sensible : fiche.TWEAKS.filter((tweak) =>
+    tweak === 'lighter' ? gravityOf(sheet) >= LIGHTER_FROM :
+      tweak === 'darker' ? gravityOf(sheet) <= DARKER_UNTIL :
+        sensible.includes(tweak));
+}
+
+/**
  * Ce que les refus motivés de la soirée écartent, lus dans son journal : un
  * genre, une durée, un ton. Les raisons ne valent que pour la soirée : demain,
  * l'envie aura changé. Un film refusé hors de la carte ne dit ni son genre ni
@@ -14034,6 +14052,10 @@ const PICK_LIKENESS_SHARE = 0.5;
  * mais les séries proches s'effacent (`series-check.mjs --question`).
  */
 const SERIES_WANTED_WEIGHT = 2;
+/** La même avec la ressemblance apprise, qui s'étale davantage. */
+const SERIES_LEARNED_WANTED_WEIGHT = 3;
+/** Les coups de cœur les plus proches qui disent si une série plaira. */
+const SERIES_LOVED_NEIGHBORS = 3;
 /** En deçà, un film n'est pas un long métrage de soirée. */
 const PICK_MIN_FEATURE_MINUTES = 70;
 /**
@@ -14336,13 +14358,19 @@ async function nearStarters(
       new Set(gallery.filter((film) => film.loved).map((film) => film.id)),
       STARTERS_PER_PAGE);
   const byId = new Map(gallery.map((film) => [film.id, film]));
+  const pack = await (format === 'series' ? loadSeriesFichePack(db) :
+    loadFichePack(db)).catch((error) => {
+    logger.error('loadFichePack failed', {format, error});
+    return null;
+  });
+  const sheet = pack?.get(nearId) ?? null;
   return {
     near: nearId,
     films: order
         .map((id) => byId.get(id))
         .filter((film): film is StarterFilm => film !== undefined)
         .map((film) => starterFilmJSON(film)),
-    tweaks: fiche.availableTweaks(anchor, new Date().getFullYear()),
+    tweaks: sensibleTweaks(anchor, sheet),
   };
 }
 
@@ -15081,6 +15109,86 @@ async function settleFilmPicks<R extends {
   return result;
 }
 
+/**
+ * La table des séries. Une panne la rend absente : la soirée continue sans.
+ * @param {Firestore} db Firestore.
+ * @return {Promise<?seriesTable.SeriesTable>} La table, ou null.
+ */
+function loadSeriesTable(
+    db: Firestore,
+): Promise<seriesTable.SeriesTable | null> {
+  return seriesTable.loadSeriesTable(db).catch((error) => {
+    logger.error('loadSeriesTable failed', {error});
+    return null;
+  });
+}
+
+/**
+ * La ressemblance apprise aux séries choisies (`cinematch/series-table.ts`).
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches des séries.
+ * @param {?seriesTable.SeriesTable} table La table des séries.
+ * @param {PicksRequest} request La série de départ et la seconde.
+ * @return {?function(number): number} La ressemblance, ou null si une série
+ *   choisie manque à la table ou n'a pas de fiche.
+ */
+function seriesLikenessTo(
+    pack: Map<number, facettes.FilmFiche> | null,
+    table: seriesTable.SeriesTable | null, request: PicksRequest,
+): ((id: number) => number) | null {
+  if (!pack || !table || request.anchorId === null) return null;
+  const first = table.likenessTo(request.anchorId, pack);
+  if (!first || request.secondId === null) return first;
+  const second = table.likenessTo(request.secondId, pack);
+  return second && ((id) => fiche.pairSimilarity(first(id), second(id)));
+}
+
+/**
+ * La ressemblance d'une série aux coups de cœur : la moyenne des trois plus
+ * proches.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches des séries.
+ * @param {?seriesTable.SeriesTable} table La table des séries.
+ * @param {number[]} lovedIds Les coups de cœur, série choisie à part.
+ * @return {?function(number): number} La ressemblance, ou null si aucun coup
+ *   de cœur n'est connu.
+ */
+function lovedSeriesLikeness(
+    pack: Map<number, facettes.FilmFiche> | null,
+    table: seriesTable.SeriesTable | null, lovedIds: number[],
+): ((id: number) => number) | null {
+  if (!pack || !table) return null;
+  const hearts = lovedIds.map((id) => table.likenessTo(id, pack))
+      .filter((heart): heart is (id: number) => number => heart !== null);
+  if (hearts.length === 0) return null;
+  return (id) => {
+    const near = hearts.map((heart) => heart(id)).sort((a, b) => b - a)
+        .slice(0, SERIES_LOVED_NEIGHBORS);
+    return near.reduce((sum, value) => sum + value, 0) / near.length;
+  };
+}
+
+/**
+ * « Plus léger » ou « Plus sombre » d'après les fiches des séries : de
+ * combien l'une va dans le sens demandé. Les genres de TMDB n'y tenaient la
+ * promesse « plus léger » qu'une fois sur deux.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches des séries.
+ * @param {PicksRequest} request La série choisie et la retouche.
+ * @return {?function(number): number} L'écart, ou null si la retouche ne
+ *   parle pas du ton ou si la série choisie n'a pas de fiche.
+ */
+function seriesToneGap(
+    pack: Map<number, facettes.FilmFiche> | null, request: PicksRequest,
+): ((id: number) => number) | null {
+  const {anchorId, tweak} = request;
+  const anchor = anchorId === null ? null : pack?.get(anchorId);
+  if (!anchor || (tweak !== 'lighter' && tweak !== 'darker')) return null;
+  const sign = tweak === 'darker' ? 1 : -1;
+  const from = gravityOf(anchor);
+  return (id) => {
+    const other = pack?.get(id);
+    return other ? sign * (gravityOf(other) - from) : -Infinity;
+  };
+}
+
 /** Les séries fichées, vues depuis la série choisie. */
 interface SeriesStory {
   /** Les plus proches, la meilleure d'abord. */
@@ -15368,7 +15476,8 @@ function rankPickPool<E>(
   // la note (voir `fiche.keepsTweak`).
   const tweak = refine.tweak ?? null;
   const tweaked = anchor && tweak ? usable.filter((c) =>
-    fiche.keepsTweak(c.fiche, anchor, tweak)) : usable;
+    refine.toneGap ? refine.toneGap(c.fiche.id) >= TONE_MIN_GAP :
+      fiche.keepsTweak(c.fiche, anchor, tweak)) : usable;
   // Trois de plus que le nombre voulu suffisent : exiger le double laissait
   // « Plus sombre » sans effet sur le Voyage de Chihiro (neuf films sombres
   // parmi soixante-dix-sept).
@@ -15491,18 +15600,23 @@ async function runSeriesPicks(
     request: PicksRequest,
     ctx: TMDBContext,
 ): Promise<PicksResult<TvMeta>> {
-  const pack = await loadSeriesFichePack(db).catch((error) => {
-    logger.error('loadSeriesFichePack failed', {error});
-    return null;
-  });
-  // Sans paquet, ou sans fiche pour la série choisie, la soirée se classe
-  // comme avant.
-  const alike = ficheLikenessTo(pack, request);
+  const [pack, table] = await Promise.all([
+    loadSeriesFichePack(db).catch((error) => {
+      logger.error('loadSeriesFichePack failed', {error});
+      return null;
+    }),
+    loadSeriesTable(db),
+  ]);
+  // La ressemblance apprise, sinon celle des fiches seules. Sans paquet, ou
+  // sans fiche pour la série choisie, la soirée se classe comme avant.
+  const learned = seriesLikenessTo(pack, table, request);
+  const alike = learned ?? ficheLikenessTo(pack, request);
   // Ce qu'on veut retrouver compte dans la ressemblance : elle choisit aussi
   // les candidates, et une série qui tient la réponse doit d'abord y entrer.
   const wanted = request.like?.facets ?? [];
   const likeness = alike && wanted.length > 0 ? (id: number): number =>
-    alike(id) + SERIES_WANTED_WEIGHT * Math.sqrt(wanted.length) *
+    alike(id) + (learned ? SERIES_LEARNED_WANTED_WEIGHT :
+      SERIES_WANTED_WEIGHT) * Math.sqrt(wanted.length) *
       facettes.wantedShare(pack?.get(id) ?? null, wanted) : alike;
   const entries = setup.gallery.entries;
   const lovedIds = entries
@@ -15519,7 +15633,6 @@ async function runSeriesPicks(
     sheets.get(request.anchorId) ?? null : null;
   const second = anchor && request.secondId ?
     sheets.get(request.secondId) ?? null : null;
-  const refine = {second, tweak: request.tweak};
   const loved = lovedIds
       .map((id) => sheets.get(id))
       .filter((sheet): sheet is fiche.Fiche =>
@@ -15532,6 +15645,16 @@ async function runSeriesPicks(
     }));
 
   const story = seriesStoryOf(pack, likeness);
+  const refine: fiche.RefineOptions = {
+    second, tweak: request.tweak,
+    learned: learned && likeness ? {
+      toAnchor: likeness,
+      toLoved: lovedSeriesLikeness(pack, table, loved.map(({id}) => id)),
+    } : null,
+    toneGap: seriesToneGap(pack, request),
+  };
+  // La ressemblance apprise est déjà dans la note : elle ne la décale pas.
+  const shifted = learned ? null : likeness;
 
   const constrained = setup.situation.duration !== 'any' ||
     filtersPlace(setup.situation);
@@ -15539,12 +15662,12 @@ async function runSeriesPicks(
       db, setup, anchor, second, request.style, false, ctx, story);
   const like = request.like ?? null;
   let ranked = rankPickPool(pool, setup, anchor, loved, reference,
-      request.count, refine, null, like, [], likeness);
+      request.count, refine, null, like, [], shifted);
   if (ranked.picks.length < Math.min(3, request.count) && constrained) {
     pool = await buildSeriesPickPool(
         db, setup, anchor, second, request.style, true, ctx, story);
     ranked = rankPickPool(pool, setup, anchor, loved, reference,
-        request.count, refine, null, like, [], likeness);
+        request.count, refine, null, like, [], shifted);
   }
   return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched};
 }
@@ -16021,7 +16144,8 @@ const CARTE_LANGUAGE = 'en-US';
  * @return {CarteSource} Le client, et les offres d'une série.
  */
 function carteSource(token: string): CarteSource & {
-  seriesProviders: (id: number) => Promise<Record<string, unknown> | null>;
+  /** Une série, ses mots-clés, ses conseils et où elle se voit. */
+  series: (id: number) => Promise<Record<string, unknown> | null>;
 } {
   const get = async (
       path: string, query: Record<string, string>,
@@ -16063,7 +16187,8 @@ function carteSource(token: string): CarteSource & {
       if (!offers) throw new TMDBRequestError(404, '/watch/providers');
       return offers;
     },
-    seriesProviders: (id) => get(`/tv/${id}/watch/providers`, {}),
+    series: (id) => get(`/tv/${id}`, {
+      append_to_response: 'keywords,recommendations,watch/providers'}),
   };
 }
 
@@ -16087,9 +16212,10 @@ export const rebuildCarte = onSchedule(
 );
 
 /**
- * Où se voit chaque série fichée, pays par pays, relevé chaque semaine (voir
- * `series-offers.ts`). Une heure avant la carte, pour ne pas lui disputer
- * TMDB.
+ * Où se voit chaque série fichée, pays par pays, et la table qui les compare,
+ * relevées chaque semaine dans la même lecture (voir `series-offers.ts` et
+ * `cinematch/series-table.ts`). Une heure avant la carte, pour ne pas lui
+ * disputer TMDB.
  */
 export const refreshSeriesOffers = onSchedule(
     {
@@ -16105,9 +16231,19 @@ export const refreshSeriesOffers = onSchedule(
       const pack = await loadSeriesFichePack(db);
       if (!pack) throw new Error('series fiches missing');
       const source = carteSource(tmdbApiKey.value());
+      const rows: seriesTable.SeriesRow[] = [];
       const result = await seriesOffers.refreshOffers(
-          db, [...pack.keys()], source.seriesProviders, includedOffersOf);
-      logger.info('refreshSeriesOffers done', result);
+          db, [...pack.keys()], async (id) => {
+            const detail = await source.series(id);
+            if (!detail) return null;
+            rows.push(seriesTable.seriesRowOf(
+                detail, series.normalizeTvGenres(detail.genres)));
+            return detail['watch/providers'] as Record<string, unknown>;
+          }, includedOffersOf);
+      // Trop de séries illisibles, et `refreshOffers` a déjà levé une erreur :
+      // la table d'avant reste.
+      await seriesTable.saveSeriesTable(db, rows);
+      logger.info('refreshSeriesOffers done', {...result, rows: rows.length});
     },
 );
 
@@ -16164,8 +16300,6 @@ const TONE_MIN_GAP = 1;
 const LIGHTER_FROM = 1;
 /** … ni « Plus sombre » pour un film déjà très sombre. */
 const DARKER_UNTIL = 8;
-/** L'écart de ton à partir duquel l'avance est entière. */
-const TONE_FULL_GAP = 3;
 /** L'avance d'un film nettement plus léger ou plus sombre. */
 const TONE_BONUS = 1.5;
 /**
@@ -16537,7 +16671,8 @@ function carteCandidates(
   // « Plus sombre » déplace aussi la note : jusqu'à un écart type d'après les
   // fiches, ou le long de l'axe appris si le film choisi n'en a pas.
   const along = (row: number) => tone ?
-    TONE_BONUS * Math.max(0, Math.min(1, tone(row) / TONE_FULL_GAP)) : axis ?
+    TONE_BONUS * Math.max(0, Math.min(1, tone(row) / fiche.TONE_FULL_GAP)) :
+    axis ?
       CARTE_AXIS_SHIFT * axis.sign * (axis.along[row] - axis.anchor) /
         axis.spread : 0;
   const facet = (row: number) => facetBonus ?
@@ -17446,13 +17581,9 @@ async function carteNear(
   const asked = !facetsAsked && nearRows.length >= 2;
 
   // Une retouche n'est proposée que si elle change au moins trois films.
-  const sheet = pack?.get(nearId);
-  const sensible = fiche.availableTweaks(anchor, new Date().getFullYear());
-  // Le ton se lit dans la fiche écrite, comme dans la retouche elle-même.
-  const tweaks = (sheet ? fiche.TWEAKS.filter((tweak) =>
-    tweak === 'lighter' ? gravityOf(sheet) >= LIGHTER_FROM :
-      tweak === 'darker' ? gravityOf(sheet) <= DARKER_UNTIL :
-        sensible.includes(tweak)) : sensible)
+  const sheet = pack?.get(nearId) ?? null;
+  const sensible = sensibleTweaks(anchor, sheet);
+  const tweaks = sensible
       .filter((tweak) => {
         const kept = carteCandidateRows(rt, {
           situation,

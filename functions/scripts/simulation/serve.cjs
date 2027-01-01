@@ -1,4 +1,5 @@
 // Sert une liste fixe de demandes guidées, pour comparer deux versions du serveur.
+//   SIM_FORMAT=series sert des séries.
 //   SIM_SEED=7 change de demandes, pour confirmer un réglage sur un tirage neuf.
 //   SIM_SKIP=ids.json écarte des films de départ (ceux d'un apprentissage).
 //   SIM_LIB=/chemin/lib node serve.cjs <nom> [demandes] [reponse|retouche|nu|comme|comme-reponse]   → out/served-<nom>.json
@@ -8,6 +9,11 @@ const {W, P, I, Q, idx, dark, gap, mean, fs} = require('./ana.cjs');
 const Persons = require('./personas.cjs');
 
 const [, , name, limit = '400', kind = 'reponse'] = process.argv;
+const FORMAT = process.env.SIM_FORMAT === 'series' ? 'series' : 'film';
+const isFilm = FORMAT === 'film';
+/** Les coups de cœur d'une personne dans le format servi. */
+const lovedOf = (person) => (isFilm ? person.loved : person.lovedSeries);
+const KNOWN_VOTES = isFilm ? 1500 : 600;
 const SEED = Number(process.env.SIM_SEED ?? 0);
 const SKIP = new Set(
   process.env.SIM_SKIP ? JSON.parse(fs.readFileSync(process.env.SIM_SKIP, 'utf8')) : [],
@@ -17,20 +23,20 @@ const PLATFORMS = [['8'], ['8'], [], ['8', '119', '337'], ['119'], ['337'], ['38
 const TWEAKS = ['lighter', 'darker', 'recent', 'lesser'];
 /** Une retouche qui a un sens pour ce film, quelle que soit la version mesurée. */
 const sensible = (tweak, id) => {
-  const film = I('film', id);
-  const tone = dark(P('film').get(id));
+  const film = I(FORMAT, id);
+  const tone = dark(P(FORMAT).get(id));
   return tweak === 'lighter'
     ? tone >= 4
     : tweak === 'darker'
       ? tone <= 7
       : tweak === 'recent'
         ? film.y <= 2011
-        : film.vc >= 1500;
+        : film.vc >= KNOWN_VOTES;
 };
 /** La retouche est-elle tenue, d'après la fiche, l'année ou les votes ? */
 const kept = (e, id) => {
-  const [film, from] = [I('film', id), I('film', e.anchorId)];
-  const sheets = [id, e.anchorId].map((x) => P('film').get(x));
+  const [film, from] = [I(FORMAT, id), I(FORMAT, e.anchorId)];
+  const sheets = [id, e.anchorId].map((x) => P(FORMAT).get(x));
   if (e.tweak === 'recent') return film.y > from.y;
   if (e.tweak === 'lesser') return film.vc < from.vc;
   const gap = sheets[0] ? dark(sheets[0]) - dark(sheets[1]) : 0;
@@ -46,7 +52,7 @@ async function plainPairs(served) {
   const fans = [];
   for (let n = SEED * 400; fans.length < 160; n++) {
     const person = Persons.build(W, n);
-    if (person.loved.filter((id) => P('film').has(id)).length >= 8) fans.push(person);
+    if (lovedOf(person).filter((id) => P(FORMAT).has(id)).length >= 8) fans.push(person);
   }
   for (let p = 0; served.length < Number(limit); p++) {
     const random = Persons.rng(p * 211 + 3 + SEED * 100003);
@@ -57,7 +63,7 @@ async function plainPairs(served) {
     );
     const anchorId = Persons.pick(
       random,
-      first.loved.filter((id) => P('film').has(id)),
+      lovedOf(first).filter((id) => P(FORMAT).has(id)),
     );
     if (SKIP.has(anchorId)) continue;
     const platformIds = PLATFORMS[p % PLATFORMS.length];
@@ -66,11 +72,11 @@ async function plainPairs(served) {
       W.resetClock();
       W.user(uid, {
         ...person,
-        loved: [...new Set([anchorId, ...person.loved])],
+        [isFilm ? 'loved' : 'lovedSeries']: [...new Set([anchorId, ...lovedOf(person)])],
         disliked: person.disliked.filter((id) => id !== anchorId),
       });
       const reply = await W.picks(uid, {
-        format: 'film',
+        format: FORMAT,
         anchorId,
         eveningId: uid,
         situation: {
@@ -86,7 +92,7 @@ async function plainPairs(served) {
         facets: [],
         tweak: null,
         platformIds,
-        loved: person.loved.filter((id) => id !== anchorId),
+        loved: lovedOf(person).filter((id) => id !== anchorId),
         widened: reply.body.widened ?? null,
         ids: (reply.body.films ?? []).map((film) => film.id),
       });
@@ -96,15 +102,19 @@ async function plainPairs(served) {
 
 /** « Un film comme… », avec ou sans réponse : un film connu sur deux, un plus rare sur deux. */
 async function likes(served, answered) {
-  const films = W.carte.films
-    .filter((film) => P('film').has(film.id) && !SKIP.has(film.id))
-    .sort((a, b) => b.voteCount - a.voteCount);
+  const known = isFilm
+    ? W.carte.films.map((film) => film.id)
+    : [...W.tv.keys()].filter((id) => I(FORMAT, id).prov.length > 0);
+  const titles = known
+    .filter((id) => P(FORMAT).has(id) && !SKIP.has(id))
+    .sort((a, b) => I(FORMAT, b).vc - I(FORMAT, a).vc);
+  const half = isFilm ? 1200 : 500;
   for (let p = 0; served.length < Number(limit); p++) {
     const random = Persons.rng(p * 307 + 11 + SEED * 100003);
     const anchorId = Persons.pick(
       random,
-      p % 2 === 0 ? films.slice(0, 1200) : films.slice(1200, 6000),
-    ).id;
+      p % 2 === 0 ? titles.slice(0, half) : titles.slice(half, 5 * half),
+    );
     const platformIds = PLATFORMS[p % PLATFORMS.length];
     const uid = `l${p}`;
     W.resetClock();
@@ -113,7 +123,7 @@ async function likes(served, answered) {
     let facets = [];
     if (answered) {
       const near = await W.starters(uid, {
-        format: 'film',
+        format: FORMAT,
         nearId: anchorId,
         mode: 'like',
         situation,
@@ -123,7 +133,7 @@ async function likes(served, answered) {
       facets = Persons.shuffle(random, options).slice(0, p % 3 === 0 ? 2 : 1);
     }
     const reply = await W.picks(uid, {
-      format: 'film',
+      format: FORMAT,
       mode: 'like',
       anchorId,
       facets,
@@ -149,14 +159,14 @@ async function likes(served, answered) {
 
 (async () => {
   const served = [];
-  const pack = P('film');
+  const pack = P(FORMAT);
   if (kind === 'nu') await plainPairs(served);
   if (kind === 'comme') await likes(served, false);
   if (kind === 'comme-reponse') await likes(served, true);
   for (let p = 0; served.length < Number(limit) && p < 5000; p++) {
     const random = Persons.rng(p * 101 + 9 + SEED * 100003);
     const person = Persons.build(W, p * 3 + 1 + SEED * 20000);
-    const mine = person.loved.filter((id) => pack.has(id));
+    const mine = lovedOf(person).filter((id) => pack.has(id));
     if (mine.length < 2) continue;
     const anchorId = Persons.pick(random, mine.slice(0, 60));
     if (SKIP.has(anchorId)) continue;
@@ -170,7 +180,7 @@ async function likes(served, answered) {
       if (!sensible(tweak, anchorId)) continue;
     } else {
       const near = await W.starters(uid, {
-        format: 'film',
+        format: FORMAT,
         nearId: anchorId,
         eveningId: uid,
       });
@@ -180,7 +190,7 @@ async function likes(served, answered) {
     }
     const platformIds = PLATFORMS[p % PLATFORMS.length];
     const reply = await W.picks(uid, {
-      format: 'film',
+      format: FORMAT,
       anchorId,
       facets,
       ...(tweak ? {tweak} : {}),
@@ -218,7 +228,11 @@ async function likes(served, answered) {
     );
   const likeness = (id, e) =>
     sheet(id)
-      ? Q.labelLikeness(Q.portraitOf([{fiche: sheet(e.anchorId), weight: 1}]), sheet(id), idx.film)
+      ? Q.labelLikeness(
+          Q.portraitOf([{fiche: sheet(e.anchorId), weight: 1}]),
+          sheet(id),
+          idx[FORMAT],
+        )
       : 0;
   // Ce que deux personnes reçoivent en commun pour le même film, sur cinq.
   const shared = () =>
@@ -237,7 +251,7 @@ async function likes(served, answered) {
     const near = e.loved
       .filter((x) => sheet(x))
       .map((x) =>
-        Q.labelLikeness(Q.portraitOf([{fiche: sheet(x), weight: 1}]), sheet(id), idx.film),
+        Q.labelLikeness(Q.portraitOf([{fiche: sheet(x), weight: 1}]), sheet(id), idx[FORMAT]),
       );
     return mean(near.sort((a, b) => b - a).slice(0, 3));
   };
@@ -278,9 +292,9 @@ async function likes(served, answered) {
       `étiquettes ${per(likeness).toFixed(3)}`,
       `mesures ${per((id, e) => gap(sheet(id), sheet(e.anchorId)) ?? 0).toFixed(3)}`,
       `genre ${percent(
-        per((id, e) => +I('film', id).g.some((g) => I('film', e.anchorId).g.includes(g))),
+        per((id, e) => +I(FORMAT, id).g.some((g) => I(FORMAT, e.anchorId).g.includes(g))),
       )}`,
-      `note ${per((id) => I('film', id).va).toFixed(2)}`,
+      `note ${per((id) => I(FORMAT, id).va).toFixed(2)}`,
       `moins de 5 : ${served.filter((e) => e.ids.length < 5).length}`,
       `titres ${new Set(served.flatMap((e) => e.ids)).size}`,
     ].join(' | '),

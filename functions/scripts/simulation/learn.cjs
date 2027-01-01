@@ -1,14 +1,16 @@
-// Apprend la ressemblance de `src/carte/likeness.ts` sur les verdicts de judge-run.mjs.
+// Apprend la ressemblance de `src/carte/likeness.ts` (films) ou de
+// `src/cinematch/series-table.ts` (SIM_FORMAT=series) sur les verdicts de judge-run.mjs.
 //   node learn.cjs cn dn cr dr …   (les étiquettes de compare.cjs à lire)
 // Écrit les films de départ appris dans out/learned-anchors.json : les écarter
 // ensuite avec SIM_SKIP, pour mesurer la formule sur des départs neufs.
 'use strict';
-require('./paths.cjs');
+const {LIB} = require('./paths.cjs');
 const {W, Q, F, P, idx, mean, fs} = require('./ana.cjs');
 
 const tags = process.argv.slice(2);
 const {carte} = W;
-const pack = P('film');
+const isFilm = process.env.SIM_FORMAT !== 'series';
+const pack = P(isFilm ? 'film' : 'series');
 const stories = carte.films.map((film) =>
   W.C.storyFiche({
     ...film,
@@ -26,8 +28,18 @@ const cosine = (a, b) => {
   return sum / norm(a) / norm(b);
 };
 
-const NAMES = ['labels', 'gap', 'carte', 'story', 'keywords', 'years', 'votes', 'rating'];
-function signals(from, to) {
+const T = require(`${LIB}/cinematch/series-table.js`);
+const NAMES = isFilm
+  ? ['labels', 'gap', 'carte', 'story', 'keywords', 'years', 'votes', 'rating']
+  : T.SIGNALS;
+const table = new T.SeriesTable(T.decodeSeriesRows(W.read('seriesTable/current').data));
+const seriesFrom = new Map();
+function seriesSignals(from, to) {
+  if (!seriesFrom.has(from)) seriesFrom.set(from, table.signalsTo(from, pack));
+  const found = seriesFrom.get(from)?.(to);
+  return found ? NAMES.map((name) => found[name]) : null;
+}
+function filmSignals(from, to) {
   const [a, b] = [from, to].map((id) => carte.index.get(id));
   const [x, y] = [from, to].map((id) => pack.get(id));
   if (a === undefined || b === undefined || !x || !y) return null;
@@ -66,7 +78,11 @@ for (const file of fs.readdirSync('judge')) {
   }
 }
 const rows = [...pairs.values()]
-  .map((p) => ({...p, x: signals(p.a, p.b), y: mean(p.plain.length ? p.plain : p.other)}))
+  .map((p) => ({
+    ...p,
+    x: (isFilm ? filmSignals : seriesSignals)(p.a, p.b),
+    y: mean(p.plain.length ? p.plain : p.other),
+  }))
   .filter((row) => row.x);
 
 /** Régression logistique sur signaux centrés réduits : bon conseil ou non. */
@@ -105,7 +121,7 @@ function firstFive(scores) {
   });
   return mean(
     [...groups.values()]
-      .filter((group) => group.length >= 9)
+      .filter((group) => group.length >= (isFilm ? 9 : 8))
       .map((group) =>
         mean(
           group
@@ -126,7 +142,8 @@ for (let k = 0; k < 5; k++) {
     if (fold.get(row.a) === k) held[i] = model.score(row.x);
   });
 }
-const before = rows.map(({x}) => x[3] + x[0] + 0.1 * x[1]);
+const at = (name) => NAMES.indexOf(name);
+const before = rows.map(({x}) => x[at('story')] + x[at('labels')] + 0.1 * x[at('gap')]);
 const percent = (share) => `${(100 * share).toFixed(1)} %`;
 console.log(`${rows.length} paires, ${anchors.length} départs`);
 console.log(`cinq premiers, ancienne somme : ${percent(firstFive(before))}`);
