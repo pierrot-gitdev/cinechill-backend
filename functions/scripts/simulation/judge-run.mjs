@@ -66,7 +66,7 @@ await Promise.all(
         const L = r.result
           .split('\n')
           .map((x) => x.trim())
-          .filter((x) => /^\d+\|[a-p]\|[0-3?]/.test(x));
+          .filter((x) => /^\d+\|[a-z]\|[0-3?]/.test(x));
         if (L.length >= want * 0.98) {
           writeFileSync('judge/' + f.replace('.json', '.txt'), L.join('\n'));
           break;

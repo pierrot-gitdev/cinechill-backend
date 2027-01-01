@@ -13144,6 +13144,15 @@ function darknessOf(fiche: facettes.FilmFiche): number {
 }
 
 /**
+ * Le ton d'un film pour la retouche : sa noirceur, moins son humour.
+ * @param {facettes.FilmFiche} fiche La fiche.
+ * @return {number} De −4 (très léger) à 12 (très sombre).
+ */
+function gravityOf(fiche: facettes.FilmFiche): number {
+  return darknessOf(fiche) - fiche.mesures.humour;
+}
+
+/**
  * Ce que les refus motivés de la soirée écartent, lus dans son journal : un
  * genre, une durée, un ton. Les raisons ne valent que pour la soirée : demain,
  * l'envie aura changé. Un film refusé hors de la carte ne dit ni son genre ni
@@ -16141,6 +16150,24 @@ const CARTE_CONFORMING_BONUS = 1;
 const LIKE_CONFORMING_BONUS = 2;
 /** κ : de combien d'écarts types « Plus sombre » déplace la note. */
 const CARTE_AXIS_SHIFT = 1;
+/*
+ * Les retouches, mesurées le 1er janvier 2027 sur 240 demandes jugées à
+ * l'aveugle (`scripts/simulation`) : avec les quatre réglages qui suivent, 57 %
+ * de bons films contre 45 %. Exiger deux points de ton au lieu d'un tient
+ * mieux la promesse, mais « plus sombre » y perd des films proches.
+ */
+/** De combien un film doit être plus léger ou plus sombre, au moins. */
+const TONE_MIN_GAP = 1;
+/** « Plus léger » ne se propose pas pour un film déjà très léger… */
+const LIGHTER_FROM = 1;
+/** … ni « Plus sombre » pour un film déjà très sombre. */
+const DARKER_UNTIL = 8;
+/** L'écart de ton à partir duquel l'avance est entière. */
+const TONE_FULL_GAP = 3;
+/** L'avance d'un film nettement plus léger ou plus sombre. */
+const TONE_BONUS = 1;
+/** La retouche écarte les voisins : la ressemblance au départ compte plus. */
+const TWEAK_CLOSENESS = 2;
 
 /** La carte prête pour les soirées : ses fiches, leur réception. */
 interface CarteRuntime {
@@ -16328,6 +16355,8 @@ interface CarteFilterInput {
   /** Les auteurs des films vus : le remake d'un film vu ne sert à rien. */
   seenMakers: Set<number>;
   count: number;
+  /** Les fiches écrites : elles disent le ton des films, pour la retouche. */
+  pack?: Map<number, facettes.FilmFiche> | null;
   /** Ce que les refus motivés de la soirée écartent. */
   avoid?: ((film: engine.EngineFilm) => boolean) | null;
   /** Le style choisi : il ne filtre que sans film de départ. */
@@ -16386,10 +16415,11 @@ function carteCandidateRows(
   if (input.anchor && input.tweak) {
     const anchor = input.anchor;
     const tweak = input.tweak;
-    const axis = axisTweakFor(rt, anchor.id, tweak);
-    const tweaked = rows.filter((row) => axis ?
-      axis.sign * (axis.along[row] - axis.anchor) > 0 :
-      fiche.keepsTweak(rt.fiches[row], anchor, tweak));
+    const tone = toneTweakFor(rt, input.pack ?? null, anchor.id, tweak);
+    const axis = tone ? null : axisTweakFor(rt, anchor.id, tweak);
+    const tweaked = rows.filter((row) => tone ? tone(row) >= TONE_MIN_GAP :
+      axis ? axis.sign * (axis.along[row] - axis.anchor) > 0 :
+        fiche.keepsTweak(rt.fiches[row], anchor, tweak));
     if (tweaked.length >= input.count + 3) rows = tweaked;
   }
   return {rows, conforming: filtered.conforming, widened: filtered.widened};
@@ -16405,6 +16435,33 @@ interface AxisTweak {
   sign: number;
   /** L'écart type des films le long de l'axe. */
   spread: number;
+}
+
+/**
+ * « Plus léger » ou « Plus sombre » d'après les fiches écrites : de combien
+ * un film va dans le sens demandé. Les genres de TMDB n'y suffisaient pas :
+ * « plus sombre qu'Avengers » donnait The Greatest Beer Run Ever.
+ * @param {CarteRuntime} rt La carte.
+ * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
+ * @param {number} anchorId Le film choisi.
+ * @param {?fiche.TweakKey} tweak La retouche.
+ * @return {?function(number): number} L'écart d'un rang, positif dans le bon
+ *   sens, ou null si la retouche ne parle pas du ton ou si le film choisi
+ *   n'a pas de fiche.
+ */
+function toneTweakFor(
+    rt: CarteRuntime, pack: Map<number, facettes.FilmFiche> | null,
+    anchorId: number, tweak: fiche.TweakKey | null,
+): ((row: number) => number) | null {
+  if (tweak !== 'lighter' && tweak !== 'darker') return null;
+  const anchor = pack?.get(anchorId);
+  if (!pack || !anchor) return null;
+  const sign = tweak === 'darker' ? 1 : -1;
+  const from = gravityOf(anchor);
+  return (row) => {
+    const film = pack.get(rt.carte.films[row].id);
+    return film ? sign * (gravityOf(film) - from) : -Infinity;
+  };
 }
 
 const axisAlong = new WeakMap<carteModel.Carte, Float64Array>();
@@ -16443,8 +16500,8 @@ function axisTweakFor(
  * @param {CarteFiltered} filtered Les films retenus.
  * @param {fiche.Fiche[]} chosen Le film de départ et le second, s'il y en a.
  * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
- * @param {?fiche.TweakKey} tweak La retouche, qui déplace la note quand
- *   l'axe « léger ou sombre » est appris.
+ * @param {?fiche.TweakKey} tweak La retouche : elle déplace la note vers le
+ *   ton demandé, et rapproche du film de départ.
  * @param {?function(number): number} facetBonus Ce que la facette retenue
  *   ajoute à la note d'un film, s'il y en a une.
  * @param {?Float64Array} loved La ressemblance de chaque film de la carte
@@ -16459,15 +16516,18 @@ function carteCandidates(
     loved: Float64Array | null = null,
 ): carteEvening.Candidates {
   const {carte} = rt;
-  const axis = chosen.length > 0 ? axisTweakFor(rt, chosen[0].id, tweak) :
-    null;
+  const tone = chosen.length > 0 ?
+    toneTweakFor(rt, pack, chosen[0].id, tweak) : null;
+  const axis = chosen.length > 0 && !tone ?
+    axisTweakFor(rt, chosen[0].id, tweak) : null;
   const conforming = (row: number) => filtered.widened &&
     filtered.conforming.has(carte.films[row].id) ? CARTE_CONFORMING_BONUS : 0;
-  // « Plus sombre » déplace aussi la note : un écart type des films le long
-  // de l'axe, comme le point du soir déplacé de κ σ_d.
-  const along = (row: number) => axis ?
-    CARTE_AXIS_SHIFT * axis.sign * (axis.along[row] - axis.anchor) /
-      axis.spread : 0;
+  // « Plus sombre » déplace aussi la note : jusqu'à un écart type d'après les
+  // fiches, ou le long de l'axe appris si le film choisi n'en a pas.
+  const along = (row: number) => tone ?
+    TONE_BONUS * Math.max(0, Math.min(1, tone(row) / TONE_FULL_GAP)) : axis ?
+      CARTE_AXIS_SHIFT * axis.sign * (axis.along[row] - axis.anchor) /
+        axis.spread : 0;
   const params = carteLoved.DEFAULT_LOVED_PARAMS;
   const taste = loved ? carteLoved.lovedBonus(loved, filtered.rows,
       chosen.length > 0 ? params.anchoredWeight : params.weight,
@@ -16475,10 +16535,11 @@ function carteCandidates(
   return carteEvening.prepareCandidates(carte, filtered.rows,
       (row) => rt.reception[row],
       chosen.length > 0 ? storyCloseness(rt, chosen, pack) : null,
-      filtered.widened || axis || facetBonus || taste ?
+      filtered.widened || tone || axis || facetBonus || taste ?
         (row) => conforming(row) + along(row) + (taste?.get(row) ?? 0) +
           (facetBonus ? facetBonus(carte.films[row].id) : 0) : null,
-      CARTE_EVENING);
+      tweak && chosen.length > 0 ? {...CARTE_EVENING,
+        eta: CARTE_EVENING.eta * TWEAK_CLOSENESS} : CARTE_EVENING);
 }
 
 const ficheTables = new WeakMap<Map<number, facettes.FilmFiche>,
@@ -16717,6 +16778,7 @@ async function runCartePicks(
     now: setup.now,
     anchor: request.anchorId !== null ? chosen[0] ?? null : null,
     tweak: request.tweak,
+    pack,
     seenMakers: carteSeenMakers(rt, gallery.seen),
     count: request.count,
     avoid: setup.avoid ?? null,
@@ -17355,7 +17417,13 @@ async function carteNear(
   const asked = !facetsAsked && nearRows.length >= 2;
 
   // Une retouche n'est proposée que si elle change au moins trois films.
-  const tweaks = fiche.availableTweaks(anchor, new Date().getFullYear())
+  const sheet = pack?.get(nearId);
+  const sensible = fiche.availableTweaks(anchor, new Date().getFullYear());
+  // Le ton se lit dans la fiche écrite, comme dans la retouche elle-même.
+  const tweaks = (sheet ? fiche.TWEAKS.filter((tweak) =>
+    tweak === 'lighter' ? gravityOf(sheet) >= LIGHTER_FROM :
+      tweak === 'darker' ? gravityOf(sheet) <= DARKER_UNTIL :
+        sensible.includes(tweak)) : sensible)
       .filter((tweak) => {
         const kept = carteCandidateRows(rt, {
           situation,
@@ -17364,6 +17432,7 @@ async function carteNear(
           now: Date.now(),
           anchor,
           tweak,
+          pack,
           seenMakers: carteSeenMakers(rt, gallery.seen),
           count: 5,
         });

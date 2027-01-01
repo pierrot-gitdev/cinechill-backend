@@ -16,6 +16,12 @@ const title = (id) => {
   const film = I('film', id);
   return `${film.t}${original && original !== film.t ? ` [${original}]` : ''} (${film.y})`;
 };
+const TWEAKS = {
+  lighter: 'un film plus léger que le film de départ',
+  darker: 'un film plus sombre que le film de départ',
+  recent: 'un film plus récent que le film de départ',
+  lesser: 'un film moins connu que le film de départ',
+};
 const popular = [...W.carte.films]
   .sort((a, b) => b.voteCount - a.voteCount)
   .slice(0, 4000)
@@ -30,7 +36,8 @@ const same = [...lists[0].values()].filter((e) =>
       other.anchorId === e.anchorId &&
       !other.widened &&
       other.ids.length === 5 &&
-      String(other.facets) === String(e.facets)
+      String(other.facets) === String(e.facets) &&
+      other.tweak === e.tweak
     );
   }),
 );
@@ -67,7 +74,7 @@ for (let i = 0; i < events.length; i += BATCH) {
     .map((e, j) =>
       [
         `### ${j + 1}. FILM de départ : ${title(e.anchorId)}`,
-        `Ce que la personne veut retrouver : ${e.facets.map((f) => facetText(f)?.fr).join(' ; ')}`,
+        `Ce que la personne veut retrouver : ${[...e.facets.map((f) => facetText(f)?.fr), ...(e.tweak ? [TWEAKS[e.tweak]] : [])].join(' ; ')}`,
         ...e.items.map((item, k) => `${String.fromCharCode(97 + k)}) ${title(item.id)}`),
       ].join('\n'),
     )

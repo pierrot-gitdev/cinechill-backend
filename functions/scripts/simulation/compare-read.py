@@ -40,8 +40,13 @@ def interval(rows, measure):
     return f"[{draws[15]:+.0f} ; {draws[584]:+.0f}]"
 
 
-for label, rows in [("toutes", events)] + [
-        (f"{n} réponse(s)", [e for e in events if len(e["facets"]) == n]) for n in (1, 2)]:
+groups = [("toutes", events)]
+groups += [(f"{n} réponse(s)", [e for e in events if len(e["facets"]) == n]) for n in (1, 2)]
+groups += [(t, [e for e in events if e.get("tweak") == t])
+           for t in ("lighter", "darker", "recent", "lesser")]
+for label, rows in groups:
+    if not rows:
+        continue
     print(f"{label}, {len(rows)} demandes")
     for name in names + ["hasard"]:
         worn = [v == "o" for e in rows for i in e["items"] if name in i["src"]
