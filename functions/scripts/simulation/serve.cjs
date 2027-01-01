@@ -2,6 +2,7 @@
 //   SIM_FORMAT=series sert des séries.
 //   SIM_SEED=7 change de demandes, pour confirmer un réglage sur un tirage neuf.
 //   SIM_SKIP=ids.json écarte des films de départ (ceux d'un apprentissage).
+//   SIM_WIDE=1 pose les mêmes demandes sans plateforme (« Chercher partout »).
 //   SIM_LIB=/chemin/lib node serve.cjs <nom> [demandes] [reponse|retouche|nu|comme|comme-reponse]   → out/served-<nom>.json
 'use strict';
 require('./paths.cjs');
@@ -19,6 +20,8 @@ const SKIP = new Set(
   process.env.SIM_SKIP ? JSON.parse(fs.readFileSync(process.env.SIM_SKIP, 'utf8')) : [],
 );
 const PLATFORMS = [['8'], ['8'], [], ['8', '119', '337'], ['119'], ['337'], ['381'], ['1899']];
+
+const platformsOf = (p) => (process.env.SIM_WIDE ? [] : PLATFORMS[p % PLATFORMS.length]);
 
 const TWEAKS = ['lighter', 'darker', 'recent', 'lesser'];
 /** Une retouche qui a un sens pour ce film, quelle que soit la version mesurée. */
@@ -66,7 +69,7 @@ async function plainPairs(served) {
       lovedOf(first).filter((id) => P(FORMAT).has(id)),
     );
     if (SKIP.has(anchorId)) continue;
-    const platformIds = PLATFORMS[p % PLATFORMS.length];
+    const platformIds = platformsOf(p);
     for (const [side, person] of [first, second].entries()) {
       const uid = `n${p}-${side}`;
       W.resetClock();
@@ -94,6 +97,7 @@ async function plainPairs(served) {
         platformIds,
         loved: lovedOf(person).filter((id) => id !== anchorId),
         widened: reply.body.widened ?? null,
+        distant: reply.body.distant ?? null,
         ids: (reply.body.films ?? []).map((film) => film.id),
       });
     }
@@ -115,7 +119,7 @@ async function likes(served, answered) {
       random,
       p % 2 === 0 ? titles.slice(0, half) : titles.slice(half, 5 * half),
     );
-    const platformIds = PLATFORMS[p % PLATFORMS.length];
+    const platformIds = platformsOf(p);
     const uid = `l${p}`;
     W.resetClock();
     W.user(uid, {});
@@ -152,6 +156,7 @@ async function likes(served, answered) {
       tweak: null,
       platformIds,
       widened: reply.body.widened ?? null,
+      distant: reply.body.distant ?? null,
       ids: (reply.body.films ?? []).map((film) => film.id),
     });
   }
@@ -188,7 +193,7 @@ async function likes(served, answered) {
       if (options.length === 0) continue;
       facets = Persons.shuffle(random, options).slice(0, p % 3 === 0 ? 2 : 1);
     }
-    const platformIds = PLATFORMS[p % PLATFORMS.length];
+    const platformIds = platformsOf(p);
     const reply = await W.picks(uid, {
       format: FORMAT,
       anchorId,
@@ -209,6 +214,7 @@ async function likes(served, answered) {
       tweak,
       platformIds,
       widened: reply.body.widened ?? null,
+      distant: reply.body.distant ?? null,
       ids: (reply.body.films ?? []).map((film) => film.id),
     });
   }

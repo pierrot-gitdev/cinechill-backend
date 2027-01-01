@@ -1,4 +1,5 @@
 // Prépare le jugement à l'aveugle de plusieurs listes servies par serve.cjs.
+//   SIM_DISTANT=1 ne garde que les demandes dont la première liste est annoncée loin du départ.
 //   node compare.cjs <tag> <demandes> <nom> <nom>…   puis judge-run.mjs et compare-read.py
 'use strict';
 require('./paths.cjs');
@@ -30,18 +31,20 @@ const popular = all
   .slice(0, FORMAT === 'film' ? 4000 : 1500);
 
 // Une demande n'est comparable que si toutes les versions ont reçu la même.
-const same = [...lists[0].values()].filter((e) =>
-  lists.every((list) => {
-    const other = list.get(e.p);
-    return (
-      other &&
-      other.anchorId === e.anchorId &&
-      !other.widened &&
-      other.ids.length === 5 &&
-      String(other.facets) === String(e.facets) &&
-      other.tweak === e.tweak
-    );
-  }),
+const same = [...lists[0].values()].filter(
+  (e) =>
+    (!process.env.SIM_DISTANT || e.distant) &&
+    lists.every((list) => {
+      const other = list.get(e.p);
+      return (
+        other &&
+        other.anchorId === e.anchorId &&
+        !other.widened &&
+        other.ids.length === 5 &&
+        String(other.facets) === String(e.facets) &&
+        other.tweak === e.tweak
+      );
+    }),
 );
 const events = shuffle(random, same)
   .slice(0, Number(count))

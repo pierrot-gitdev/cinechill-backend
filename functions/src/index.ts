@@ -30,6 +30,7 @@ import {
 } from 'firebase-admin/firestore';
 import * as engine from './cinematch/engine';
 import * as fiche from './cinematch/fiche';
+import * as distance from './cinematch/distance';
 import * as facettes from './cinematch/facettes';
 import {
   loadFichePack, loadSeriesFichePack,
@@ -14664,6 +14665,8 @@ interface PicksRequest {
   likeness?: ((id: number) => number) | null;
   /** « Un film comme Prisoners » : la ressemblance d'abord. Sinon null. */
   like?: LikeRequest | null;
+  /** Des remplaçants : la distance se dit une fois, pour les cinq. */
+  replaces?: boolean;
 }
 
 /** Ce que le mode `like` ajoute à une demande (voir `carte/like.ts`). */
@@ -14697,6 +14700,8 @@ interface PicksResult<E> {
   anchor: fiche.Fiche | null;
   sources: Map<number, string>;
   enriched: Map<number, E>;
+  /** Séries seulement : les cinq sont loin de la série choisie. */
+  distant?: distance.Distance | null;
 }
 
 /**
@@ -15669,7 +15674,79 @@ async function runSeriesPicks(
     ranked = rankPickPool(pool, setup, anchor, loved, reference,
         request.count, refine, null, like, [], shifted);
   }
-  return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched};
+  // Un second titre ou une retouche éloignent exprès : on n'en dit rien.
+  const distant = learned && story && !request.secondId && !request.tweak &&
+    !request.replaces ?
+    await seriesDistance(db, setup, learned, story.nearest,
+        ranked.picks.filter((pick) => pool.enriched.has(pick.fiche.id))
+            .map((pick) => pick.fiche.id), wanted.length > 0 ?
+          distance.SERIES_ANSWER_LIMITS : distance.SERIES_LIMITS, ctx) : null;
+  return {...ranked, anchor, sources: pool.sources, enriched: pool.enriched,
+    distant};
+}
+
+/**
+ * Dit si les séries servies sont loin de la série choisie, et si une
+ * recherche sur toutes les plateformes ferait mieux.
+ * @param {Firestore} db Firestore.
+ * @param {CineMatchSetup} setup La soirée.
+ * @param {function(number): number} likeness La ressemblance à la série
+ *   choisie, sans ce que la personne veut en retrouver.
+ * @param {number[]} nearest Toutes les séries, la plus proche d'abord.
+ * @param {number[]} servedIds Les séries servies.
+ * @param {distance.Limits} limits Où commence la distance.
+ * @param {TMDBContext} ctx Pays de la requête en cours.
+ * @return {Promise<?distance.Distance>} La distance, ou null.
+ */
+async function seriesDistance(
+    db: Firestore, setup: CineMatchSetup, likeness: (id: number) => number,
+    nearest: number[], servedIds: number[], limits: distance.Limits,
+    ctx: TMDBContext,
+): Promise<distance.Distance | null> {
+  const offered = filtersPlace(setup.situation) ?
+    await seriesOffers.loadOffered(db, ctx.region, []).catch(() => null) :
+    null;
+  const excluded = new Set(setup.extraExcludedIds ?? []);
+  return distance.distanceOf(servedIds.map(likeness),
+      limits, offered && (() => nearest
+          .filter((id) => offered.has(id) && !excluded.has(id) &&
+            !setup.gallery.seenIds.has(id) &&
+            !engine.isResting(setup.exposure.get(id), setup.now))
+          .slice(0, servedIds.length).map(likeness)));
+}
+
+/**
+ * La même chose pour les films de la carte.
+ * @param {CarteRuntime} rt La carte.
+ * @param {CineMatchSetup} setup La soirée.
+ * @param {fiche.Fiche} anchor Le film choisi.
+ * @param {Map<number, facettes.FilmFiche>} pack Les fiches écrites.
+ * @param {number[]} servedIds Les films servis.
+ * @param {string[]} wanted Ce que la personne veut en retrouver.
+ * @return {?distance.Distance} La distance, ou null.
+ */
+function filmDistance(
+    rt: CarteRuntime, setup: CineMatchSetup, anchor: fiche.Fiche,
+    pack: Map<number, facettes.FilmFiche>, servedIds: number[],
+    wanted: string[],
+): distance.Distance | null {
+  const closeness = storyCloseness(rt, [anchor], pack);
+  const likeness = wanted.length === 0 ? closeness :
+    (row: number): number => closeness(row) + distance.ANSWER_CREDIT *
+      facettes.wantedShare(pack.get(rt.carte.films[row].id) ?? null, wanted);
+  const everywhere = (): number[] => carteCandidateRows(rt, {
+    situation: {...setup.situation, platformIds: [], includeRent: false},
+    excluded: new Set([...setup.gallery.seenIds, anchor.id,
+      ...(setup.extraExcludedIds ?? [])]),
+    exposure: setup.exposure, now: setup.now, anchor, tweak: null,
+    seenMakers: carteSeenMakers(rt, setup.gallery.seenIds),
+    count: servedIds.length,
+  }).rows.map(likeness).sort((a, b) => b - a).slice(0, servedIds.length);
+  return distance.distanceOf(
+      servedIds.map((id) => rt.carte.index.get(id))
+          .filter((row): row is number => row !== undefined).map(likeness),
+      wanted.length > 0 ? distance.FILM_ANSWER_LIMITS : distance.FILM_LIMITS,
+      filtersPlace(setup.situation) ? everywhere : null);
 }
 
 /**
@@ -15785,6 +15862,7 @@ export const getCineMatchPicks = onRequest(
             replace.seenIds.length + (replace.refusedIds?.length ?? 0) : 5,
           like: like ?
             {keepIds: replace?.keepIds ?? [], facets} : null,
+          replaces: replace !== null,
         };
         const withReplace = (setup: CineMatchSetup): CineMatchSetup =>
           replace ? {
@@ -15804,7 +15882,8 @@ export const getCineMatchPicks = onRequest(
         const eveningId = eveningIdOf(body.eveningId);
         const picksEvent = (
             sessionId: string, served: Record<string, unknown>[],
-            widened: unknown, engineName = 'fiche',
+            widened: unknown, distant: distance.Distance | null,
+            engineName = 'fiche',
         ): Record<string, unknown> & {type: string} => ({
           type: replace ? 'replace' : 'picks',
           ...answers,
@@ -15812,6 +15891,7 @@ export const getCineMatchPicks = onRequest(
           sessionId,
           served,
           widened: widened ?? null,
+          distant,
           ...(replace ? {
             seenIds: replace.seenIds, refusedIds: replace.refusedIds ?? [],
           } : {}),
@@ -15852,13 +15932,15 @@ export const getCineMatchPicks = onRequest(
           );
           await Promise.all([
             journalEvening(userRef, 'series', eveningId,
-                picksEvent(sessionId, servedFilms, result.widened)),
+                picksEvent(sessionId, servedFilms, result.widened,
+                    result.distant ?? null)),
             metrics.countActivity(userRef, {served: 1}),
           ]);
           res.status(200).json({
             films: picks.map((pick) => cineMatchSeriesJSON(
                 result.enriched.get(pick.fiche.id) as TvMeta)),
             widened: result.widened,
+            distant: result.distant ?? null,
             sessionId,
           });
           return;
@@ -16018,6 +16100,15 @@ export const getCineMatchPicks = onRequest(
             mix(found) ?? fichePicks(found.result),
             mix(rented) ?? fichePicks(rented.result),
             request.count, situation) : mix(found);
+        const distantOf = async (
+            ids: number[],
+        ): Promise<distance.Distance | null> => {
+          if (!rt || anchorId === null || secondId !== null || tweak ||
+            replace || !pack?.has(anchorId)) return null;
+          const [anchor] = await chosenFiches(db, rt, [anchorId], ctx);
+          return anchor ? filmDistance(rt, setup, anchor, pack, ids,
+              facets) : null;
+        };
         if (mixed) {
           if (mixed.drafted.length === 0) {
             if (replace) {
@@ -16034,6 +16125,8 @@ export const getCineMatchPicks = onRequest(
             like ? 'like' : engines === 'carte' ? 'carte' : 'interleaved';
           const served = like ? mixed.served.map((film) =>
             ({...film, team: 'like'})) : mixed.served;
+          const distant =
+            await distantOf(mixed.drafted.map((entry) => entry.id));
           // Les raisons se lisent pendant que la soirée s'enregistre.
           const reasonsRead = fiveReasons(db,
               mixed.drafted.map((entry) => entry.id), {anchorId, facets, like,
@@ -16047,7 +16140,8 @@ export const getCineMatchPicks = onRequest(
           );
           await Promise.all([
             journalEvening(userRef, 'film', eveningId,
-                picksEvent(sessionId, served, mixed.widened, engineName)),
+                picksEvent(sessionId, served, mixed.widened, distant,
+                    engineName)),
             metrics.countActivity(userRef, {served: 1}),
           ]);
           const debug = process.env.FUNCTIONS_EMULATOR === 'true' &&
@@ -16065,6 +16159,7 @@ export const getCineMatchPicks = onRequest(
             films: mixed.drafted.map((entry) => cineMatchFiveFilmWithReason(
                 mixed.enrichedOf(entry.id) as EnrichedCandidate, reasons)),
             widened: mixed.widened,
+            distant,
             sessionId,
             ...droppedField,
             ...(debug ? {debug} : {}),
@@ -16082,6 +16177,7 @@ export const getCineMatchPicks = onRequest(
           }
           return;
         }
+        const distant = await distantOf(picks.map((pick) => pick.fiche.id));
         const reasonsRead = fiveReasons(db,
             picks.map((pick) => pick.fiche.id), {anchorId, facets, like,
               entries: setup.gallery.entries, language: ctx.language});
@@ -16096,7 +16192,7 @@ export const getCineMatchPicks = onRequest(
         );
         await Promise.all([
           journalEvening(userRef, 'film', eveningId,
-              picksEvent(sessionId, servedFilms, result.widened)),
+              picksEvent(sessionId, servedFilms, result.widened, distant)),
           metrics.countActivity(userRef, {served: 1}),
         ]);
         // Sur émulateur seulement : le classement complet, pour régler.
@@ -16110,6 +16206,7 @@ export const getCineMatchPicks = onRequest(
               result.enriched.get(pick.fiche.id) as EnrichedCandidate,
               reasons)),
           widened: result.widened,
+          distant,
           sessionId,
           ...droppedField,
           ...(debug ? {debug} : {}),
