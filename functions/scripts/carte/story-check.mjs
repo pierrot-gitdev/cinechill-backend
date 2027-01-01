@@ -86,6 +86,7 @@ const sheets = films.map(C.ficheOfCarteFilm);
 const stories = sheets.map(C.storyFiche);
 const full = new F.FicheComparer(F.buildRarity(sheets));
 const story = new F.FicheComparer(F.buildRarity(stories), F.STORY_WEIGHTS);
+const keywords = new F.FicheComparer(F.buildRarity(stories), F.KEYWORD_WEIGHTS);
 const reception = Float64Array.from(sheets, (s) => F.receptionOf(s));
 const rowOf = (f) => before.index.get(f.id);
 const T = (rows) => rows.map((r) => titleOf.get(films[r].id)).join(' · ');
@@ -163,7 +164,8 @@ function play(name, carte, alike, boost = null, P = E.DEFAULT_EVENING_PARAMS) {
       const rows = [...films.keys()].filter((r) => r !== a && !g.rows.has(r) && reception[r] >= 5.8);
       const like = K.likeSlate({carte,
         rows: rows.filter((r) => !F.isRemakeOfSeen(sheets[r], makers)), anchorRow: a, vector: E.vectorOf(carte, a),
-        similarityTo: (r) => story.similarity(stories[a], stories[r]), fiche: pack.get(anchor.film.id) ?? null,
+        similarityTo: (r) => story.similarity(stories[a], stories[r]),
+        keywordsTo: (r) => keywords.similarity(stories[a], stories[r]), year: carte.films[a].year, fiche: pack.get(anchor.film.id) ?? null,
         pack, index, receptionOf: (r) => reception[r], bonusOf: null, count: 5});
       t.like.push(hits(like.rows));
       const prior = E.eveningPrior(carte, g.marks, P);

@@ -70,6 +70,10 @@ const OVERLAP_FAMILIES = new Set<Family>(['makers', 'collection']);
 export const STORY_WEIGHTS: Record<Family, number> = {
   genres: 0.5, keywords: 1, makers: 0, cast: 0, collection: 0, decade: 0,
 };
+/** Les mots-clés seuls, le second regard de `carte/likeness.ts`. */
+export const KEYWORD_WEIGHTS: Record<Family, number> = {
+  genres: 0, keywords: 1, makers: 0, cast: 0, collection: 0, decade: 0,
+};
 
 /**
  * Les crédits d'écriture qui désignent l'œuvre d'origine, pas le scénario du

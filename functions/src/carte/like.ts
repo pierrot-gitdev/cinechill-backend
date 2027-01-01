@@ -7,8 +7,8 @@
  *  que sur le film, et deux personnes doivent recevoir presque la même
  *  réponse.
  *
- *  Quatre signaux disent la ressemblance, à parts égales. Aucun ne connaît
- *  les acteurs, les auteurs ni le pays : on rapproche des histoires.
+ *  Quatre signaux disent la ressemblance. Aucun ne connaît les acteurs, les
+ *  auteurs ni le pays : on rapproche des histoires.
  *
  *   1. le sujet et le genre chez TMDB (`fiche.STORY_WEIGHTS`) ;
  *   2. la proximité sur la carte (ce qu'on voit et conseille ensemble) ;
@@ -19,15 +19,19 @@
  *  donnait La French (même acteur, même pays) ; celui-ci donne des films
  *  d'attentat et de traque.
  *
- *  La réception s'y ajoute. Le goût de la personne n'y entre pas, même pour
- *  départager : sa galerie ne sert qu'à retirer ce qu'elle a déjà vu.
+ *  Depuis le 1er janvier 2027, leurs poids viennent de verdicts
+ *  (`likeness.ts`) au lieu de compter à parts égales : 58 → 61 % de bons
+ *  films sans réponse, 65 → 67 % avec. Les votes et la note y entrent déjà ;
+ *  la réception et la notoriété ne s'ajoutent qu'à un film choisi sans
+ *  étiquettes, où les deux premiers signaux comptent seuls.
  *
- *  Mesuré le 13 décembre 2026 (`scripts/carte/like-check.mjs`) sur des listes
- *  écrites d'avance. Doubler ou retirer un signal ne gagne rien de net : les
- *  quatre restent à égalité. Un goût pesant le quart d'un signal, essayé
- *  avant l'ajout de la notoriété, faisait perdre des films attendus (3,30 →
- *  3,04 sur cinq) et changeait davantage les cinq d'une galerie à l'autre
- *  (0,74 → 1,22 film).
+ *  Le goût de la personne n'y entre pas, même pour départager : sa galerie
+ *  ne sert qu'à retirer ce qu'elle a déjà vu.
+ *
+ *  Mesuré le 13 décembre 2026 (`scripts/carte/like-check.mjs`) : un goût
+ *  pesant le quart d'un signal, essayé avant l'ajout de la notoriété, faisait
+ *  perdre des films attendus (3,30 → 3,04 sur cinq) et changeait davantage
+ *  les cinq d'une galerie à l'autre (0,74 → 1,22 film).
  *
  *  Deux corrections s'ajoutent depuis le 30 décembre 2026
  *  (`scripts/carte/like-questions-check.mjs`) :
@@ -48,6 +52,7 @@ import {
   FacetIndex, FilmFiche, Portrait, labelLikeness, measureGap, portraitOf,
 } from '../cinematch/facettes';
 import {DEFAULT_EVENING_PARAMS, compose, largest} from './evening';
+import {learnedLikeness} from './likeness';
 import {dot} from './linalg';
 import {Carte, norm, proximityTo} from './model';
 
@@ -95,6 +100,10 @@ export interface LikeInput {
   vector: ArrayLike<number> | null;
   /** Son sujet et son genre comparés à un rang de la carte, de 0 à 1. */
   similarityTo: (row: number) => number;
+  /** Ses mots-clés TMDB seuls, comparés de même. */
+  keywordsTo: (row: number) => number;
+  /** Son année de sortie, si TMDB la donne. */
+  year: number | null;
   /** Sa fiche écrite, s'il en a une. */
   fiche: FilmFiche | null;
   /** Les fiches écrites, par film ; null si elles n'ont pas pu être lues. */
@@ -132,6 +141,12 @@ export function originPenalty(
   return 1 - Math.min(1, voteCount / KNOWN_VOTES);
 }
 
+/**
+ * L'étalement de la ressemblance apprise parmi les films notés : celui de
+ * quatre signaux additionnés, pour que la réponse de la personne, le recul
+ * d'un cinéma lointain et la variété gardent leur poids.
+ */
+const LEARNED_SPREAD = 2.7;
 /** Les films notés en détail, comme dans le moteur du soir. */
 const POOL = 200;
 /** Le plafond de la réception et de la notoriété, en écarts types. */
@@ -259,21 +274,36 @@ export function likeSlate(
   const rows = withNextOpusOnly(input);
   const signals = resemblances(input, rows);
   const portrait = index ? anchorPortrait(input, params.neighbours) : null;
+  let learned: Float64Array | null = null;
   if (portrait && pack && index) {
     const fiches = rows.map((row) => pack.get(carte.films[row].id));
-    signals.push(Float64Array.from(fiches, (fiche) =>
-      fiche ? labelLikeness(portrait, fiche, index) : NaN));
-    signals.push(Float64Array.from(fiches, (fiche) =>
-      fiche ? -measureGap(portrait, fiche) : NaN));
+    const [story, near] = signals;
+    learned = Float64Array.from(rows, (row, i) => {
+      const film = carte.films[row];
+      const fiche = fiches[i];
+      return learnedLikeness({
+        labels: fiche ? labelLikeness(portrait, fiche, index) : null,
+        gap: fiche ? measureGap(portrait, fiche) : null,
+        carte: near?.[i] ?? 0,
+        story: story[i],
+        keywords: input.keywordsTo(row),
+        years: [input.year, film.year],
+        voteCount: film.voteCount,
+        voteAverage: film.voteAverage,
+      });
+    });
   }
   const sumAt = (at: ArrayLike<number>): Float64Array => {
+    if (learned) {
+      return standardizeAt(learned, at).map((z) => z * LEARNED_SPREAD);
+    }
     const out = new Float64Array(at.length);
     for (const raw of signals) {
       standardizeAt(raw, at).forEach((z, j) => {
         out[j] += z;
       });
     }
-    // Sans fiches, deux signaux valent autant que quatre : la réception
+    // Sans étiquettes, deux signaux valent autant que quatre : la réception
     // garde sa part.
     const scale = 4 / signals.length;
     return out.map((v) => v * scale);
@@ -291,8 +321,9 @@ export function likeSlate(
       Math.max(1, Math.min(KNOWN_VOTES, carte.films[row].voteCount ?? 0))));
   const notes = new Float64Array(rows.length).fill(-Infinity);
   pool.forEach((i, j) => {
-    notes[i] = near[j] + bonus[i] + params.reception * reception[j] +
-      params.notoriety * known[j];
+    // La ressemblance apprise compte déjà les votes et la note.
+    notes[i] = near[j] + bonus[i] + (learned ? 0 :
+      params.reception * reception[j] + params.notoriety * known[j]);
   });
   const picked = compose(carte, {
     rows, norms: Float64Array.from(rows, (row) => norm(carte, row) || 1),

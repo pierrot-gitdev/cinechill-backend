@@ -45,13 +45,11 @@ const events = shuffle(random, same)
   .slice(0, Number(count))
   .map((e) => {
     const servedBy = lists.map((list) => list.get(e.p).ids);
-    let stray;
-    do stray = pick(random, popular);
-    while (
-      servedBy.flat().includes(stray) ||
-      stray === e.anchorId ||
-      I('film', stray).g[0] !== I('film', e.anchorId).g[0]
-    );
+    // Un film au hasard du même genre, ou de n'importe quel genre quand aucun
+    // film connu n'a celui du départ.
+    const others = popular.filter((id) => id !== e.anchorId && !servedBy.flat().includes(id));
+    const alike = others.filter((id) => I('film', id).g[0] === I('film', e.anchorId).g[0]);
+    const stray = pick(random, alike.length > 0 ? alike : others);
     const ids = [...new Set([...servedBy.flat(), stray])];
     return {
       ...e,
@@ -74,7 +72,16 @@ for (let i = 0; i < events.length; i += BATCH) {
     .map((e, j) =>
       [
         `### ${j + 1}. FILM de départ : ${title(e.anchorId)}`,
-        `Ce que la personne veut retrouver : ${[...e.facets.map((f) => facetText(f)?.fr), ...(e.tweak ? [TWEAKS[e.tweak]] : [])].join(' ; ')}`,
+        ...(e.loved
+          ? [
+              `Ses autres coups de cœur : ${shuffle(rng(e.p), e.loved).slice(0, 8).map(title).join(' ; ')}`,
+              'Note la parenté avec le film de départ. Envie : un film qui va aussi bien avec ses autres coups de cœur',
+            ]
+          : e.facets.length === 0 && !e.tweak
+            ? []
+            : [
+                `Ce que la personne veut retrouver : ${[...e.facets.map((f) => facetText(f)?.fr), ...(e.tweak ? [TWEAKS[e.tweak]] : [])].join(' ; ')}`,
+              ]),
         ...e.items.map((item, k) => `${String.fromCharCode(97 + k)}) ${title(item.id)}`),
       ].join('\n'),
     )

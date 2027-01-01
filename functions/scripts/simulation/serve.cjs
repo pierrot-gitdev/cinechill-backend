@@ -1,11 +1,17 @@
 // Sert une liste fixe de demandes guidées, pour comparer deux versions du serveur.
-//   SIM_LIB=/chemin/lib node serve.cjs <nom> [demandes] [reponse|retouche]   → out/served-<nom>.json
+//   SIM_SEED=7 change de demandes, pour confirmer un réglage sur un tirage neuf.
+//   SIM_SKIP=ids.json écarte des films de départ (ceux d'un apprentissage).
+//   SIM_LIB=/chemin/lib node serve.cjs <nom> [demandes] [reponse|retouche|nu|comme|comme-reponse]   → out/served-<nom>.json
 'use strict';
 require('./paths.cjs');
 const {W, P, I, Q, idx, dark, gap, mean, fs} = require('./ana.cjs');
 const Persons = require('./personas.cjs');
 
 const [, , name, limit = '400', kind = 'reponse'] = process.argv;
+const SEED = Number(process.env.SIM_SEED ?? 0);
+const SKIP = new Set(
+  process.env.SIM_SKIP ? JSON.parse(fs.readFileSync(process.env.SIM_SKIP, 'utf8')) : [],
+);
 const PLATFORMS = [['8'], ['8'], [], ['8', '119', '337'], ['119'], ['337'], ['381'], ['1899']];
 
 const TWEAKS = ['lighter', 'darker', 'recent', 'lesser'];
@@ -31,15 +37,129 @@ const kept = (e, id) => {
   return e.tweak === 'darker' ? gap > 0 : gap < 0;
 };
 
+/**
+ * Demandes sans réponse ni retouche, par paires : un même film de départ pour
+ * deux personnes aux goûts différents. Ce qui distingue leurs cinq films dit
+ * combien la personne compte.
+ */
+async function plainPairs(served) {
+  const fans = [];
+  for (let n = SEED * 400; fans.length < 160; n++) {
+    const person = Persons.build(W, n);
+    if (person.loved.filter((id) => P('film').has(id)).length >= 8) fans.push(person);
+  }
+  for (let p = 0; served.length < Number(limit); p++) {
+    const random = Persons.rng(p * 211 + 3 + SEED * 100003);
+    const first = fans[p % fans.length];
+    const second = Persons.pick(
+      random,
+      fans.filter((fan) => fan !== first),
+    );
+    const anchorId = Persons.pick(
+      random,
+      first.loved.filter((id) => P('film').has(id)),
+    );
+    if (SKIP.has(anchorId)) continue;
+    const platformIds = PLATFORMS[p % PLATFORMS.length];
+    for (const [side, person] of [first, second].entries()) {
+      const uid = `n${p}-${side}`;
+      W.resetClock();
+      W.user(uid, {
+        ...person,
+        loved: [...new Set([anchorId, ...person.loved])],
+        disliked: person.disliked.filter((id) => id !== anchorId),
+      });
+      const reply = await W.picks(uid, {
+        format: 'film',
+        anchorId,
+        eveningId: uid,
+        situation: {
+          company: 'alone',
+          duration: 'any',
+          platformIds,
+          watchRegion: 'FR',
+        },
+      });
+      served.push({
+        p: p * 2 + side,
+        anchorId,
+        facets: [],
+        tweak: null,
+        platformIds,
+        loved: person.loved.filter((id) => id !== anchorId),
+        widened: reply.body.widened ?? null,
+        ids: (reply.body.films ?? []).map((film) => film.id),
+      });
+    }
+  }
+}
+
+/** « Un film comme… », avec ou sans réponse : un film connu sur deux, un plus rare sur deux. */
+async function likes(served, answered) {
+  const films = W.carte.films
+    .filter((film) => P('film').has(film.id) && !SKIP.has(film.id))
+    .sort((a, b) => b.voteCount - a.voteCount);
+  for (let p = 0; served.length < Number(limit); p++) {
+    const random = Persons.rng(p * 307 + 11 + SEED * 100003);
+    const anchorId = Persons.pick(
+      random,
+      p % 2 === 0 ? films.slice(0, 1200) : films.slice(1200, 6000),
+    ).id;
+    const platformIds = PLATFORMS[p % PLATFORMS.length];
+    const uid = `l${p}`;
+    W.resetClock();
+    W.user(uid, {});
+    const situation = {company: 'alone', duration: 'any', platformIds, watchRegion: 'FR'};
+    let facets = [];
+    if (answered) {
+      const near = await W.starters(uid, {
+        format: 'film',
+        nearId: anchorId,
+        mode: 'like',
+        situation,
+      });
+      const options = (near.body.facets ?? []).map((facet) => facet.key);
+      if (options.length === 0) continue;
+      facets = Persons.shuffle(random, options).slice(0, p % 3 === 0 ? 2 : 1);
+    }
+    const reply = await W.picks(uid, {
+      format: 'film',
+      mode: 'like',
+      anchorId,
+      facets,
+      eveningId: uid,
+      situation: {
+        company: 'alone',
+        duration: 'any',
+        platformIds,
+        watchRegion: 'FR',
+      },
+    });
+    served.push({
+      p,
+      anchorId,
+      facets,
+      tweak: null,
+      platformIds,
+      widened: reply.body.widened ?? null,
+      ids: (reply.body.films ?? []).map((film) => film.id),
+    });
+  }
+}
+
 (async () => {
   const served = [];
   const pack = P('film');
+  if (kind === 'nu') await plainPairs(served);
+  if (kind === 'comme') await likes(served, false);
+  if (kind === 'comme-reponse') await likes(served, true);
   for (let p = 0; served.length < Number(limit) && p < 5000; p++) {
-    const random = Persons.rng(p * 101 + 9);
-    const person = Persons.build(W, p * 3 + 1);
+    const random = Persons.rng(p * 101 + 9 + SEED * 100003);
+    const person = Persons.build(W, p * 3 + 1 + SEED * 20000);
     const mine = person.loved.filter((id) => pack.has(id));
     if (mine.length < 2) continue;
     const anchorId = Persons.pick(random, mine.slice(0, 60));
+    if (SKIP.has(anchorId)) continue;
     const uid = `s${p}`;
     W.resetClock();
     W.user(uid, person);
@@ -49,7 +169,11 @@ const kept = (e, id) => {
       tweak = TWEAKS[served.length % TWEAKS.length];
       if (!sensible(tweak, anchorId)) continue;
     } else {
-      const near = await W.starters(uid, {format: 'film', nearId: anchorId, eveningId: uid});
+      const near = await W.starters(uid, {
+        format: 'film',
+        nearId: anchorId,
+        eveningId: uid,
+      });
       const options = (near.body.facets ?? []).map((facet) => facet.key);
       if (options.length === 0) continue;
       facets = Persons.shuffle(random, options).slice(0, p % 3 === 0 ? 2 : 1);
@@ -61,7 +185,12 @@ const kept = (e, id) => {
       facets,
       ...(tweak ? {tweak} : {}),
       eveningId: uid,
-      situation: {company: 'alone', duration: 'any', platformIds, watchRegion: 'FR'},
+      situation: {
+        company: 'alone',
+        duration: 'any',
+        platformIds,
+        watchRegion: 'FR',
+      },
     });
     served.push({
       p,
@@ -91,6 +220,27 @@ const kept = (e, id) => {
     sheet(id)
       ? Q.labelLikeness(Q.portraitOf([{fiche: sheet(e.anchorId), weight: 1}]), sheet(id), idx.film)
       : 0;
+  // Ce que deux personnes reçoivent en commun pour le même film, sur cinq.
+  const shared = () =>
+    mean(
+      served
+        .filter((e) => e.p % 2 === 0)
+        .map((e) => {
+          const twin = served.find((x) => x.p === e.p + 1);
+          return twin ? e.ids.filter((id) => twin.ids.includes(id)).length : NaN;
+        })
+        .filter((x) => !Number.isNaN(x)),
+    );
+  // La ressemblance aux trois coups de cœur les plus proches, film de départ à part.
+  const taste = (id, e) => {
+    if (!sheet(id)) return 0;
+    const near = e.loved
+      .filter((x) => sheet(x))
+      .map((x) =>
+        Q.labelLikeness(Q.portraitOf([{fiche: sheet(x), weight: 1}]), sheet(id), idx.film),
+      );
+    return mean(near.sort((a, b) => b - a).slice(0, 3));
+  };
   const percent = (x) => `${(100 * x).toFixed(0)} %`;
   console.log(
     [
@@ -107,15 +257,24 @@ const kept = (e, id) => {
                 ),
               )}`,
           )
-        : [
-            `1 réponse ${percent(exact(1))}`,
-            `2 réponses ${percent(exact(2))}`,
-            `aucun porteur ${percent(
-              mean(
-                served.map((e) => +e.ids.every((id) => Q.wantedShare(sheet(id), e.facets) === 0)),
-              ),
-            )}`,
-          ]),
+        : kind === 'nu'
+          ? [
+              `en commun entre deux personnes ${shared().toFixed(2)}`,
+              `goûts ${per(taste).toFixed(3)}`,
+            ]
+          : kind === 'comme'
+            ? []
+            : [
+                `1 réponse ${percent(exact(1))}`,
+                `2 réponses ${percent(exact(2))}`,
+                `aucun porteur ${percent(
+                  mean(
+                    served.map(
+                      (e) => +e.ids.every((id) => Q.wantedShare(sheet(id), e.facets) === 0),
+                    ),
+                  ),
+                )}`,
+              ]),
       `étiquettes ${per(likeness).toFixed(3)}`,
       `mesures ${per((id, e) => gap(sheet(id), sheet(e.anchorId)) ?? 0).toFixed(3)}`,
       `genre ${percent(

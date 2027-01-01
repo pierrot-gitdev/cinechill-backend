@@ -34,7 +34,11 @@ export interface LovedParams {
   minLoved: number;
   /** Ce que vaut un écart type de ressemblance, dans l'unité de la note. */
   weight: number;
-  /** Le même, quand la soirée part d'un film choisi : lui passe d'abord. */
+  /**
+   * Le même, quand la soirée part d'un film choisi : lui passe d'abord. Il a
+   * suivi la ressemblance au départ (`EveningParams.eta`) de 0,3 à 1,5 le
+   * 1er janvier 2027 : sans cela, les goûts s'effaçaient devant elle.
+   */
   anchoredWeight: number;
   /** Le plafond d'un écart, en écarts types. */
   clamp: number;
@@ -44,7 +48,7 @@ export const DEFAULT_LOVED_PARAMS: LovedParams = {
   neighbors: 8,
   minLoved: 8,
   weight: 0.6,
-  anchoredWeight: 0.3,
+  anchoredWeight: 1.5,
   clamp: 3,
 };
 

@@ -55,6 +55,7 @@ import {
 import * as carteAxes from './carte/axes';
 import * as carteEvening from './carte/evening';
 import * as carteLike from './carte/like';
+import * as carteLikeness from './carte/likeness';
 import * as carteLoved from './carte/loved';
 import * as carteModel from './carte/model';
 import {CarteSource} from './carte/pipeline';
@@ -16151,10 +16152,11 @@ const LIKE_CONFORMING_BONUS = 2;
 /** κ : de combien d'écarts types « Plus sombre » déplace la note. */
 const CARTE_AXIS_SHIFT = 1;
 /*
- * Les retouches, mesurées le 1er janvier 2027 sur 240 demandes jugées à
- * l'aveugle (`scripts/simulation`) : avec les quatre réglages qui suivent, 57 %
- * de bons films contre 45 %. Exiger deux points de ton au lieu d'un tient
- * mieux la promesse, mais « plus sombre » y perd des films proches.
+ * Les retouches, mesurées le 1er janvier 2027 sur des demandes jugées à
+ * l'aveugle (`scripts/simulation`) : lire le ton dans les fiches et rester
+ * près du départ donne 57 % de bons films contre 45 %. Exiger deux points de
+ * ton au lieu d'un tient mieux la promesse, mais « plus sombre » y perd des
+ * films proches.
  */
 /** De combien un film doit être plus léger ou plus sombre, au moins. */
 const TONE_MIN_GAP = 1;
@@ -16165,9 +16167,15 @@ const DARKER_UNTIL = 8;
 /** L'écart de ton à partir duquel l'avance est entière. */
 const TONE_FULL_GAP = 3;
 /** L'avance d'un film nettement plus léger ou plus sombre. */
-const TONE_BONUS = 1;
-/** La retouche écarte les voisins : la ressemblance au départ compte plus. */
-const TWEAK_CLOSENESS = 2;
+const TONE_BONUS = 1.5;
+/**
+ * Ce que la réponse à la question pèse sur la carte, face au moteur fiche.
+ * La ressemblance au départ y a triplé le 1er janvier 2027
+ * (`EveningParams.eta`) : sans ce facteur, la réponse n'était plus tenue que
+ * par 65 % des films au lieu de 90. À 2, 88 %, et 63 % de bons films contre
+ * 60 ; à 2,5, les films se rapprochent moins bien du départ.
+ */
+const CARTE_FACET_SCALE = 2;
 
 /** La carte prête pour les soirées : ses fiches, leur réception. */
 interface CarteRuntime {
@@ -16179,6 +16187,8 @@ interface CarteRuntime {
   stories: fiche.Fiche[];
   /** Le sujet et le genre seulement : « Un film comme… ». */
   storyComparer: fiche.FicheComparer;
+  /** Les mêmes, par leurs seuls mots-clés. */
+  keywordComparer: fiche.FicheComparer;
   engineFilms: engine.EngineFilm[];
 }
 
@@ -16195,14 +16205,16 @@ async function loadCarteRuntime(db: Firestore): Promise<CarteRuntime | null> {
   if (carteRuntime?.carte === carte) return carteRuntime;
   const fiches = carte.films.map(ficheOfCarteFilm);
   const stories = fiches.map(storyFiche);
+  const storyRarity = fiche.buildRarity(stories);
   carteRuntime = {
     carte,
     fiches,
     reception: Float64Array.from(fiches, (sheet) => fiche.receptionOf(sheet)),
     comparer: new fiche.FicheComparer(fiche.buildRarity(fiches)),
     stories,
-    storyComparer: new fiche.FicheComparer(
-        fiche.buildRarity(stories), fiche.STORY_WEIGHTS),
+    storyComparer: new fiche.FicheComparer(storyRarity, fiche.STORY_WEIGHTS),
+    keywordComparer: new fiche.FicheComparer(
+        storyRarity, fiche.KEYWORD_WEIGHTS),
     engineFilms: carte.films.map((film) => ({
       id: film.id,
       genreIds: film.genres,
@@ -16501,7 +16513,7 @@ function axisTweakFor(
  * @param {fiche.Fiche[]} chosen Le film de départ et le second, s'il y en a.
  * @param {?Map<number, facettes.FilmFiche>} pack Les fiches écrites.
  * @param {?fiche.TweakKey} tweak La retouche : elle déplace la note vers le
- *   ton demandé, et rapproche du film de départ.
+ *   ton demandé.
  * @param {?function(number): number} facetBonus Ce que la facette retenue
  *   ajoute à la note d'un film, s'il y en a une.
  * @param {?Float64Array} loved La ressemblance de chaque film de la carte
@@ -16528,6 +16540,8 @@ function carteCandidates(
     TONE_BONUS * Math.max(0, Math.min(1, tone(row) / TONE_FULL_GAP)) : axis ?
       CARTE_AXIS_SHIFT * axis.sign * (axis.along[row] - axis.anchor) /
         axis.spread : 0;
+  const facet = (row: number) => facetBonus ?
+    CARTE_FACET_SCALE * facetBonus(carte.films[row].id) : 0;
   const params = carteLoved.DEFAULT_LOVED_PARAMS;
   const taste = loved ? carteLoved.lovedBonus(loved, filtered.rows,
       chosen.length > 0 ? params.anchoredWeight : params.weight,
@@ -16537,9 +16551,7 @@ function carteCandidates(
       chosen.length > 0 ? storyCloseness(rt, chosen, pack) : null,
       filtered.widened || tone || axis || facetBonus || taste ?
         (row) => conforming(row) + along(row) + (taste?.get(row) ?? 0) +
-          (facetBonus ? facetBonus(carte.films[row].id) : 0) : null,
-      tweak && chosen.length > 0 ? {...CARTE_EVENING,
-        eta: CARTE_EVENING.eta * TWEAK_CLOSENESS} : CARTE_EVENING);
+          facet(row) : null, CARTE_EVENING);
 }
 
 const ficheTables = new WeakMap<Map<number, facettes.FilmFiche>,
@@ -16577,9 +16589,9 @@ function lovedClosenessOf(
 }
 
 /**
- * La ressemblance d'un film de la carte aux films choisis : le sujet et le
- * genre chez TMDB, les étiquettes et les mesures des fiches écrites. Mesurée
- * le 13 décembre 2026 (`scripts/carte/story-check.mjs`). Si un film choisi
+ * La ressemblance d'un film de la carte aux films choisis, apprise sur des
+ * verdicts (`carte/likeness.ts`) : les étiquettes et les mesures des fiches
+ * écrites, le sujet et le genre chez TMDB, la carte. Si un film choisi
  * n'a pas de fiche écrite, toute la fiche TMDB, acteurs et auteurs compris,
  * comme avant : sans étiquettes, le sujet seul rapproche moins bien.
  * @param {CarteRuntime} rt La carte.
@@ -16600,12 +16612,26 @@ function storyCloseness(
   const stories = chosen.map(storyFiche);
   const portraits = written.map((sheet) => facettes.portraitOf(
       [{fiche: sheet as facettes.FilmFiche, weight: 1}]) as facettes.Portrait);
+  const places = chosen.map((sheet) => rt.carte.index.get(sheet.id));
   return (row) => {
-    const film = pack.get(rt.carte.films[row].id) ?? null;
-    return stories.reduce((sum, story, i) => sum +
-      rt.storyComparer.similarity(story, rt.stories[row]) +
-      facettes.ficheLikeness(portraits[i], film, index) / 4, 0) /
-      chosen.length;
+    const film = rt.carte.films[row];
+    const written = pack.get(film.id) ?? null;
+    return chosen.reduce((sum, sheet, i) => {
+      const place = places[i];
+      return sum + carteLikeness.learnedLikeness({
+        labels: written ?
+          facettes.labelLikeness(portraits[i], written, index) : null,
+        gap: written ? facettes.measureGap(portraits[i], written) : null,
+        carte: place === undefined ? 0 :
+          carteModel.proximity(rt.carte, place, row),
+        story: rt.storyComparer.similarity(stories[i], rt.stories[row]),
+        keywords: rt.keywordComparer.similarity(stories[i], rt.stories[row]),
+        years: [place === undefined ? sheet.decade :
+          rt.carte.films[place].year, film.year],
+        voteCount: film.voteCount,
+        voteAverage: film.voteAverage,
+      });
+    }, 0) / chosen.length;
   };
 }
 
@@ -17030,6 +17056,9 @@ async function runLikePicks(
     vector: anchorRow !== null ? carteEvening.vectorOf(carte, anchorRow) :
       carteEvening.foldIn(carte, similarityTo),
     similarityTo,
+    keywordsTo: (row) =>
+      rt.keywordComparer.similarity(story, rt.stories[row]),
+    year: anchorRow !== null ? carte.films[anchorRow].year : anchor.decade,
     fiche: pack?.get(anchorId) ?? null,
     pack,
     index: pack ? packIndex(pack) : null,

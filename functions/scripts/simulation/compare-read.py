@@ -51,8 +51,12 @@ for label, rows in groups:
     for name in names + ["hasard"]:
         worn = [v == "o" for e in rows for i in e["items"] if name in i["src"]
                 for v in i.get("envies", [])]
+        both = lambda x: 100 * mean([
+            i["note"] >= 2 and "n" not in i.get("envies", []) and "o" in i.get("envies", [])
+            for e in x for i in e["items"] if name in i["src"] and i.get("note") is not None])
         gap = "" if name in (names[0], "hasard") else " écart " + interval(
             rows, lambda x: share(x, name) - share(x, names[0]))
         print(f"   {name:10} bons {share(rows, name):3.0f} %  excellents {share(rows, name, 3):3.0f} %"
               f"  hors sujet {100 - share(rows, name, 1):3.0f} %"
-              f"  envie portée {100 * mean(worn):3.0f} %{gap}")
+              f"  envie portée {100 * mean(worn):3.0f} %"
+              f"  les deux {both(rows):3.0f} %{gap}")

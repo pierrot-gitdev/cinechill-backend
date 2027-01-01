@@ -48,6 +48,7 @@ const index = new Q.FacetIndex([...pack.values()]);
 const fiches = carte.films.map(C.ficheOfCarteFilm);
 const stories = fiches.map(C.storyFiche);
 const comparer = new F.FicheComparer(F.buildRarity(stories), F.STORY_WEIGHTS);
+const keywords = new F.FicheComparer(F.buildRarity(stories), F.KEYWORD_WEIGHTS);
 const reception = Float64Array.from(fiches, (s) => F.receptionOf(s));
 const INDIAN = new Set(['hi', 'ta', 'te', 'ml', 'kn', 'bn', 'mr', 'pa', 'gu']);
 const languageOf = (row) => INDIAN.has(carte.films[row].language) ? 'hi' : carte.films[row].language;
@@ -81,6 +82,7 @@ function five(anchor, rows, answers, penalty) {
   const close = new Set([languageOf(anchor)]);
   return K.likeSlate({carte, rows, anchorRow: anchor, vector: E.vectorOf(carte, anchor),
     similarityTo: (r) => comparer.similarity(stories[anchor], stories[r]),
+    keywordsTo: (r) => keywords.similarity(stories[anchor], stories[r]), year: carte.films[anchor].year,
     fiche: sheetOf(anchor), pack, index, receptionOf: (r) => reception[r],
     bonusOf: (r) => wanted * Math.sqrt(answers.length) * Q.wantedShare(sheetOf(r), answers) -
       penalty * K.originPenalty({language: languageOf(r), voteCount: carte.films[r].voteCount}, close),

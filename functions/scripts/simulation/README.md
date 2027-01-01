@@ -54,6 +54,10 @@ node judge-run.mjs poids
 python3 compare-read.py poids
 ```
 
+Le troisième argument de `serve.cjs` choisit les demandes : `reponse`, `retouche`, `nu` (sans l'un ni l'autre, deux personnes par film), `comme` et `comme-reponse`. Un réglage choisi sur un tirage se confirme sur un autre, avec `SIM_SEED` : sur deux favoris d'un premier tour, un seul a tenu.
+
+`learn.cjs <tags>` apprend les poids de `src/carte/likeness.ts` sur ces verdicts et écrit les films de départ utilisés. `SIM_SKIP=out/learned-anchors.json` les écarte des mesures suivantes.
+
 `judge-make.cjs <campagne> <tag>` et `judge-read.py <tag>` font la même chose pour une campagne seule.
 
 ## Limites

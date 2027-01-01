@@ -93,6 +93,7 @@ const fiches = carte.films.map(C.ficheOfCarteFilm);
 const comparer = new F.FicheComparer(F.buildRarity(fiches));
 const stories = fiches.map(C.storyFiche);
 const storyComparer = new F.FicheComparer(F.buildRarity(stories), F.STORY_WEIGHTS);
+const keywordComparer = new F.FicheComparer(F.buildRarity(stories), F.KEYWORD_WEIGHTS);
 const reception = Float64Array.from(fiches, (s) => F.receptionOf(s));
 const idOf = (row) => carte.films[row].id;
 const P = E.DEFAULT_EVENING_PARAMS;
@@ -166,6 +167,8 @@ function likeFive(anchor, rows) {
   return K.likeSlate({carte, rows, anchorRow: carte.index.get(anchor.id) ?? null,
     vector: anchor.vector,
     similarityTo: (r) => storyComparer.similarity(C.storyFiche(anchor.sheet), stories[r]),
+    keywordsTo: (r) => keywordComparer.similarity(C.storyFiche(anchor.sheet), stories[r]),
+    year: carte.films[carte.index.get(anchor.id)]?.year ?? anchor.sheet.decade,
     fiche: pack.get(anchor.id) ?? null, pack, index,
     receptionOf: (r) => reception[r],
     bonusOf: null, count: 5}, params);

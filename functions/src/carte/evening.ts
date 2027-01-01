@@ -76,7 +76,13 @@ export interface EveningParams {
   beta: number;
   /** δ : la pénalité de ressemblance entre deux films des cinq. */
   delta: number;
-  /** η : le poids de la fiche (ressemblance au film choisi). */
+  /**
+   * η : le poids de la ressemblance au film choisi (`likeness.ts`). Passé de
+   * 0,8 à 2,4 le 1er janvier 2027 avec les goûts (`LovedParams`) : jugés à
+   * l'aveugle, 60 → 68 % de bons films, et 61 % qui vont avec les autres
+   * coups de cœur (63 % avant). L'augmenter seul coûtait sept points
+   * de goûts.
+   */
   eta: number;
   /**
    * α : l'affinité d'un film est y·e / ‖y‖^α. La longueur d'une position dit
@@ -111,7 +117,7 @@ export const DEFAULT_EVENING_PARAMS: EveningParams = {
   u0: 0,
   beta: 0.5,
   delta: 1,
-  eta: 0.8,
+  eta: 2.4,
   supportHalf: 20,
   normPower: 1,
 };
