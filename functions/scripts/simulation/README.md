@@ -44,6 +44,16 @@ node judge-run.mjs essai     # une quinzaine d'appels à Claude
 python3 duel-read.py essai
 ```
 
+Pour départager plus de deux réglages, `serve.cjs` sert une liste fixe de demandes avec réponse, une fois par version, et `compare.cjs` les mélange :
+
+```bash
+node serve.cjs actuel
+SIM_LIB=/chemin/lib node serve.cjs essai
+node compare.cjs poids 170 actuel essai
+node judge-run.mjs poids
+python3 compare-read.py poids
+```
+
 `judge-make.cjs <campagne> <tag>` et `judge-read.py <tag>` font la même chose pour une campagne seule.
 
 ## Limites

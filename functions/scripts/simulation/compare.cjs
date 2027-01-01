@@ -1,0 +1,96 @@
+// Prépare le jugement à l'aveugle de plusieurs listes servies par serve.cjs.
+//   node compare.cjs <tag> <demandes> <nom> <nom>…   puis judge-run.mjs et compare-read.py
+'use strict';
+require('./paths.cjs');
+const {W, I, facetText, mean, fs} = require('./ana.cjs');
+const {rng, shuffle, pick} = require('./personas.cjs');
+
+const [, , tag, count, ...names] = process.argv;
+const random = rng(777);
+const lists = names.map(
+  (name) =>
+    new Map(JSON.parse(fs.readFileSync(`out/served-${name}.json`, 'utf8')).map((e) => [e.p, e])),
+);
+const title = (id) => {
+  const original = W.movies.get(id).oo;
+  const film = I('film', id);
+  return `${film.t}${original && original !== film.t ? ` [${original}]` : ''} (${film.y})`;
+};
+const popular = [...W.carte.films]
+  .sort((a, b) => b.voteCount - a.voteCount)
+  .slice(0, 4000)
+  .map((film) => film.id);
+
+// Une demande n'est comparable que si toutes les versions ont reçu la même.
+const same = [...lists[0].values()].filter((e) =>
+  lists.every((list) => {
+    const other = list.get(e.p);
+    return (
+      other &&
+      other.anchorId === e.anchorId &&
+      !other.widened &&
+      other.ids.length === 5 &&
+      String(other.facets) === String(e.facets)
+    );
+  }),
+);
+const events = shuffle(random, same)
+  .slice(0, Number(count))
+  .map((e) => {
+    const servedBy = lists.map((list) => list.get(e.p).ids);
+    let stray;
+    do stray = pick(random, popular);
+    while (
+      servedBy.flat().includes(stray) ||
+      stray === e.anchorId ||
+      I('film', stray).g[0] !== I('film', e.anchorId).g[0]
+    );
+    const ids = [...new Set([...servedBy.flat(), stray])];
+    return {
+      ...e,
+      items: shuffle(
+        random,
+        ids.map((id) => ({
+          id,
+          src: [
+            ...names.filter((_, i) => servedBy[i].includes(id)),
+            ...(id === stray ? ['hasard'] : []),
+          ],
+        })),
+      ),
+    };
+  });
+const BATCH = 10;
+for (let i = 0; i < events.length; i += BATCH) {
+  const part = events.slice(i, i + BATCH);
+  const txt = part
+    .map((e, j) =>
+      [
+        `### ${j + 1}. FILM de départ : ${title(e.anchorId)}`,
+        `Ce que la personne veut retrouver : ${e.facets.map((f) => facetText(f)?.fr).join(' ; ')}`,
+        ...e.items.map((item, k) => `${String.fromCharCode(97 + k)}) ${title(item.id)}`),
+      ].join('\n'),
+    )
+    .join('\n\n');
+  fs.writeFileSync(
+    `judge/${tag}-${String(i / BATCH).padStart(2, '0')}.json`,
+    JSON.stringify({names, part, txt}),
+  );
+}
+console.log(
+  `${events.length} demandes sur ${same.length} comparables,`,
+  `${Math.max(...events.map((e) => e.items.length))} titres au plus,`,
+  `communs avec ${names[0]} :`,
+  names
+    .slice(1)
+    .map(
+      (name) =>
+        `${name} ${mean(
+          events.map(
+            (e) => e.items.filter((i) => i.src.includes(names[0]) && i.src.includes(name)).length,
+          ),
+        ).toFixed(1)}`,
+    )
+    .join(', '),
+);
+process.exit(0);

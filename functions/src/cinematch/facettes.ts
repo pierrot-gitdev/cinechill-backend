@@ -120,6 +120,13 @@ export interface FacetParams {
    * à 4, 4,5 des cinq portent la facette ; à 3, 3,9 ; d'où 3,5.
    */
   weight: number;
+  /**
+   * Le poids des réponses dans « Trouver mon film ». Mesuré le 1er janvier
+   * 2027 sur 170 demandes jugées à l'aveugle (`scripts/simulation`) : de 3,5
+   * à 5, l'envie est portée par 84 % des films au lieu de 75 %, à qualité
+   * égale ; à 8, le poids de « Un film comme… », les films sont moins bons.
+   */
+  chosenWeight: number;
   /** Ce que vaut une soirée semblable (les dix mesures), dans la même unité. */
   measureWeight: number;
   /**
@@ -136,6 +143,7 @@ export const DEFAULT_FACET_PARAMS: FacetParams = {
   minCarriers: 15,
   maxShare: 0.25,
   weight: 3.5,
+  chosenWeight: 5,
   measureWeight: 0.5,
   ficheScale: 0.35,
 };
@@ -486,9 +494,9 @@ export function decodePack(raw: unknown): Map<number, FilmFiche> | null {
 }
 
 /**
- * Ce que les facettes retenues ajoutent à la note d'un candidat : la même
- * chose que `facetBonus`, sans index. Chaque réponse compte autant : porter
- * une facette sur deux vaut la moitié du bonus.
+ * Ce que les facettes retenues ajoutent à la note d'un candidat de « Trouver
+ * mon film ». Comme dans « Un film comme… », une étiquette voisine vaut la
+ * moitié d'une étiquette portée, et deux réponses pèsent √2 fois une seule.
  * @param {?FilmFiche} candidate La fiche du candidat, s'il en a une.
  * @param {FilmFiche} anchor La fiche du film de départ.
  * @param {string[]} keys Les facettes retenues, une au moins.
@@ -500,11 +508,10 @@ export function chosenFacetsBonus(
     params: FacetParams = DEFAULT_FACET_PARAMS,
 ): number {
   if (candidate === null || keys.length === 0) return 0;
-  const carried = new Set(candidate.facettes.map(facetKey));
-  const share = keys.filter((key) => carried.has(key)).length / keys.length;
   const evening =
     Math.max(0, eveningCloseness(candidate, anchor) - 0.75) / 0.25;
-  return params.weight * share + params.measureWeight * evening;
+  return params.chosenWeight * Math.sqrt(keys.length) *
+    wantedShare(candidate, keys) + params.measureWeight * evening;
 }
 
 /* --------------------------------------------------------------------- *
